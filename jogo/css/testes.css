@@ -1,0 +1,24 @@
+/* CAOS BR FPS · aba TESTES e MUNDO PLANO (ambiente de testes). Mesmo estilo preto/dourado do painel de configurações. Medidas em px do palco 800x450. */
+.cf-abrir{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-width:190px;height:32px;padding:0 14px;font-size:14px;font-weight:800;letter-spacing:.8px;color:#1a1204!important;background:linear-gradient(180deg,#ffd24a,#e9a000)!important;border:1px solid #6b4600!important;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+.cf-abrir:active{filter:brightness(1.2)}
+.cf-vazio{font-size:13px;color:#a39e94;padding:10px 4px}
+
+.mp{position:absolute;inset:0;z-index:7;background:#30343a;font-family:"Barlow Condensed","Arial Narrow","Roboto Condensed",Impact,sans-serif;color:#fff;touch-action:none;overflow:hidden}
+.mp-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.mp-load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;z-index:1;transition:opacity .25s}
+.mp-load b{font-size:22px;font-weight:800;letter-spacing:2px;color:#ffc21a}
+.mp-load i{font-style:normal;font-size:13px;color:#cfd2d6}
+.mp.pronto .mp-load{opacity:0}
+.mp-top{position:absolute;left:0;right:0;top:0;height:30px;z-index:3;display:flex;align-items:center;gap:10px;padding:0 8px 0 12px;background:linear-gradient(180deg,rgba(8,7,10,.78),rgba(8,7,10,0));pointer-events:none}
+.mp-top b{font-size:15px;font-weight:800;letter-spacing:1.4px}
+.mp-top b::before{content:"";display:inline-block;width:4px;height:12px;background:#e9ae1c;margin-right:8px;vertical-align:-1px;transform:skewX(-14deg)}
+.mp-top span{font-size:11px;font-weight:700;letter-spacing:1px;color:#ffc21a}
+.mp-x{pointer-events:auto;margin-left:auto;width:26px;height:26px;display:grid;place-items:center;font:inherit;font-size:13px;font-weight:700;border:1px solid #e9ae1c;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);background:#14110a;color:#ffc21a;cursor:pointer}
+.mp-x:active{filter:brightness(1.4)}
+.mp-hint{position:absolute;left:0;right:0;bottom:6px;z-index:2;text-align:center;font-size:11px;font-weight:600;letter-spacing:.6px;color:#e4e6e9;text-shadow:0 1px 2px #000;pointer-events:none}
+/* analógico de andar (base fixa; a bolinha acompanha o dedo até o limite) */
+.mp-jz{position:absolute;left:0;bottom:0;width:300px;height:230px;z-index:2;touch-action:none}
+.mp-jb{position:absolute;left:30px;top:100px;width:96px;height:96px;border-radius:50%;background:rgba(10,10,14,.35);border:2px solid rgba(255,194,26,.55);pointer-events:none}
+.mp-jk{position:absolute;left:28px;top:28px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe25a,#e9a000);border:1px solid #6b4600;box-shadow:0 0 8px rgba(255,190,30,.5)}
+.mp-run{position:absolute;right:16px;bottom:30px;z-index:3;width:72px;height:34px;font:inherit;font-size:13px;font-weight:800;letter-spacing:.8px;color:#ffc21a;background:rgba(20,17,10,.8);border:1px solid #e9ae1c;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);cursor:pointer}
+.mp-run.on{color:#1a1204;background:linear-gradient(180deg,#ffd24a,#e9a000)}

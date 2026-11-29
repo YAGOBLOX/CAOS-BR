@@ -27,6 +27,11 @@ Só o **lobby** e o **boneco principal** (o primeiro modelo simples do jogo). No
 - Botão **MODOS** (recriado da imagem do dono; `.modos` em `css/lobby.css`, ícones em `img/ui/modos-*.png`) acima do DECOLAR. Abre a janela de **seleção de mapas e modos** (`js/lobby/selecao.js`, `css/selecao.css`): fundo semitransparente com desfoque sobre o lobby, coluna **MODOS DE JOGO** à esquerda, área **MAPAS** à direita (separadas por uma linha dourada) e rodapé com a escolha atual + CONFIRMAR. Fecha com ✕, Esc ou tocando fora. O lobby 3D fica pausado enquanto ela está aberta.
 - **Só a interface por enquanto** (listas vazias). Para adicionar no futuro: `CAOS.selecao.modos.push({id,nome,desc})`, `CAOS.selecao.mapas.push({id,nome,img,modos:[ids]})` e `CAOS.selecao.aoConfirmar=({modo,mapa})=>{...}`.
 
+## Aba TESTES e MUNDO PLANO (v55)
+- Engrenagem → **CONFIGURAÇÕES** → aba **TESTES** (abaixo de "Configurações gerais"). Opções em `CAOS.testes.opcoes` (`js/lobby/testes.js`; estilo em `css/testes.css`); nova opção de teste = um `push`.
+- **Mundo Plano**: chão cinza liso com grade (1 quadrado ≈ 1 m, linha grossa a cada 8), sem construções nem obstáculos; o boneco do lobby anda nele (WASD/setas, SHIFT corre, arrastar gira a câmera, roda do mouse dá zoom; no celular: analógico + botão CORRER). ✕/Esc volta às configurações; o lobby 3D fica pausado enquanto aberto.
+- **Pronto para animações** (ainda nenhuma): `CAOS.testes.mundoPlano` expõe `estado`, `boneco`, `cena`, `camera`, `pose` (troque por outra função para animar) e `ganchos` (funções chamadas a cada quadro). Detalhes no topo de `testes.js`.
+
 ## Música e configurações (v49)
 - `audio/espirito-natalino.mp3` toca no lobby assim que o jogo abre (`CAOS.musica.iniciar()` em `lobby.js`), em **loop sem pausa** (`js/sistemas/musica.js`, Web Audio: o silêncio das pontas é cortado do loop e há um limitador contra estouro). Se o navegador bloquear o som, começa no 1º toque.
 - Engrenagem do lobby → painel **CONFIGURAÇÕES** (`js/lobby/config.js`, `css/config.css`; abas à esquerda, aba "Configurações Gerais"): **Música do lobby** (faixa "Espírito Natalino") e **Volume da música** 0–100%. Em **0%** a música para e o áudio é liberado da memória. Salvo em `localStorage` `mus`.
