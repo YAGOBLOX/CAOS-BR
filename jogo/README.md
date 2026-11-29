@@ -17,8 +17,9 @@ Só o **lobby** e o **boneco principal** (o primeiro modelo simples do jogo). No
 - v46: botões menores e mais juntos (barra do topo com 40 px); **sem indicação de nível** (sem sistema de nick/nível ainda); **chat vazio** (só moldura e ícone); selo vermelho das cartas **escondido por padrão** — `CAOS.avisoCartas(qtd)` (em `lobby.js`) mostra/esconde quando existir sistema de mensagens.
 - **Só visual por enquanto:** todos abrem um aviso "em breve" (`lobby.js`). Diamantes `100` é valor de exemplo do mockup. O nome vem do `localStorage` (`nick`) e as moedas de `economia.js`. Ids que o JS usa: `#nick`, `#coins`, `#go`.
 
-## Cofre (v52/v53)
+## Cofre (v52–v54)
 - O botão **COFRE** abre o inventário de personalização em tela cheia (`js/lobby/cofre.js`, `css/cofre.css`), com fundo próprio (sem transparência). **Esquerda:** trilho de categorias (**Especiais:** Conjuntos, Personagens, com nome · **Personalizar:** Roupas, Camisas, Calças, Calçados, Cabelo, Chapéus, Máscaras, Luvas, Acessórios, só com ícone) e a área de itens com cabeçalho, contador e rodapé EQUIPAR. **Direita (v53):** palco do personagem (`#cofrePersonagem`, com plataforma, luz e plaquinha do nick). Fecha com ✕ ou Esc; o lobby 3D fica pausado enquanto aberto.
+- v54: as categorias de **Personalizar** ficam numa coluna vertical de ícones maiores na esquerda; **Conjuntos** e **Personagens** viraram abas em linha no topo da área de itens.
 - v53: em **Conjuntos** existe o item **PERSONAGEM PRINCIPAL** (o boneco do lobby), marcado como **EQUIPADO** (selo no cartão, plaquinha "CONJUNTO: ..." e botão EQUIPAR desativado). O palco mostra o boneco 3D (`montaBoneco()`, arrastar gira; libera o WebGL ao fechar) e, se o 3D falhar, a silhueta de reserva.
 - Para adicionar itens: `CAOS.cofre.itens.<categoria>.push({id,nome,img,raro})` e `CAOS.cofre.aoEquipar=(cat,item)=>{...}`. Nova categoria: uma linha em `CAT` e um ícone em `ICO` (cofre.js).
 

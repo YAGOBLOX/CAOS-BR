@@ -74,7 +74,7 @@
   const wasPaused=CAOS.lobby?CAOS.lobby.paused:false;if(CAOS.lobby)CAOS.lobby.paused=true;
   let nick='JOGADOR_01';try{nick=document.getElementById('nick').textContent||nick}catch(e){}
   const grupo=g=>g==='s'?CAT.filter(c=>c.g===g).map(c=>'<button class="cv-tab sp" data-c="'+c.id+'">'+svg(c.id)+'<span>'+c.n+'</span></button>').join(''):
-   '<div class="cv-ig">'+CAT.filter(c=>c.g===g).map(c=>'<button class="cv-tab ic" data-c="'+c.id+'" title="'+c.n+'" aria-label="'+c.n+'">'+svg(c.id)+'</button>').join('')+'</div>';
+   CAT.filter(c=>c.g===g).map(c=>'<button class="cv-tab ic" data-c="'+c.id+'" title="'+c.n+'" aria-label="'+c.n+'">'+svg(c.id)+'</button>').join('');
   el.innerHTML=
    '<i class="cv-bg"></i>'+
    '<header class="cv-top"><div class="cv-tt"><img src="img/ui/cofre.png" alt=""><div><b>COFRE</b><small>Personalize o seu personagem</small></div></div><button class="cv-x" aria-label="Fechar">✕</button></header>'+
@@ -84,8 +84,8 @@
      '<div id="cofrePersonagem" class="cv-char"><svg viewBox="0 0 100 200"><circle cx="50" cy="26" r="17"/><path d="M26 66c0-9 10-14 24-14s24 5 24 14v52H26z"/><path d="M26 70L10 112M74 70l16 42M36 118v70M64 118v70"/></svg></div>'+
      '<div class="cv-plate"><span class="av"></span><div><b>'+nick.replace(/[<>&]/g,'')+'</b><small></small></div></div></section>'+
     '<section class="cv-pn"><i class="cv-edge"></i>'+
-     '<nav class="cv-rail"><h5>ESPECIAIS</h5>'+grupo('s')+'<h5>PERSONALIZAR</h5>'+grupo('p')+'</nav>'+
-     '<div class="cv-ct"><header class="cv-ch"><span class="cv-ci"></span><div><b class="cv-cn"></b><small class="cv-cd"></small></div><em class="cv-cc"></em></header><div class="cv-grid"></div>'+
+     '<nav class="cv-rail">'+grupo('p')+'</nav>'+
+     '<div class="cv-ct"><div class="cv-sps">'+grupo('s')+'</div><header class="cv-ch"><span class="cv-ci"></span><div><b class="cv-cn"></b><small class="cv-cd"></small></div><em class="cv-cc"></em></header><div class="cv-grid"></div>'+
       '<footer class="cv-ft"><span>SELECIONADO<b class="cv-sv">—</b></span><button class="cv-eq" disabled>EQUIPAR</button></footer></div></section></div>';
   const $=s=>el.querySelector(s);
   function render(){

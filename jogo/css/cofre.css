@@ -39,10 +39,7 @@
 /* painel direito */
 .cv-pn{position:relative;flex:1;display:flex;min-width:0;margin-right:-6px;background:linear-gradient(180deg,rgba(10,9,13,.94),rgba(6,5,9,.97));clip-path:polygon(0 0,calc(100% - 24px) 0,100% 100%,0 100%)}
 .cv-edge{position:absolute;right:0;top:0;bottom:0;width:26px;background:linear-gradient(180deg,rgba(233,174,28,.0),rgba(233,174,28,.55));clip-path:polygon(0 0,2px 0,26px 100%,24px 100%);pointer-events:none}
-.cv-rail{width:138px;flex:none;padding:12px 8px 10px 14px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;border-right:1px solid rgba(255,255,255,.07)}
-.cv-rail h5{font-size:9.5px;font-weight:700;letter-spacing:1.8px;color:#8d877c;margin:6px 0 2px;display:flex;align-items:center;gap:6px;line-height:1}
-.cv-rail h5::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(233,174,28,.45),transparent)}
-.cv-rail h5:first-child{margin-top:0}
+.cv-rail{width:66px;flex:none;padding:12px 9px 10px 12px;display:flex;flex-direction:column;gap:5px;overflow-y:auto;border-right:1px solid rgba(255,255,255,.07)}
 .cv-tab{display:flex;align-items:center;gap:7px;height:27px;flex:none;padding:0 10px 0 8px;font-size:11px;font-weight:700;letter-spacing:.2px;color:#d8d2c6;background:linear-gradient(90deg,rgba(255,255,255,.055),rgba(255,255,255,.01))!important;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);transition:filter .1s}
 .cv-tab svg{width:16px;height:16px;flex:none;color:#e9ae1c}
 .cv-tab span{white-space:nowrap;line-height:1;padding-top:1px}
@@ -83,7 +80,10 @@
 .cv-eq:disabled{background:#1b181d!important;color:#6d685f!important;cursor:default;box-shadow:none}
 .cv-eq:not(:disabled):active{filter:brightness(1.15)}
 /* categorias secundárias: só ícones, em grade de 3 por linha */
-.cv-ig{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.cv-tab.ic{height:30px;padding:0;justify-content:center;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
-.cv-tab.ic svg{width:17px;height:17px}
+.cv-tab.ic{height:37px;padding:0;justify-content:center;clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+.cv-tab.ic svg{width:21px;height:21px}
 .cv-it .im svg.ph{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;stroke:rgba(233,174,28,.35)}
+
+/* especiais (Conjuntos/Personagens) em linha no topo da área de itens */
+.cv-sps{display:flex;gap:8px;padding-bottom:10px}
+.cv-sps .cv-tab.sp{flex:1;height:34px;justify-content:center;padding:0 14px 0 10px}
