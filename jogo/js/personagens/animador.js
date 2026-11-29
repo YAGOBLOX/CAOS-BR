@@ -13,7 +13,8 @@
      const c=CAOS.anim.criar(m)   (m = humanoid())
      c.tocar(id,{rate,fade,hold,pausa,rev,acao,libera,fim})   toca um clipe (mistura com o atual). acao:1 = o "cérebro" espera ele acabar; hold:1 = congela no fim
                       (e o cérebro continua esperando); libera:1 = congela no fim e devolve o cérebro (ex.: ficar de joelhos).
-     c.guiar(vel,correndo,postura)   cérebro de movimento (parado/andar/correr + ajoelhar/deitar); chame todo quadro
+     c.guiar(vel,correndo,postura)   cérebro de movimento (parado/andar/correr + ajoelhar/deitar + mira); chame todo quadro
+     c.fazer('atirar'|'recarregar'|'sacar'|'pular'|'dano'|'morrer'|'reviver')   ação do jogo → o clipe certo para a situação (tabela no README)
      c.atualizar(dt,e,a)   avança, posiciona m e devolve {dx,dz} = deslocamento de raiz (unidades do mundo) dos clipes que andam (pular, morrer...)
      c.liberar()           devolve o boneco ao poseN
    Para o LOBBY: clipes com lobby:1 (parado, baixar_arma, sacar, atirar, recarregar) andam no lugar, sem deslocamento: use c.tocar('parado') etc.
@@ -77,38 +78,88 @@
  A._resolve=resolve;A._amostra=amostra;
  // ---- controlador de um boneco ----
  A.criar=function(m){
-  const C={m,ativo:false,cur:null,prev:null,fade:1,fadeDur:.2,acao:false,p:0,offA:null,hy:0};
+  const C={m,ativo:false,cur:null,prev:null,fade:1,fadeDur:.2,acao:false,p:0,hy:0,t:0,vel:0,corre:0,morto:false,mira:false,tTiro:-9,fogoAte:-9,msg:''};
   const parts=()=>[m.hp,m.ts,m.hd,m.L1.t,m.L1.k,m.L2.t,m.L2.k,m.A1,m.A1.el,m.A2,m.A2.el];
-  const novo=(id,o)=>{const c=A.clipes[id];return{id,c,t:o.rev?c.dur:(o.t0||0),rate:o.rate==null?1:o.rate,loop:o.loop==null?!!c.loop:!!o.loop,hold:!!o.hold,pausa:!!o.pausa,fim:o.fim||null,
+  const novo=(id,o)=>{const c=A.clipes[id];return{id,c,t:o.rev?c.dur:(o.t0||0),rate:o.rate==null?1:o.rate,loop:o.loop==null?!!c.loop:!!o.loop,parar:false,hold:!!o.hold,pausa:!!o.pausa,fim:o.fim||null,
    raiz:o.raiz==null?!c.loop:!!o.raiz,acao:!!o.acao,libera:!!o.libera,fimOk:false,offT:null}};
   C.tocar=function(id,o){o=o||{};if(!A.clipes||!A.clipes[id])return false;
    const cu=C.cur;
    if(cu&&cu.id===id&&cu.loop&&!o.rev&&!cu.fimOk&&!o.reiniciar){if(o.rate!=null)cu.rate=o.rate;return true}   // mesmo clipe em laço: só ajusta a velocidade
    if(cu){C.prev=cu;C.fade=0;C.fadeDur=o.fade==null?.2:o.fade}
-   C.cur=novo(id,o);C.acao=!!o.acao;
+   C.cur=novo(id,o);C.acao=!!o.acao;if(o.morto)C.morto=true;
    if(C.cur.raiz){const q=amostra(C.cur.c,C.cur.t);C.cur.offT=[q.ox,q.oz]}   // ponto de partida do deslocamento de raiz (não perde o primeiro trecho)
    return true};
+  // CÉREBRO DE MOVIMENTO (chame todo quadro): escolhe o clipe pela situação. postura: 0 em pé · 1 ajoelhado · 2 deitado.
+  //   em pé: parado → andar → correr (a velocidade do clipe acompanha a do corpo) · ajoelhado: segura a pose · deitado: segura a pose e,
+  //   enquanto se atira, repete o clipe de tiro deitado · mirando (depois de atirar, parado): segura a mira e, sem atirar por 1,8 s, baixa a arma.
   C.guiar=function(vel,corre,postura){
-   if(!A.clipes||C.acao)return;
-   if(postura!==C.p){const ant=C.p;C.p=postura;
+   C.vel=vel;C.corre=corre;
+   if(!A.clipes||C.acao||C.morto)return;
+   if(postura!==C.p){const ant=C.p;C.p=postura;C.mira=false;
     if(postura===1){C.tocar('agachar',{hold:1,acao:1,libera:1,fade:.15});return}
-    if(postura===2){C.tocar('deitado_atirar',{pausa:1,hold:1,fade:.5,loop:0});return}
-    if(ant===1){C.tocar('agachar',{rev:1,rate:-1,acao:1,fade:.1});return}   // levantar = tocar "ficar de joelhos" ao contrário
+    if(postura===2){C.tocar('deitado_atirar',{pausa:1,fade:.5});return}
+    if(ant===1){C.tocar('agachar',{rev:1,rate:-1,acao:1,fade:.1});return}   // levantar = "ficar de joelhos" ao contrário
    }
-   if(postura===1||postura===2)return;   // agachado/deitado: mantém a pose (não há clipe de andar nessas posturas)
-   const L=A.clipes;
+   if(postura===1)return;
+   if(postura===2){   // deitado: não há clipe de andar; a pose fica e o tiro repete o clipe até terminar o ciclo
+    if(!C.cur||C.cur.id!=='deitado_atirar')C.tocar('deitado_atirar',{pausa:1,fade:.4});
+    const c=C.cur;if(C.t<C.fogoAte){c.pausa=false;c.parar=false}else if(!c.pausa)c.parar=true;return}
+   const L=A.clipes,cu=C.cur;
+   if(C.mira){
+    if(vel>=8)C.mira=false;   // se mexeu, a mira acaba (não há clipe de mirar andando)
+    else if(C.t-C.tTiro>1.8){C.mira=false;C.tocar('baixar_arma',{acao:1,fade:.15});return}
+    else{if(!(cu&&cu.id==='atirar'&&(cu.pausa||cu.fimOk)))C.tocar('atirar',{pausa:1,hold:1,fade:.15});return}}
    if(vel<8)C.tocar('parado');
    else if(corre)C.tocar('correr',{rate:Math.max(.5,Math.min(1.6,vel/(L.correr.vel||97)))});
    else C.tocar('andar',{rate:Math.max(.5,Math.min(1.5,vel/(L.andar.vel||96)))});
   };
   C.parou=()=>{C.acao=false;C.p=-1;C.tocar('parado',{fade:.3})};   // volta ao cérebro (reavalia a postura no próximo guiar)
+  // AÇÕES: quando o jogo faz algo, pergunte ao cérebro qual animação cabe na situação. Devolve {ok,clip} ou {ok:false,motivo}.
+  //   atirar    em pé parado → tiro + mira · deitado → tiro deitado (chame enquanto o botão estiver apertado) · ajoelhado/andando: sem clipe
+  //   recarregar em pé parado → recarregar · deitado → recarregar deitado · ajoelhado/andando: sem clipe
+  //   sacar     em pé parado → sacar a arma            pular  em pé (parado, andando ou correndo) → pular
+  //   dano      ajoelhado → cair de costas (fica caído) · demais situações: sem clipe de impacto
+  //   morrer    andando/correndo → morrer correndo · ajoelhado → cair de costas · parado/deitado: sem clipe
+  //   reviver   volta ao normal. Ação em curso (pular, recarregar...) não é interrompida por outra, só por dano/morrer/reviver.
+  C.fazer=function(acao){
+   const L=A.clipes,no=(motivo)=>({ok:false,motivo});
+   if(!L)return no('animações não carregadas');
+   if(acao==='reviver'){C.morto=false;C.mira=false;C.p=-1;C.acao=false;C.tocar('parado',{fade:.4});return{ok:true,clip:'parado'}}
+   if(C.morto)return no('personagem caído');
+   const P=C.p,mov=C.vel>=8,go=(id,o)=>{o=Object.assign({acao:1},o||{});C.tocar(id,o);return{ok:true,clip:id}};
+   if(acao==='dano'||acao==='morrer'){
+    if(P===1)return go('cair_ajoelhado',{hold:1,fade:.1,reiniciar:1,morto:1});
+    if(acao==='morrer'&&P===0&&mov)return go('morrer_correndo',{hold:1,fade:.15,morto:1});
+    return no(acao==='dano'?'sem animação de impacto nesta situação':'sem animação de morte nesta situação');
+   }
+   if(C.acao)return no('ocupado');
+   switch(acao){
+    case 'atirar':
+     if(P===2){C.fogoAte=C.t+.3;return{ok:true,clip:'deitado_atirar'}}
+     if(P===1)return no('sem animação de tiro ajoelhado');
+     if(mov)return no('sem animação de tiro em movimento');
+     C.mira=true;C.tTiro=C.t;return go('atirar',{hold:1,libera:1,fade:.08});
+    case 'recarregar':
+     if(P===2)return go('deitado_recarregar',{fade:.2});
+     if(P===1)return no('sem animação de recarga ajoelhado');
+     if(mov)return no('sem animação de recarga em movimento');
+     C.mira=false;return go('recarregar',{fade:.2});
+    case 'sacar':
+     if(P!==0||mov)return no('sacar só em pé e parado');
+     C.mira=false;return go('sacar',{fade:.2});
+    case 'pular':
+     if(P!==0)return no('pular só em pé');
+     C.mira=false;return go('pular',{fade:.25});
+   }
+   return no('ação desconhecida');
+  };
   function avanca(x,dt){if(x.pausa||x.fimOk&&x.hold){return}
    x.t+=dt*x.rate;const d=x.c.dur;
-   if(x.loop){x.t=((x.t%d)+d)%d}
+   if(x.loop){const nt=x.t+dt*x.rate;if(x.parar&&nt>=d){x.t=0;x.pausa=true;x.parar=false}else x.t=((nt%d)+d)%d}
    else if(x.rate>=0&&x.t>=d){x.t=d;x.fimOk=true}else if(x.rate<0&&x.t<=0){x.t=0;x.fimOk=true}}
   C.atualizar=function(dt,e,a){
    if(!A.clipes||!C.cur)return null;
-   C.ativo=true;const cu=C.cur;avanca(cu,dt);
+   C.ativo=true;C.t+=dt;const cu=C.cur;avanca(cu,dt);
    if(C.prev){avanca(C.prev,dt);C.fade+=dt/Math.max(.001,C.fadeDur);if(C.fade>=1)C.prev=null}
    let pose=amostra(cu.c,cu.t);
    if(C.prev)pose=mistura(amostra(C.prev.c,C.prev.t),pose,ease(C.fade));

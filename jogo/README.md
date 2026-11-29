@@ -38,6 +38,26 @@ Só o **lobby** e o **boneco principal** (o primeiro modelo simples do jogo). No
 - `js/personagens/animador.js` (`CAOS.anim`) toca os dados: crossfade, pé/corpo apoiado no chão, pulo pela altura dos pés do original, **arma na mão** (aponta da mão direita para a esquerda), deslocamento de raiz (pular, cair, morrer movem a entidade) e um "cérebro" (parado/andar/correr + ajoelhar/deitar). Documentação da API no topo do arquivo. O `poseN` segue intacto: lobby e jogo continuam com ele; o animador só assume o boneco quando alguém chama `ctrl.atualizar()` (hoje só o Mundo Plano) e `ctrl.liberar()` devolve.
 - Mundo Plano: botão **ANIMAÇÕES** (barra do topo) lista as 13; **VOLTAR AO NORMAL** retoma o cérebro. Correr/Agachar/Deitar usam os clipes (agachar = Stand_To_Kneel; levantar = ao contrário).
 - LIMITES conhecidos: não há clipe de ficar em pé → deitado (é um crossfade) nem de andar agachado/deitado (a pose fica parada deslizando); o tronco é uma peça só (a curvatura da coluna é aproximada). Pronto para o LOBBY (ainda não ligado): clipes com `lobby:1` (parado, baixar_arma, sacar, atirar, recarregar) andam no lugar.
+- **Vinculação animação → ação** (`CAOS.anim.criar(m)`: `guiar` todo quadro + `fazer(ação)` quando o jogo age; o cérebro escolhe o clipe pela situação):
+
+  | Situação | Clipe | Observação |
+  |---|---|---|
+  | em pé, parado / lobby | `Rifle_Idle` (parado) | laço de 7,7 s |
+  | em pé, andando | `Slow_Run` (andar) | ritmo acompanha a velocidade |
+  | em pé, correndo | `Rifle_Run` (correr) | idem; corrida com a arma na mão |
+  | pular (parado, andando ou correndo) | `Jumping` | o clipe original começa no ar (quadril a 217 cm): a decolagem é um crossfade de 0,25 s |
+  | ajoelhar / levantar | `Rifle_Stand_To_Kneel` (e ao contrário) | fica de joelhos segurando o último quadro |
+  | deitar | crossfade até `Prone_Firing_Rifle` (quadro 0) | **não existe clipe em pé → deitado** |
+  | atirar parado (em pé) | `Firing_Rifle` e fica mirando | após 1,8 s sem atirar: `Rifle_Aim_To_Down` → parado; mexer cancela a mira |
+  | atirar deitado | `Prone_Firing_Rifle` em ciclo | repete enquanto o tiro é chamado; termina o ciclo e para na pose |
+  | recarregar em pé / deitado | `Reloading` / `Prone_Reloading` | só parado; volta ao parado / à pose deitada |
+  | sacar a arma | `Rifle_Pull_Out` | só em pé e parado |
+  | impacto ajoelhado | `Rifle_Kneel_Hit_To_Back` | cai de costas e fica caído até `fazer('reviver')` |
+  | morrer andando/correndo ou ajoelhado | `Rifle_Run_To_Dying` / `Rifle_Kneel_Hit_To_Back` | o corpo desliza como no original (122 u) |
+  | sem clipe (o cérebro devolve `{ok:false,motivo}` e mantém a animação atual) | — | atirar/recarregar andando ou ajoelhado, impacto em pé, morrer parado ou deitado, pular deitado, andar agachado/deitado |
+
+  Regras: ação em curso (pular, recarregar, sacar...) não é interrompida por outra; só `dano`/`morrer`/`reviver` interrompem. Caído, o personagem ignora tudo até reviver. Testes do cérebro: situações × clipes (57 verificações, tempo simulado).
+- **Lobby** (`heroi3d.js`): parado com o rifle; a cada 12–24 s uma espera aleatória (`sacar` ou `recarregar`) e volta sozinho ao parado. Sem os dados (ou se falharem) segue com o `poseN`.
 - Novo pacote de animações: rode `fbx_para_json.py` com os FBX novos e adicione a linha em `CLIPS` (id, nome, laço, lobby, grupo).
 
 ## Música e configurações (v49)

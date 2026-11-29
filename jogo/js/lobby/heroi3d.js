@@ -95,6 +95,10 @@
   const CZ=-165,W0=eqs[0];   // distância da câmera e arma equipada (só ela é montada)
   const m=humanoid([W0]);sc.add(m.g);m.g.traverse(o=>{if(o.isMesh)o.castShadow=true});
   const e={x:0,y:0,z:0,hp:200,st:0,fl:0,w:W0};
+  // animações do Mixamo (js/personagens/animador.js): parado com o rifle + uma "espera" a cada 12–24 s (sacar a arma ou recarregar), voltando sozinho ao parado.
+  // Enquanto os dados não carregam (ou se falharem) o boneco segue com o poseN, como antes.
+  let anim=null,idleAt=0;
+  if(CAOS.anim)CAOS.anim.carregar().then(()=>{anim=CAOS.anim.criar(m)}).catch(()=>{});
   // luzes só para o boneco: céu azulado, luz quente das lâmpadas (com sombra), recorte laranja de trás e azul da janela
   sc.add(new R.HemisphereLight(0xb4c2ff,0x8a6a44,.82));
   const key=new R.DirectionalLight(0xffe0b4,.95);key.position.set(-70,130,CZ+95);key.target.position.set(0,28,CZ);sc.add(key,key.target);
@@ -119,7 +123,10 @@
    const dt=Math.min(.1,(ts-lt)/1000);lt=ts;
    if(document.hidden||CAOS.lobby.paused||!ready)return;
    const t=(performance.now()-t0)/1000;
-   m.relax=1;poseN(e,m,.95+spin+(drag===null?Math.sin(t*.5)*.1:0),t);m.g.position.set(0,0,CZ);
+   m.relax=1;const ang=.95+spin+(drag===null?Math.sin(t*.5)*.1:0);
+   if(anim){anim.guiar(0,0,0);anim.atualizar(dt,e,ang);if(t>idleAt){if(idleAt)anim.fazer(Math.random()<.5?'sacar':'recarregar');idleAt=t+12+Math.random()*12}}
+   else poseN(e,m,ang,t);
+   m.g.position.set(0,0,CZ);
    cam.position.set(Math.sin(t*.25)*1.4,HE+Math.sin(t*.2)*.4,0);   // balanço leve da câmera: as camadas se mexem em profundidades diferentes (paralaxe)
    for(let i=0;i<NB;i++){const k=.4+.6*(.5+.5*Math.sin(t*2.3+ph[i]*3+Math.sin(t*.7+ph[i])));bc[i*3]=k;bc[i*3+1]=k*.82;bc[i*3+2]=k*.45}
    bg.attributes.color.needsUpdate=true;
