@@ -17,7 +17,8 @@ function poseN(e,m,a,t){
  // agachar/deitar suaves: cs (0..1 agachado) e ps (0..1 deitado) andam até o alvo
  m.cs=(m.cs||0)+(((e.st===1&&!dead)?1:0)-(m.cs||0))*kk;m.ps=(m.ps||0)+(((e.st===2&&!dead)?1:0)-(m.ps||0))*kk;
  const cs=m.cs,ps=m.ps,ph=m.ph,am=m.amp,air=e.z>(e.gz||0)+1&&!dead,S=Math.sin,C=Math.cos,L=(x,y,k)=>x+(y-x)*k;
- let a1=S(ph)*.9*am,k1=-Math.max(0,C(ph))*1.1*am,a2=S(ph+3.14)*.9*am,k2=-Math.max(0,C(ph+3.14))*1.1*am,lean=-.1*am;
+ m.rn=(m.rn||0)+(((e.correndo&&!dead)?1:0)-(m.rn||0))*kk;const rn=m.rn;   // rn 0..1: corrida (Mundo Plano) = passada um pouco menor, joelho bem mais alto e tronco inclinado
+ let a1=S(ph)*(.9-.1*rn)*am,k1=-Math.max(0,C(ph))*(1.1+.5*rn)*am,a2=S(ph+3.14)*(.9-.1*rn)*am,k2=-Math.max(0,C(ph+3.14))*(1.1+.5*rn)*am,lean=-(.1+.14*rn)*am;
  // alvo agachado e deitado, misturados pelo quanto já chegou
  a1=L(a1,1.35+S(ph)*.3*am,cs);a2=L(a2,1.35-S(ph)*.3*am,cs);k1=L(k1,-1.9,cs);k2=L(k2,-1.9,cs);lean=L(lean,-.35,cs);
  a1=L(a1,S(ph)*.25*am,ps);a2=L(a2,-S(ph)*.25*am,ps);k1=L(k1,0,ps);k2=L(k2,0,ps);lean=L(lean,0,ps);

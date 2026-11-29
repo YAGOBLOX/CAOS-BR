@@ -18,10 +18,10 @@ CAOS.abrirMundoPlano=function(){
  const GX=CAOS.gfx,wasPaused=CAOS.lobby?CAOS.lobby.paused:false;if(CAOS.lobby)CAOS.lobby.paused=true;   // pausa o lobby 3D enquanto o teste está aberto
  const el=document.createElement('div');el.id='mp';el.className='mp';el.setAttribute('role','dialog');el.setAttribute('aria-label','Mundo Plano');
  el.innerHTML='<div class="mp-load"><b>MUNDO PLANO</b><i>Carregando…</i></div>'+
-  '<div class="mp-top"><b>MUNDO PLANO</b><span>MODO DE TESTES</span><button class="mp-x" aria-label="Sair do Mundo Plano">✕</button></div>'+
-  '<div class="mp-hint">WASD / SETAS andar · SHIFT correr · ARRASTAR gira a câmera · RODA do mouse zoom · ESC sair</div>'+
+  '<div class="mp-top"><b>MUNDO PLANO</b><span>MODO DE TESTES</span><em class="mp-st">PARADO</em><button class="mp-x" aria-label="Sair do Mundo Plano">✕</button></div>'+
+  '<div class="mp-hint">WASD andar · SHIFT/CORRER · C/AGACHAR · Z/DEITAR · ARRASTAR gira a câmera · RODA zoom · ESC sair</div>'+
   '<div class="mp-jz"><div class="mp-jb"><i class="mp-jk"></i></div></div>'+
-  '<button class="mp-run" aria-label="Correr" aria-pressed="false">CORRER</button>';
+  '<div class="mp-bt"><button data-s="corre" aria-pressed="false">CORRER</button><button data-s="agacha" aria-pressed="false">AGACHAR</button><button data-s="deita" aria-pressed="false">DEITAR</button></div>';
  st.appendChild(el);
  let vivo=true,raf=0,r=null,limpa=()=>{};
  const fecha=()=>{if(!vivo)return;vivo=false;cancelAnimationFrame(raf);limpa();
@@ -29,15 +29,19 @@ CAOS.abrirMundoPlano=function(){
   if(r){try{r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(e){}r=null}
   CAOS.testes.mundoPlano=null;el.remove();if(CAOS.lobby)CAOS.lobby.paused=wasPaused};
  // ---- entrada: teclado ----
- const K={};let correrBtn=false;
+ const K={};let correrBtn=false,postura=0;   // postura: 0 em pé · 1 agachado · 2 deitado (vira e.st, que o poseN anima suavemente)
  const zera=()=>{for(const k in K)K[k]=0};
  const tKey=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();fecha();return}
+  if(!K[e.code]&&!e.repeat){if(e.code==='KeyC')poseBtn('agacha');else if(e.code==='KeyZ')poseBtn('deita')}
   K[e.code]=1;if(/^(Arrow|Space)/.test(e.code))e.preventDefault()};
  const tKeyUp=e=>{K[e.code]=0};
  addEventListener('keydown',tKey,true);addEventListener('keyup',tKeyUp,true);addEventListener('blur',zera);
  el.querySelector('.mp-x').onclick=fecha;
- const bRun=el.querySelector('.mp-run');
- bRun.onclick=()=>{correrBtn=!correrBtn;bRun.classList.toggle('on',correrBtn);bRun.setAttribute('aria-pressed',correrBtn)};
+ // botões de teste: CORRER (liga/desliga), AGACHAR e DEITAR (tocar de novo volta em pé). Agachar/deitar cancelam a corrida.
+ const bts=el.querySelectorAll('.mp-bt button');
+ function poseBtn(s){if(s==='corre'){correrBtn=!correrBtn;if(correrBtn)postura=0}else if(s==='agacha'){postura=postura===1?0:1;if(postura)correrBtn=false}else{postura=postura===2?0:2;if(postura)correrBtn=false}
+  bts.forEach(b=>{const on=b.dataset.s==='corre'?correrBtn:b.dataset.s==='agacha'?postura===1:postura===2;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)})}
+ bts.forEach(b=>b.onclick=()=>poseBtn(b.dataset.s));
  // ---- ponteiro: converte o ponto da tela para o palco 800x450 (que é ESTICADO e pode estar girado 90°: ver fit() em utils.js) ----
  const toStage=(cx,cy)=>{const b=st.getBoundingClientRect(),px=cx-(b.left+b.width/2),py=cy-(b.top+b.height/2);
   if(rot){const sx=b.height/800,sy=b.width/450;return{x:py/sx+400,y:-px/sy+225}}
@@ -82,7 +86,8 @@ CAOS.abrirMundoPlano=function(){
   const MP=CAOS.testes.mundoPlano={estado:e,boneco:m,cena:sc,camera:cam,renderer:r,ganchos:[],pose:(e,m,a,t)=>poseN(e,m,a,t),limite:LIM,tamanho:SIZE};
   el.insertBefore(cv,el.firstChild);
   limpa=()=>{tex.dispose();chao.geometry.dispose();chao.material.dispose();m.g.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose();}});m.M.forEach(x=>x.dispose())};
-  const ANDA=100,CORRE=175,ACEL=9;let t0=performance.now(),lt=0,shown=false,camX=0,camZ=0;
+  const ANDA=100,CORRE=175,AGACHA=55,DEITA=22,ACEL=9;   // velocidades (u/s): agachado e deitado são bem mais lentos
+  const stEl=el.querySelector('.mp-st');let stTxt='';let t0=performance.now(),lt=0,shown=false,camX=0,camZ=0;
   (function loop(ts){if(!vivo)return;raf=requestAnimationFrame(loop);
    if(ts-lt<GX.iv()-2)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;
    const t=(performance.now()-t0)/1000;
@@ -90,13 +95,15 @@ CAOS.abrirMundoPlano=function(){
    let ix=jx+((K.KeyD||K.ArrowRight)?1:0)-((K.KeyA||K.ArrowLeft)?1:0),iy=jy+((K.KeyW||K.ArrowUp)?1:0)-((K.KeyS||K.ArrowDown)?1:0);
    const mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}
    const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);   // frente e direita da câmera no chão
-   const wx=fx*iy+rx*ix,wz=fz*iy+rz*ix,corre=(K.ShiftLeft||K.ShiftRight||correrBtn)?1:0,vb=corre?CORRE:ANDA;   // |(wx,wz)| = mag (0..1)
+   const wx=fx*iy+rx*ix,wz=fz*iy+rz*ix,corre=(!postura&&(K.ShiftLeft||K.ShiftRight||correrBtn))?1:0,vb=postura===2?DEITA:postura===1?AGACHA:corre?CORRE:ANDA;   // |(wx,wz)| = mag (0..1)
    const k=1-Math.exp(-dt*ACEL),dx=wx*vb,dz=wz*vb;
    e.vx+=(dx-e.vx)*k;e.vy+=(dz-e.vy)*k;e.vel=Math.hypot(e.vx,e.vy);e.andando=e.vel>8?1:0;e.correndo=corre&&e.andando?1:0;
    e.x=cl(e.x+e.vx*dt,-LIM,LIM);e.y=cl(e.y+e.vy*dt,-LIM,LIM);
    if(e.vel>8){const alvo=Math.atan2(e.vy,e.vx);let d=alvo-e.a;d=Math.atan2(Math.sin(d),Math.cos(d));e.a+=d*(1-Math.exp(-dt*12))}   // o corpo vira suave para onde anda
    for(const f of MP.ganchos){try{f(dt,t,e,m)}catch(err){console.warn('Mundo Plano: gancho falhou',err)}}
+   e.st=postura;   // poseN anima a transição em pé ↔ agachado ↔ deitado
    MP.pose(e,m,e.a,t);
+   const tx=(postura===2?'DEITADO':postura===1?'AGACHADO':e.correndo?'CORRENDO':e.andando?'ANDANDO':'PARADO')+(postura&&e.andando?' · ANDANDO':'');if(tx!==stTxt){stTxt=tx;stEl.textContent=tx}
    // câmera em 3ª pessoa orbitando o boneco; a luz e a sombra seguem ele
    camX+=(e.x-camX)*(1-Math.exp(-dt*14));camZ+=(e.y-camZ)*(1-Math.exp(-dt*14));
    const cp2=Math.cos(pitch);cam.position.set(camX+Math.sin(yaw)*cp2*dist,32+Math.sin(pitch)*dist,camZ+Math.cos(yaw)*cp2*dist);cam.lookAt(camX,30,camZ);

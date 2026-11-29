@@ -20,5 +20,8 @@
 .mp-jz{position:absolute;left:0;bottom:0;width:300px;height:230px;z-index:2;touch-action:none}
 .mp-jb{position:absolute;left:30px;top:100px;width:96px;height:96px;border-radius:50%;background:rgba(10,10,14,.35);border:2px solid rgba(255,194,26,.55);pointer-events:none}
 .mp-jk{position:absolute;left:28px;top:28px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe25a,#e9a000);border:1px solid #6b4600;box-shadow:0 0 8px rgba(255,190,30,.5)}
-.mp-run{position:absolute;right:16px;bottom:30px;z-index:3;width:72px;height:34px;font:inherit;font-size:13px;font-weight:800;letter-spacing:.8px;color:#ffc21a;background:rgba(20,17,10,.8);border:1px solid #e9ae1c;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);cursor:pointer}
-.mp-run.on{color:#1a1204;background:linear-gradient(180deg,#ffd24a,#e9a000)}
+.mp-st{font-style:normal;font-size:11px;font-weight:800;letter-spacing:1px;color:#fff;background:rgba(233,174,28,.25);border:1px solid rgba(233,174,28,.6);padding:1px 8px}
+/* botões de teste de movimento: coluna pequena no canto direito, longe do analógico e do centro da tela */
+.mp-bt{position:absolute;right:12px;bottom:34px;z-index:3;display:flex;flex-direction:column;gap:6px}
+.mp-bt button{width:78px;height:30px;font:inherit;font-size:13px;font-weight:800;letter-spacing:.8px;color:#ffc21a;background:rgba(20,17,10,.8);border:1px solid #e9ae1c;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);cursor:pointer}
+.mp-bt button.on{color:#1a1204;background:linear-gradient(180deg,#ffd24a,#e9a000)}
