@@ -21,10 +21,6 @@
 .mp-jb{position:absolute;left:30px;top:100px;width:96px;height:96px;border-radius:50%;background:rgba(10,10,14,.35);border:2px solid rgba(255,194,26,.55);pointer-events:none}
 .mp-jk{position:absolute;left:28px;top:28px;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe25a,#e9a000);border:1px solid #6b4600;box-shadow:0 0 8px rgba(255,190,30,.5)}
 .mp-st{font-style:normal;font-size:11px;font-weight:800;letter-spacing:1px;color:#fff;background:rgba(233,174,28,.25);border:1px solid rgba(233,174,28,.6);padding:1px 8px}
-/* botões de teste de movimento: coluna pequena no canto direito, longe do analógico e do centro da tela */
-.mp-bt{position:absolute;right:12px;bottom:34px;z-index:3;display:flex;flex-direction:column;gap:6px}
-.mp-bt button{width:78px;height:30px;font:inherit;font-size:13px;font-weight:800;letter-spacing:.8px;color:#ffc21a;background:rgba(20,17,10,.8);border:1px solid #e9ae1c;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);cursor:pointer}
-.mp-bt button.on{color:#1a1204;background:linear-gradient(180deg,#ffd24a,#e9a000)}
 /* painel de teste das animações do Mixamo */
 .mp-anb{pointer-events:auto;margin-left:auto;height:22px;padding:0 10px;font:inherit;font-size:11px;font-weight:800;letter-spacing:.8px;color:#ffc21a;background:#14110a;border:1px solid #e9ae1c;cursor:pointer;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
 .mp-anb:active{filter:brightness(1.4)}
@@ -35,8 +31,26 @@
 .mp-an button{min-height:22px;padding:1px 4px;font:inherit;font-size:10px;font-weight:700;line-height:1.05;color:#f1f1f1;background:#241f12;border:1px solid #6b4a00;cursor:pointer;text-align:left}
 .mp-an button:active{background:#e9a000;color:#1a1204}
 .mp-an .mp-nm{grid-column:1/3;text-align:center;color:#1a1204;background:linear-gradient(180deg,#ffd24a,#e9a000);font-weight:800;letter-spacing:.5px;margin-top:3px}
-/* ações do jogo (pular, atirar, recarregar, sacar) + testes de dano/morte: coluna ao lado da de posturas */
-.mp-ac{position:absolute;right:96px;bottom:34px;z-index:3;display:flex;flex-direction:column;gap:4px}
-.mp-ac button{width:92px;height:25px;font:inherit;font-size:11px;font-weight:800;letter-spacing:.5px;color:#ffc21a;background:rgba(20,17,10,.8);border:1px solid #e9ae1c;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);cursor:pointer;touch-action:none}
-.mp-ac button:active{color:#1a1204;background:linear-gradient(180deg,#ffd24a,#e9a000)}
-.mp-ac i{font-style:normal;font-size:9px;font-weight:800;letter-spacing:1px;color:#cfd2d6;text-align:center;margin-top:2px}
+
+/* ===== CONTROLES DE TIRO (js/lobby/controles.js): botões do HUD sobre o Mundo Plano. Medidas em px do palco 800x450. ===== */
+.cb-hud{position:absolute;inset:0;z-index:3;pointer-events:none}
+.cb-hud>*{pointer-events:auto}
+.cb{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:0;font:inherit;color:#fff;
+ background:radial-gradient(circle at 35% 28%,rgba(70,60,40,.78),rgba(14,12,8,.82));border:2px solid rgba(255,194,26,.75);border-radius:50%;box-shadow:0 0 0 2px rgba(0,0,0,.35),0 2px 8px rgba(0,0,0,.5);cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.cb svg{width:46%;height:46%;flex:none}
+.cb span{font-size:7.5px;font-weight:800;letter-spacing:.4px;line-height:1;margin-top:1px;color:#ffd24a;white-space:nowrap}
+.cb:active,.cb.on{background:radial-gradient(circle at 35% 28%,#ffe25a,#e9a000);color:#1a1204;border-color:#6b4600}
+.cb:active span,.cb.on span{color:#1a1204}
+.cb-fire{position:absolute;left:708px;top:330px;width:92px;height:92px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(10,10,14,.35);border:3px solid rgba(255,90,60,.8);display:flex;align-items:center;justify-content:center;touch-action:none;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.cb-fk{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 35% 28%,#ff8a5e,#d6321a);border:2px solid #6b1608;box-shadow:0 0 10px rgba(255,80,40,.55);pointer-events:none}
+.cb-fk svg{width:60%;height:60%}
+.cb-fire b{position:absolute;left:0;right:0;bottom:-13px;text-align:center;font-size:9px;font-weight:800;letter-spacing:1px;color:#ff9d84;pointer-events:none}
+.cb-fire.on{border-color:#ffd24a}
+/* RESET/MORRER: canto superior direito, longe dos botões de combate */
+.cb-teste{position:absolute;right:10px;top:38px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;padding:4px 5px;background:rgba(10,9,12,.55);border:1px dashed rgba(255,255,255,.35)}
+.cb-teste i{font-style:normal;font-size:8px;font-weight:800;letter-spacing:1px;color:#cfd2d6}
+.cb-teste button{display:flex;align-items:center;gap:5px;width:112px;height:24px;padding:0 6px;font:inherit;font-size:10px;font-weight:800;letter-spacing:.5px;color:#fff;background:rgba(40,10,10,.85);border:1px solid #d6321a;cursor:pointer;touch-action:none}
+.cb-teste button svg{width:14px;height:14px;flex:none}
+.cb-teste .cb-dano{border-color:#e9ae1c;background:rgba(20,17,10,.85);color:#ffc21a}
+.cb-teste button:active{filter:brightness(1.5)}
+.cb-teste .cb-morte.revive{border-color:#3fbf6a;background:rgba(10,40,20,.85);color:#7dffa6}

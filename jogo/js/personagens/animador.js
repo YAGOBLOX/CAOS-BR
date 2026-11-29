@@ -94,17 +94,32 @@
   //   enquanto se atira, repete o clipe de tiro deitado · mirando (depois de atirar, parado): segura a mira e, sem atirar por 1,8 s, baixa a arma.
   C.guiar=function(vel,corre,postura){
    C.vel=vel;C.corre=corre;
-   if(!A.clipes||C.acao||C.morto)return;
+   if(!A.clipes||C.morto)return;
+   if(C.espera&&C.t>=C.espera){const f=C.depois;C.espera=0;C.depois=null;if(f)f();else C.acao=false}   // fim da pausa de uma transição encadeada
+   if(C.acao)return;
+   const L=A.clipes;
    if(postura!==C.p){const ant=C.p;C.p=postura;C.mira=false;
-    if(postura===1){C.tocar('agachar',{hold:1,acao:1,libera:1,fade:.15});return}
-    if(postura===2){C.tocar('deitado_atirar',{pausa:1,fade:.5});return}
-    if(ant===1){C.tocar('agachar',{rev:1,rate:-1,acao:1,fade:.1});return}   // levantar = "ficar de joelhos" ao contrário
+    if(postura===1){
+     if(ant===2){C.deDeitado(()=>{C.acao=false});return}                      // deitado → ajoelhado: sobe passando pela pose de joelhos
+     C.tocar('agachar',{hold:1,acao:1,libera:1,fade:.15});return}
+    if(postura===2){
+     if(ant===-1){C.tocar('deitado_atirar',{pausa:1,fade:.5});return}          // voltou de uma ação deitada (recarga): só reassume a pose
+     const ate=()=>{C.tocar('deitado_atirar',{pausa:1,fade:.7,acao:1});C.espera=C.t+.7;C.depois=null};
+     if(ant===1){ate();return}
+     C.tocar('agachar',{acao:1,fade:.15,rate:1.25,fim:ate});return}            // em pé → deitado: ajoelha e então estende o corpo no chão
+    if(ant===1){C.tocar('agachar',{rev:1,rate:-1,acao:1,fade:.1});return}      // levantar = "ficar de joelhos" ao contrário
+    if(ant===2){C.deDeitado(()=>{C.tocar('agachar',{rev:1,rate:-1,acao:1,fade:.05})});return}   // deitado → em pé: ajoelha e levanta
    }
-   if(postura===1)return;
-   if(postura===2){   // deitado: não há clipe de andar; a pose fica e o tiro repete o clipe até terminar o ciclo
-    if(!C.cur||C.cur.id!=='deitado_atirar')C.tocar('deitado_atirar',{pausa:1,fade:.4});
+   const cu=C.cur;
+   if(postura===1){   // ajoelhado: parado segura a pose; andando = andar agachado (clipe real "andar_agachado" se existir; senão o andar com a camada procedural)
+    const ag=L.andar_agachado?'andar_agachado':'andar';
+    if(vel>=8)C.tocar(ag,{rate:Math.max(.45,Math.min(1.3,vel/(L[ag].vel||96))),fade:.25});
+    else if(cu&&cu.id===ag)C.tocar('agachar',{t0:L.agachar.dur,pausa:1,hold:1,fade:.3});
+    return}
+   if(postura===2){   // deitado: parado segura a pose; andando = rastejar (clipe real "rastejar" se existir; senão a camada procedural); atirando repete o clipe de tiro deitado
+    if(vel>=8&&L.rastejar){C.tocar('rastejar',{rate:Math.max(.4,Math.min(1.6,vel/(L.rastejar.vel||22))),fade:.3});return}
+    if(!cu||cu.id!=='deitado_atirar')C.tocar('deitado_atirar',{pausa:1,fade:.4});
     const c=C.cur;if(C.t<C.fogoAte){c.pausa=false;c.parar=false}else if(!c.pausa)c.parar=true;return}
-   const L=A.clipes,cu=C.cur;
    if(C.mira){
     if(vel>=8)C.mira=false;   // se mexeu, a mira acaba (não há clipe de mirar andando)
     else if(C.t-C.tTiro>1.8){C.mira=false;C.tocar('baixar_arma',{acao:1,fade:.15});return}
@@ -113,24 +128,35 @@
    else if(corre)C.tocar('correr',{rate:Math.max(.5,Math.min(1.6,vel/(L.correr.vel||97)))});
    else C.tocar('andar',{rate:Math.max(.5,Math.min(1.5,vel/(L.andar.vel||96)))});
   };
+  // deitado → pose de joelhos (mistura suave) e então chama depois()
+  C.deDeitado=function(depois){C.tocar('agachar',{rev:1,pausa:1,acao:1,fade:.6});C.espera=C.t+.6;C.depois=depois};
   C.parou=()=>{C.acao=false;C.p=-1;C.tocar('parado',{fade:.3})};   // volta ao cérebro (reavalia a postura no próximo guiar)
   // AÇÕES: quando o jogo faz algo, pergunte ao cérebro qual animação cabe na situação. Devolve {ok,clip} ou {ok:false,motivo}.
   //   atirar    em pé parado → tiro + mira · deitado → tiro deitado (chame enquanto o botão estiver apertado) · ajoelhado/andando: sem clipe
   //   recarregar em pé parado → recarregar · deitado → recarregar deitado · ajoelhado/andando: sem clipe
   //   sacar     em pé parado → sacar a arma            pular  em pé (parado, andando ou correndo) → pular
   //   dano      ajoelhado → cair de costas (fica caído) · demais situações: sem clipe de impacto
-  //   morrer    andando/correndo → morrer correndo · ajoelhado → cair de costas · parado/deitado: sem clipe
+  //   morrer    andando/correndo → morrer correndo · ajoelhado → cair de costas · parado → ajoelha e cai de costas · deitado → corpo relaxado (provisório)
   //   reviver   volta ao normal. Ação em curso (pular, recarregar...) não é interrompida por outra, só por dano/morrer/reviver.
   C.fazer=function(acao){
    const L=A.clipes,no=(motivo)=>({ok:false,motivo});
    if(!L)return no('animações não carregadas');
-   if(acao==='reviver'){C.morto=false;C.mira=false;C.p=-1;C.acao=false;C.tocar('parado',{fade:.4});return{ok:true,clip:'parado'}}
+   if(acao==='reviver'){C.morto=false;C.mira=false;C.acao=false;C.espera=0;C.depois=null;
+    if(C.flacido){C.flacido=false;return{ok:true,clip:'deitado_atirar'}}      // morreu deitado: continua deitado (postura 2)
+    C.p=-1;C.tocar('parado',{fade:.4});return{ok:true,clip:'parado'}}
    if(C.morto)return no('personagem caído');
    const P=C.p,mov=C.vel>=8,go=(id,o)=>{o=Object.assign({acao:1},o||{});C.tocar(id,o);return{ok:true,clip:id}};
    if(acao==='dano'||acao==='morrer'){
+    const morre=acao==='morrer';C.espera=0;C.depois=null;
     if(P===1)return go('cair_ajoelhado',{hold:1,fade:.1,reiniciar:1,morto:1});
-    if(acao==='morrer'&&P===0&&mov)return go('morrer_correndo',{hold:1,fade:.15,morto:1});
-    return no(acao==='dano'?'sem animação de impacto nesta situação':'sem animação de morte nesta situação');
+    if(P===2){   // deitado: não há clipe de morte deitado → fica na pose e relaxa os membros (camada provisória)
+     if(!morre)return no('sem animação de impacto deitado');
+     if(!C.cur||C.cur.id!=='deitado_atirar')C.tocar('deitado_atirar',{pausa:1,fade:.3});
+     C.cur.pausa=true;C.morto=true;C.flacido=true;C.acao=false;return{ok:true,clip:'deitado_atirar (corpo relaxado, provisório)'}}
+    if(!morre)return no('sem animação de impacto nesta situação');
+    if(mov)return go('morrer_correndo',{hold:1,fade:.15,morto:1});
+    // em pé parado: cai de joelhos e para trás (ajoelhar + levar tiro ajoelhado)
+    return go('agachar',{rate:1.8,fade:.12,morto:1,fim:()=>C.tocar('cair_ajoelhado',{hold:1,acao:1,fade:.1,reiniciar:1,morto:1})});
    }
    if(C.acao)return no('ocupado');
    switch(acao){
@@ -157,12 +183,36 @@
    x.t+=dt*x.rate;const d=x.c.dur;
    if(x.loop){const nt=x.t+dt*x.rate;if(x.parar&&nt>=d){x.t=0;x.pausa=true;x.parar=false}else x.t=((nt%d)+d)%d}
    else if(x.rate>=0&&x.t>=d){x.t=d;x.fimOk=true}else if(x.rate<0&&x.t<=0){x.t=0;x.fimOk=true}}
+  // CAMADAS PROCEDURAIS (provisórias): os 13 FBX enviados não têm rastejar nem andar agachado. Enquanto não houver o clipe real ("rastejar" /
+  //   "andar_agachado" em rifle.json, que o guiar passa a usar sozinho), o corpo recebe rotações extras em cima da pose: deitado+andando = pernas
+  //   alternadas e ondulação do tronco · ajoelhado+andando = andar em posição baixa (quadril/joelhos dobrados, tronco inclinado) · deitado morto = membros soltos.
+  C.am={r:0,a:0,f:0};C.ph=0;
+  const eixo=(ax,g)=>{const h=g*Math.PI/360,s=Math.sin(h);return ax===0?[s,0,0,Math.cos(h)]:ax===1?[0,s,0,Math.cos(h)]:[0,0,s,Math.cos(h)]};
+  const gira=(pose,i,ax,g)=>{if(Math.abs(g)>.01)pose.q[i]=qm(eixo(ax,g),pose.q[i])};
+  function sobrepor(pose,dt){
+   const cu=C.cur,k=Math.min(1,dt*8),L=A.clipes;
+   const al={r:(!C.morto&&C.p===2&&C.vel>=8&&cu&&cu.id==='deitado_atirar')?1:0,a:(!C.morto&&C.p===1&&C.vel>=8&&cu&&cu.id==='andar'&&!L.andar_agachado)?1:0,f:C.flacido?1:0};
+   for(const n in al)C.am[n]+=(al[n]-C.am[n])*k;
+   const M=C.am;
+   if(M.r>.01){   // rastejar: ciclo de ~1 passo/s à velocidade de teste
+    C.ph+=dt*Math.PI*2*Math.max(.35,Math.min(1.2,C.vel/22))*.85;
+    const s=Math.sin(C.ph),f1=Math.max(0,s),f2=Math.max(0,-s),w=M.r;
+    gira(pose,3,2,-w*30*f1);gira(pose,4,2,-w*(30+55)*f1);gira(pose,5,2,-w*30*f2);gira(pose,6,2,-w*(30+55)*f2);   // joelho sobe do lado que avança
+    gira(pose,0,1,w*6*s);gira(pose,1,1,w*8*s);gira(pose,2,1,-w*5*s);                                              // quadril/tronco ondulam, cabeça compensa
+    gira(pose,7,2,w*7*s);gira(pose,8,2,w*7*s);gira(pose,9,2,-w*7*s);gira(pose,10,2,-w*7*s)}                         // braços empurram um pouco, alternados
+   if(M.a>.01){   // andar agachado: quadril e joelhos dobrados, tronco para a frente
+    const w=M.a;gira(pose,0,2,-w*6);gira(pose,1,2,-w*14);gira(pose,2,2,w*9);
+    for(const i of[3,5])gira(pose,i,2,w*80);for(const i of[4,6])gira(pose,i,2,-w*18)}
+   if(M.f>.01){   // morto deitado: braços abertos e cabeça caída de lado
+    const w=M.f;gira(pose,7,1,w*32);gira(pose,8,1,w*40);gira(pose,9,1,-w*32);gira(pose,10,1,-w*40);gira(pose,2,1,w*28);gira(pose,2,2,-w*12)}
+  }
   C.atualizar=function(dt,e,a){
    if(!A.clipes||!C.cur)return null;
    C.ativo=true;C.t+=dt;const cu=C.cur;avanca(cu,dt);
    if(C.prev){avanca(C.prev,dt);C.fade+=dt/Math.max(.001,C.fadeDur);if(C.fade>=1)C.prev=null}
    let pose=amostra(cu.c,cu.t);
    if(C.prev)pose=mistura(amostra(C.prev.c,C.prev.t),pose,ease(C.fade));
+   sobrepor(pose,dt);
    // deslocamento de raiz: clipes que andam (pular, morrer...) movem a ENTIDADE; nos de laço o balanço do quadril fica no corpo
    let rx=0,rz=0,ox=pose.ox,oz=pose.oz;
    if(cu.raiz){const o=amostra(cu.c,cu.t);if(cu.offT){rx=o.ox-cu.offT[0];rz=o.oz-cu.offT[1]}cu.offT=[o.ox,o.oz];ox=0;oz=0}
