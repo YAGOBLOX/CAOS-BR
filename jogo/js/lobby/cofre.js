@@ -34,14 +34,47 @@
  ];
  const C=CAOS.cofre={categorias:CAT,itens:{},sel:{cat:'conjuntos',item:null},equipados:{},aoEquipar:null};
  CAT.forEach(c=>{C.itens[c.id]=[]});
+ // o ÚNICO item existente: o personagem principal que já aparece no lobby (vem equipado). A miniatura é uma foto dele tirada na hora (veja montaBoneco).
+ C.itens.conjuntos.push({id:'principal',nome:'PERSONAGEM PRINCIPAL',raro:0,boneco:true});C.equipados.conjuntos='principal';
  const svg=(id,cl)=>'<svg class="'+(cl||'')+'" viewBox="0 0 24 24">'+ICO[id]+'</svg>';
  const RAR=['#9aa3b0','#3fa0ff','#b45cff','#ffb81f'];
+ // Mostra no palco o MESMO boneco do lobby (humanoid + poseN, com a arma equipada). Renderer próprio, só enquanto o cofre está aberto.
+ // Arrastar gira o boneco. onFoto(url) recebe uma foto dele para a miniatura do item. Se o 3D não carregar, fica a silhueta tracejada.
+ function montaBoneco(box,onFoto){
+  let vivo=true,raf=0,r=null;
+  const parar=()=>{vivo=false;cancelAnimationFrame(raf);if(r){try{r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(e){}r=null}};
+  CAOS.loadChars().then(()=>{
+   if(!vivo||!window.THREE)return;
+   const R=THREE,W0=eqs[0],W=224,H=430;
+   r=new R.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(1);r.setSize(W,H,false);r.setClearColor(0,0);
+   const cv=r.domElement;cv.className='cv-3d';box.appendChild(cv);
+   const sc=new R.Scene(),cam=new R.PerspectiveCamera(32,W/H,1,600);cam.position.set(0,33,138);cam.lookAt(0,30,0);
+   sc.add(new R.HemisphereLight(0xb4c2ff,0x8a6a44,.9));
+   const key=new R.DirectionalLight(0xffe0b4,.95);key.position.set(-70,130,95);sc.add(key);
+   const rim=new R.PointLight(0xff9a3c,.9,380,1);rim.position.set(110,55,-70);sc.add(rim);
+   const cool=new R.DirectionalLight(0x7fa4ff,.5);cool.position.set(-60,70,-230);sc.add(cool);
+   const m=humanoid([W0]);sc.add(m.g);m.relax=1;
+   const e={x:0,y:0,z:0,hp:200,st:0,fl:0,w:W0};
+   let spin=0,drag=null,t0=performance.now(),foto=false;
+   box.addEventListener('pointerdown',ev=>{drag=ev.clientX;try{box.setPointerCapture(ev.pointerId)}catch(_){}});
+   box.addEventListener('pointermove',ev=>{if(drag===null)return;spin-=(ev.clientX-drag)*.012;drag=ev.clientX});
+   const up=()=>{drag=null};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+   (function loop(){raf=requestAnimationFrame(loop);if(!vivo||document.hidden)return;
+    const t=(performance.now()-t0)/1000;poseN(e,m,.95+spin+(drag===null?Math.sin(t*.5)*.1:0),t);m.g.position.set(0,0,0);
+    r.render(sc,cam);box.classList.add('pronto');
+    if(!foto&&t>1.6){foto=true;try{onFoto&&onFoto(cv.toDataURL('image/png'))}catch(_){}}
+   })();
+  }).catch(()=>{});
+  return parar;
+ }
+
  CAOS.abrirCofre=function(){
   const st=document.getElementById('stage');if(!st||document.getElementById('cofre'))return;
   const el=document.createElement('div');el.id='cofre';el.className='cv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Cofre');
   const wasPaused=CAOS.lobby?CAOS.lobby.paused:false;if(CAOS.lobby)CAOS.lobby.paused=true;
   let nick='JOGADOR_01';try{nick=document.getElementById('nick').textContent||nick}catch(e){}
-  const grupo=g=>CAT.filter(c=>c.g===g).map(c=>'<button class="cv-tab'+(g==='s'?' sp':'')+'" data-c="'+c.id+'">'+svg(c.id)+'<span>'+c.n+'</span></button>').join('');
+  const grupo=g=>g==='s'?CAT.filter(c=>c.g===g).map(c=>'<button class="cv-tab sp" data-c="'+c.id+'">'+svg(c.id)+'<span>'+c.n+'</span></button>').join(''):
+   '<div class="cv-ig">'+CAT.filter(c=>c.g===g).map(c=>'<button class="cv-tab ic" data-c="'+c.id+'" title="'+c.n+'" aria-label="'+c.n+'">'+svg(c.id)+'</button>').join('')+'</div>';
   el.innerHTML=
    '<i class="cv-bg"></i>'+
    '<header class="cv-top"><div class="cv-tt"><img src="img/ui/cofre.png" alt=""><div><b>COFRE</b><small>Personalize o seu personagem</small></div></div><button class="cv-x" aria-label="Fechar">✕</button></header>'+
@@ -49,7 +82,7 @@
     '<section class="cv-pv"><i class="cv-cone"></i><i class="cv-brk a"></i><i class="cv-brk b"></i><i class="cv-brk c"></i><i class="cv-brk d"></i>'+
      '<div class="cv-ped"><i class="r1"></i><i class="r2"></i><i class="r3"></i></div>'+
      '<div id="cofrePersonagem" class="cv-char"><svg viewBox="0 0 100 200"><circle cx="50" cy="26" r="17"/><path d="M26 66c0-9 10-14 24-14s24 5 24 14v52H26z"/><path d="M26 70L10 112M74 70l16 42M36 118v70M64 118v70"/></svg></div>'+
-     '<div class="cv-plate"><span class="av"></span><div><b>'+nick.replace(/[<>&]/g,'')+'</b><small>NENHUM ITEM EQUIPADO</small></div></div></section>'+
+     '<div class="cv-plate"><span class="av"></span><div><b>'+nick.replace(/[<>&]/g,'')+'</b><small></small></div></div></section>'+
     '<section class="cv-pn"><i class="cv-edge"></i>'+
      '<nav class="cv-rail"><h5>ESPECIAIS</h5>'+grupo('s')+'<h5>PERSONALIZAR</h5>'+grupo('p')+'</nav>'+
      '<div class="cv-ct"><header class="cv-ch"><span class="cv-ci"></span><div><b class="cv-cn"></b><small class="cv-cd"></small></div><em class="cv-cc"></em></header><div class="cv-grid"></div>'+
@@ -62,18 +95,21 @@
    const g=$('.cv-grid');g.classList.remove('in');void g.offsetWidth;g.classList.add('in');
    if(L.length){
     g.className='cv-grid in';
-    g.innerHTML=L.map(it=>'<button class="cv-it'+(C.sel.item===it.id?' on':'')+(C.equipados[cat.id]===it.id?' eq':'')+'" data-id="'+it.id+'" style="--rc:'+RAR[it.raro|0]+'"><span class="im" style="background-image:url('+(it.img||'')+')"></span><b>'+it.nome+'</b>'+(C.equipados[cat.id]===it.id?'<u>EQUIPADO</u>':'')+'</button>').join('');
+    g.innerHTML=L.map(it=>'<button class="cv-it'+(C.sel.item===it.id?' on':'')+(C.equipados[cat.id]===it.id?' eq':'')+'" data-id="'+it.id+'" style="--rc:'+RAR[it.raro|0]+'"><span class="im" style="background-image:url('+(it.img||'')+')">'+(it.img?'':svg(cat.id,'ph'))+'</span><b>'+it.nome+'</b>'+(C.equipados[cat.id]===it.id?'<u>EQUIPADO</u>':'')+'</button>').join('');
     g.querySelectorAll('.cv-it').forEach(b=>b.onclick=()=>{C.sel.item=b.dataset.id;render()});
    }else{
     g.className='cv-grid vazio in';
     g.innerHTML='<div class="cv-ghost">'+'<i></i>'.repeat(10)+'</div><div class="cv-empty"><span class="ring">'+svg(cat.id)+'</span><b>Nada por aqui ainda</b><small>Os itens de '+cat.n.toLowerCase()+' aparecerão aqui.</small></div>';
    }
    const it=L.find(x=>x.id===C.sel.item);$('.cv-sv').textContent=it?it.nome:'—';
-   const eq=$('.cv-eq');eq.disabled=!it;eq.onclick=()=>{if(!it)return;C.equipados[cat.id]=it.id;C.aoEquipar&&C.aoEquipar(cat.id,it);render()};
+   const jaEq=!!it&&C.equipados[cat.id]===it.id,eq=$('.cv-eq');eq.disabled=!it||jaEq;eq.textContent=jaEq?'EQUIPADO':'EQUIPAR';eq.onclick=()=>{if(!it)return;C.equipados[cat.id]=it.id;C.aoEquipar&&C.aoEquipar(cat.id,it);render();placa()};
   }
+  // plaquinha do palco: mostra o conjunto equipado
+  function placa(){const q=C.equipados.conjuntos,it=q&&C.itens.conjuntos.find(x=>x.id===q);$('.cv-plate small').textContent=it?'CONJUNTO: '+it.nome:'NENHUM ITEM EQUIPADO'}
   el.querySelectorAll('.cv-tab').forEach(b=>b.onclick=()=>{C.sel.cat=b.dataset.c;C.sel.item=null;render()});
-  render();
-  const fecha=()=>{removeEventListener('keydown',tecla);el.remove();if(CAOS.lobby)CAOS.lobby.paused=wasPaused},tecla=e=>{if(e.key==='Escape')fecha()};
+  render();placa();
+  const parar=montaBoneco($('#cofrePersonagem'),(url)=>{const it=C.itens.conjuntos[0];if(it&&!it.img){it.img=url;const im=el.querySelector('.cv-it[data-id="principal"] .im');if(im){im.style.backgroundImage='url('+url+')';im.innerHTML=''}}});
+  const fecha=()=>{parar();removeEventListener('keydown',tecla);el.remove();if(CAOS.lobby)CAOS.lobby.paused=wasPaused},tecla=e=>{if(e.key==='Escape')fecha()};
   $('.cv-x').onclick=fecha;addEventListener('keydown',tecla);
   st.appendChild(el);
  };
