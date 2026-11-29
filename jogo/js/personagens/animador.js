@@ -85,7 +85,9 @@
    const cu=C.cur;
    if(cu&&cu.id===id&&cu.loop&&!o.rev&&!cu.fimOk&&!o.reiniciar){if(o.rate!=null)cu.rate=o.rate;return true}   // mesmo clipe em laço: só ajusta a velocidade
    if(cu){C.prev=cu;C.fade=0;C.fadeDur=o.fade==null?.2:o.fade}
-   C.cur=novo(id,o);C.acao=!!o.acao;return true};
+   C.cur=novo(id,o);C.acao=!!o.acao;
+   if(C.cur.raiz){const q=amostra(C.cur.c,C.cur.t);C.cur.offT=[q.ox,q.oz]}   // ponto de partida do deslocamento de raiz (não perde o primeiro trecho)
+   return true};
   C.guiar=function(vel,corre,postura){
    if(!A.clipes||C.acao)return;
    if(postura!==C.p){const ant=C.p;C.p=postura;

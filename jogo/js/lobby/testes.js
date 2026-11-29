@@ -18,9 +18,10 @@ CAOS.abrirMundoPlano=function(){
  const GX=CAOS.gfx,wasPaused=CAOS.lobby?CAOS.lobby.paused:false;if(CAOS.lobby)CAOS.lobby.paused=true;   // pausa o lobby 3D enquanto o teste está aberto
  const el=document.createElement('div');el.id='mp';el.className='mp';el.setAttribute('role','dialog');el.setAttribute('aria-label','Mundo Plano');
  el.innerHTML='<div class="mp-load"><b>MUNDO PLANO</b><i>Carregando…</i></div>'+
-  '<div class="mp-top"><b>MUNDO PLANO</b><span>MODO DE TESTES</span><em class="mp-st">PARADO</em><button class="mp-x" aria-label="Sair do Mundo Plano">✕</button></div>'+
+  '<div class="mp-top"><b>MUNDO PLANO</b><span>MODO DE TESTES</span><em class="mp-st">PARADO</em><button class="mp-anb" hidden aria-expanded="false">ANIMAÇÕES ▾</button><button class="mp-x" aria-label="Sair do Mundo Plano">✕</button></div>'+
   '<div class="mp-hint">WASD andar · SHIFT/CORRER · C/AGACHAR · Z/DEITAR · ARRASTAR gira a câmera · RODA zoom · ESC sair</div>'+
   '<div class="mp-jz"><div class="mp-jb"><i class="mp-jk"></i></div></div>'+
+  '<div class="mp-an" hidden></div>'+
   '<div class="mp-bt"><button data-s="corre" aria-pressed="false">CORRER</button><button data-s="agacha" aria-pressed="false">AGACHAR</button><button data-s="deita" aria-pressed="false">DEITAR</button></div>';
  st.appendChild(el);
  let vivo=true,raf=0,r=null,limpa=()=>{};
@@ -85,14 +86,29 @@ CAOS.abrirMundoPlano=function(){
   const e={x:0,y:0,z:0,hp:200,st:0,fl:0,w:W0,vx:0,vy:0,vel:0,correndo:0,andando:0,a:-Math.PI/2};
   const MP=CAOS.testes.mundoPlano={estado:e,boneco:m,cena:sc,camera:cam,renderer:r,ganchos:[],pose:(e,m,a,t)=>poseN(e,m,a,t),limite:LIM,tamanho:SIZE};
   el.insertBefore(cv,el.firstChild);
+  // ---- animações do Mixamo (js/personagens/animador.js): carregam em 2º plano; até lá (ou se falhar) o boneco usa o poseN ----
+  let ctrl=null;const HOLD={morrer_correndo:1,cair_ajoelhado:1,agachar:1};   // estes ficam congelados no fim até "VOLTAR AO NORMAL"
+  const anb=el.querySelector('.mp-anb'),pan=el.querySelector('.mp-an');
+  const normal=()=>{postura=0;correrBtn=false;bts.forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed',false)});if(ctrl)ctrl.parou()};
+  if(CAOS.anim)CAOS.anim.carregar().then(()=>{if(!vivo)return;
+   ctrl=CAOS.anim.criar(m);MP.anim=ctrl;
+   const G={base:'BÁSICAS',postura:'POSTURA',arma:'ARMA',deitado:'DEITADO',dano:'DANO'},L=CAOS.anim.clipes;let h='';
+   for(const g in G){h+='<b>'+G[g]+'</b>';for(const id in L)if(L[id].grupo===g)h+='<button data-id="'+id+'" title="'+L[id].dur.toFixed(2)+' s'+(L[id].loop?' · laço':'')+'">'+L[id].nome+'</button>'}
+   pan.innerHTML=h+'<button class="mp-nm">VOLTAR AO NORMAL</button>';
+   pan.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.classList.contains('mp-nm')){normal();return}
+    const id=b.dataset.id;correrBtn=false;ctrl.tocar(id,{acao:1,fade:.2,hold:HOLD[id]?1:0,reiniciar:1});};
+   anb.hidden=false;anb.onclick=()=>{pan.hidden=!pan.hidden;anb.setAttribute('aria-expanded',!pan.hidden)};
+  }).catch(()=>{});
   limpa=()=>{tex.dispose();chao.geometry.dispose();chao.material.dispose();m.g.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose();}});m.M.forEach(x=>x.dispose())};
-  const ANDA=100,CORRE=175,AGACHA=55,DEITA=22,ACEL=9;   // velocidades (u/s): agachado e deitado são bem mais lentos
+  const ANDA=75,CORRE=125,AGACHA=55,DEITA=22,ACEL=9;   // velocidades (u/s): agachado e deitado são bem mais lentos
   const stEl=el.querySelector('.mp-st');let stTxt='';let t0=performance.now(),lt=0,shown=false,camX=0,camZ=0;
   (function loop(ts){if(!vivo)return;raf=requestAnimationFrame(loop);
    if(ts-lt<GX.iv()-2)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;
    const t=(performance.now()-t0)/1000;
    // direção desejada relativa à câmera (analógico + teclado)
    let ix=jx+((K.KeyD||K.ArrowRight)?1:0)-((K.KeyA||K.ArrowLeft)?1:0),iy=jy+((K.KeyW||K.ArrowUp)?1:0)-((K.KeyS||K.ArrowDown)?1:0);
+   const travado=ctrl&&ctrl.acao;   // testando uma animação do painel: o boneco fica parado (só o deslocamento do próprio clipe move)
+   if(travado)ix=iy=0;
    const mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}
    const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);   // frente e direita da câmera no chão
    const wx=fx*iy+rx*ix,wz=fz*iy+rz*ix,corre=(!postura&&(K.ShiftLeft||K.ShiftRight||correrBtn))?1:0,vb=postura===2?DEITA:postura===1?AGACHA:corre?CORRE:ANDA;   // |(wx,wz)| = mag (0..1)
@@ -102,8 +118,9 @@ CAOS.abrirMundoPlano=function(){
    if(e.vel>8){const alvo=Math.atan2(e.vy,e.vx);let d=alvo-e.a;d=Math.atan2(Math.sin(d),Math.cos(d));e.a+=d*(1-Math.exp(-dt*12))}   // o corpo vira suave para onde anda
    for(const f of MP.ganchos){try{f(dt,t,e,m)}catch(err){console.warn('Mundo Plano: gancho falhou',err)}}
    e.st=postura;   // poseN anima a transição em pé ↔ agachado ↔ deitado
-   MP.pose(e,m,e.a,t);
-   const tx=(postura===2?'DEITADO':postura===1?'AGACHADO':e.correndo?'CORRENDO':e.andando?'ANDANDO':'PARADO')+(postura&&e.andando?' · ANDANDO':'');if(tx!==stTxt){stTxt=tx;stEl.textContent=tx}
+   if(ctrl){ctrl.guiar(e.vel,e.correndo,postura);const rm=ctrl.atualizar(dt,e,e.a);if(rm){e.x=cl(e.x+rm.dx,-LIM,LIM);e.y=cl(e.y+rm.dz,-LIM,LIM)}}
+   else MP.pose(e,m,e.a,t);
+   const tx=travado&&ctrl.cur?ctrl.cur.c.nome.toUpperCase():(postura===2?'DEITADO':postura===1?'AGACHADO':e.correndo?'CORRENDO':e.andando?'ANDANDO':'PARADO')+(postura&&e.andando?' · ANDANDO':'');if(tx!==stTxt){stTxt=tx;stEl.textContent=tx}
    // câmera em 3ª pessoa orbitando o boneco; a luz e a sombra seguem ele
    camX+=(e.x-camX)*(1-Math.exp(-dt*14));camZ+=(e.y-camZ)*(1-Math.exp(-dt*14));
    const cp2=Math.cos(pitch);cam.position.set(camX+Math.sin(yaw)*cp2*dist,32+Math.sin(pitch)*dist,camZ+Math.cos(yaw)*cp2*dist);cam.lookAt(camX,30,camZ);

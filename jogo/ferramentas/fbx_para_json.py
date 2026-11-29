@@ -17,6 +17,7 @@ SEG = [('hp', 'Hips', np.eye(3)), ('ts', 'Spine1', np.eye(3)), ('hd', 'Head', np
        ('L1t', 'LeftUpLeg', np.eye(3)), ('L1k', 'LeftLeg', np.eye(3)), ('L2t', 'RightUpLeg', np.eye(3)), ('L2k', 'RightLeg', np.eye(3)),
        ('A1s', 'LeftArm', Rx(90)), ('A1el', 'LeftForeArm', Rx(90)), ('A2s', 'RightArm', Rx(-90)), ('A2el', 'RightForeArm', Rx(-90))]
 FPS = 30
+ESC = 200   # deslocamento/altura são gravados divididos por ESC em int16 (limite de ±ESC unidades do boneco)
 # razão de tamanho: perna do boneco (34) / perna do Mixamo (quadril->tornozelo)
 CLIPS = {  # nome do arquivo -> (id, nome, laço, lobby, grupo)
  'Rifle_Idle': ('parado', 'Parado com rifle', 1, 1, 'base'), 'Slow_Run': ('andar', 'Andar (Slow Run)', 1, 0, 'base'), 'Rifle_Run': ('correr', 'Correr com rifle', 1, 0, 'base'),
@@ -87,13 +88,13 @@ def main():
             row = []
             for sid, _, _ in SEG: row += list(b['Q'][sid][i])
             gu = CM @ (b['hands'][i][0] @ ua)
-            row += [b['off'][i][0] / 50, b['off'][i][2] / 50, b['air'][i] / 50] + list(gu)   # ÷50 só para caber em int16/32767
+            row += [b['off'][i][0] / ESC, b['off'][i][2] / ESC, b['air'][i] / ESC] + list(gu)   # ÷ESC só para caber em int16/32767
             arr[i] = row
         i16 = np.clip(np.round(arr * 32767), -32767, 32767).astype('<i2')
         pack['clipes'][idc] = dict(nome=nome, n=n, loop=loop, lobby=lobby, grupo=grupo, dur=round(b['dur'], 4), vel=round(b['vel'], 2),
             desloc=[round(float(b['drift'][0]), 2), round(float(b['drift'][2]), 2)], d=base64.b64encode(i16.tobytes()).decode())
         print(f"{idc.ljust(20)} n={n:3d} dur={b['dur']:.2f} laço={loop} (erro fim/início {b['loopErr']:.4f}) vel={b['vel']:.1f}u/s desloc=({b['drift'][0]:.0f},{b['drift'][2]:.0f}) ratio={b['ratio']:.3f}")
-    pack['stride'] = stride; pack['escala'] = 50
+    pack['stride'] = stride; pack['escala'] = ESC
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     json.dump(pack, open(OUT, 'w'), separators=(',', ':'))
     print('salvo', OUT, os.path.getsize(OUT) // 1024, 'KB')
