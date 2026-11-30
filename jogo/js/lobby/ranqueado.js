@@ -1,5 +1,5 @@
 /* CAOS BR FPS · MODO/MAPA RANQUEADO + DECOLAR (contagem em plaquinha) + cena da partida (só o jogador, sem outros jogadores ainda).
-   FLUXO: MODOS (selecao.js) → escolher RANQUEADO → CONFIRMAR (volta ao lobby) → DECOLAR: a plaquinha desce, conta 5…1 (1 s por número) e sobe;
+   FLUXO: MODOS (selecao.js) → tocar no mapa RANQUEADO (seleciona na hora e volta ao lobby) → DECOLAR: a plaquinha desce, conta 5…1 (1 s por número) e sobe;
    o mapa já começa a baixar no clique. Se ainda não terminou, aparece a tela de carregamento. Depois abre a partida (CAOS.abrirPartida).
    MAPA: modelos/mapas/ranqueado.glb (visual, em METROS, ±320) + modelos/mapas/ranqueado.bin (colisão: grade de altura 1 m e de bloqueio 0,5 m,
    gerada por ferramentas/bake_colisao.py a partir do GLB de colisão). Pontos de nascimento em SPAWNS (mapa_dados.json do dono).
@@ -19,11 +19,11 @@
  // ---- carregamento do mapa (começa no clique em DECOLAR) ----
  let carga=null;
  function carregarMapa(){
-  if(carga)return carga;const c=carga={p:0,ok:false,erro:null,gltf:null,grade:null};
-  c.pronto=CAOS.loadChars().then(()=>Promise.all([
+  if(carga&&!carga.erro)return carga.prom;const c=carga={p:0,ok:false,fim:false,erro:null,gltf:null,grade:null};
+  c.prom=c.pronto=CAOS.loadChars().then(()=>Promise.all([
    new Promise((ok,fail)=>new THREE.GLTFLoader().load('modelos/mapas/ranqueado.glb?v='+CAOS.ver,ok,ev=>{if(ev&&ev.total)c.p=Math.min(.97,ev.loaded/ev.total)},fail)),
    fetch('modelos/mapas/ranqueado.bin?v='+CAOS.ver).then(r=>{if(!r.ok)throw new Error('ranqueado.bin '+r.status);return r.arrayBuffer()})
-  ])).then(([g,b])=>{c.gltf=g;c.grade=lerGrade(b);c.ok=true;c.p=1;return c}).catch(e=>{c.erro=e;carga=null;throw e});
+  ])).then(([g,b])=>{c.gltf=g;c.grade=lerGrade(b);c.ok=true;c.fim=true;c.p=1;return c}).catch(e=>{c.erro=e;c.fim=true;console.error('mapa ranqueado: falhou o carregamento',e);throw e});
   return c.pronto;
  }
  function lerGrade(buf){
@@ -39,7 +39,7 @@
   if(contando)return;const s=S.sel;
   if(!s.modo||!s.mapa){open('<h2>ESCOLHA UM MAPA</h2>Toque em <b>MODOS</b>, escolha <b>RANQUEADO</b> e confirme. Depois toque em DECOLAR.');return}
   contando=true;const st=document.getElementById('stage');
-  carregarMapa().catch(()=>{});
+  carregarMapa().catch(()=>{});   // erro: tratado em comecar()
   const esc=document.createElement('div');esc.className='pl-esc';esc.innerHTML='<div class="placa"><img src="img/ui/placa.png?v='+CAOS.ver+'" alt=""><div class="pl-n"><small>PARTIDA COMEÇANDO</small><b>&nbsp;</b></div></div>';
   st.appendChild(esc);const num=esc.querySelector('b'),T=[];const em=(f,ms)=>T.push(setTimeout(f,ms));
   requestAnimationFrame(()=>requestAnimationFrame(()=>esc.classList.add('on')));
@@ -50,13 +50,19 @@
  function comecar(){
   const c=carga;
   if(c&&c.ok){CAOS.abrirPartida(c);return}
-  // ainda baixando: tela de carregamento até acabar
-  CAOS.transicao({progresso:()=>carga?carga.p:0,pronto:()=>!!(carga&&carga.ok)||!carga,texto:()=>'mapa: ranqueado',minimo:1.5,maximo:90,abertura:false,pausar:false,
-   fim:()=>{if(carga&&carga.ok)CAOS.abrirPartida(carga);else open('<h2>NÃO FOI POSSÍVEL CARREGAR O MAPA</h2>Verifique a internet e tente de novo.')}});
+  if(!c||c.erro){erroCard('Não foi possível carregar o mapa',c&&c.erro);return}
+  // ainda baixando: tela de carregamento até acabar (a barra vai a 100% quando termina, com sucesso ou erro)
+  CAOS.transicao({progresso:()=>c.fim?1:c.p,pronto:()=>c.fim,texto:()=>'mapa: ranqueado',minimo:1.5,maximo:120,abertura:false,pausar:false,
+   fim:()=>{if(c.ok)CAOS.abrirPartida(c);else erroCard('Não foi possível carregar o mapa',c.erro)}});
  }
 
+ // mostra o erro na tela (em vez de deixar a tela parada) e devolve o lobby
+ function erroCard(titulo,err){
+  const d=document.getElementById('pt');if(d)d.remove();if(CAOS.lobby)CAOS.lobby.paused=false;contando=false;
+  open('<h2>'+titulo.toUpperCase()+'</h2>'+(err?'<small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small><br>':'')+'Toque em DECOLAR para tentar de novo.')}
  // ---- a partida ----
- CAOS.abrirPartida=function(M){
+ CAOS.abrirPartida=function(M){try{montar(M)}catch(err){console.error('partida: falhou ao montar o mapa',err);erroCard('Erro ao entrar no mapa',err)}};
+ function montar(M){
   const st=document.getElementById('stage');if(!st||document.getElementById('pt'))return;
   const R=THREE,GX=CAOS.gfx,W0=eqs[0],G=M.grade;
   const wasPaused=CAOS.lobby?CAOS.lobby.paused:false;if(CAOS.lobby)CAOS.lobby.paused=true;
@@ -120,7 +126,9 @@
   const anda=(px,pz,nx,nz,h0)=>{const d=Math.hypot(nx-px,nz-pz);if(d<1e-6)return[px,pz];if(livre(nx,nz,h0,d))return[nx,nz];
    if(livre(nx,pz,h0,Math.abs(nx-px)))return[nx,pz];if(livre(px,nz,h0,Math.abs(nz-pz)))return[px,nz];return[px,pz]};
   const ANDA=75,CORRE=125,AGACHA=55,DEITA=22,ACEL=9;let lt=0,shown=false;
-  (function loop(ts){if(!vivo)return;raf=requestAnimationFrame(loop);if(ts-lt<GX.iv()-2)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;
+  setTimeout(()=>{if(vivo)el.classList.add('pronto')},80);   // nunca fica invisível por esperar o 1º quadro
+  (function loop(ts){if(!vivo)return;raf=requestAnimationFrame(loop);try{quadro(ts)}catch(err){console.error('partida: erro no quadro',err);sai();erroCard('Erro na partida',err)}})(0);
+  function quadro(ts){if(ts-lt<GX.iv()-2)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;
    let ix=jx+((Ky.KeyD||Ky.ArrowRight)?1:0)-((Ky.KeyA||Ky.ArrowLeft)?1:0),iy=jy+((Ky.KeyW||Ky.ArrowUp)?1:0)-((Ky.KeyS||Ky.ArrowDown)?1:0);
    if(ctrl&&(Ky.KeyF||fogo))agir('atirar');
    if(ctrl&&ctrl.acao)ix=iy=0;
@@ -138,6 +146,6 @@
    cy=Math.max(cy,G.altura(cx,cz)+.35);cam.position.set(cx,cy,cz);cam.lookAt(camX,ty,camZ);
    sol.position.set(camX-60,gy+90,camZ+40);cull(cam.position);r.render(sc,cam);
    if(!shown){shown=true;el.classList.add('pronto')}
-  })(0);
- };
+  }
+ }
 })();

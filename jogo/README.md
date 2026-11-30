@@ -63,8 +63,8 @@ Só o **lobby** e o **boneco principal** (o primeiro modelo simples do jogo). No
 - **Lobby** (`heroi3d.js`): parado com o rifle; a cada 12–24 s uma espera aleatória (`sacar` ou `recarregar`) e volta sozinho ao parado. Sem os dados (ou se falharem) segue com o `poseN`.
 - Novo pacote de animações: rode `fbx_para_json.py` com os FBX novos e adicione a linha em `CLIPS` (id, nome, laço, lobby, grupo).
 
-## Modo/mapa RANQUEADO, DECOLAR e partida (v60)
-- **Seleção**: `js/lobby/ranqueado.js` registra o modo `ranqueado` e o mapa `ranqueado` (capa `img/mapas/ranqueado.png`, brilho animado quando selecionado, CSS no fim de `selecao.css`). CONFIRMAR volta ao lobby; a escolha fica em `localStorage` `selp`.
+## Modo/mapa RANQUEADO, DECOLAR e partida (v60–v61)
+- **Seleção**: `js/lobby/ranqueado.js` registra o modo `ranqueado` e o mapa `ranqueado` (capa `img/mapas/ranqueado.png`, brilho animado quando selecionado, CSS no fim de `selecao.css`). Tocar no mapa seleciona na hora (sem botão CONFIRMAR) e volta ao lobby; a escolha fica em `localStorage` `selp`.
 - **DECOLAR** (`CAOS.decolar()`): sem escolha, avisa para usar MODOS. Com escolha: a **plaquinha** (`img/ui/placa.png`, recortada da imagem do dono; `css/partida.css`) desce, conta **5…1 (1 s por número, ~5,9 s no total)** e sobe; o mapa começa a baixar no clique e, se não terminou, aparece a tela de carregamento. Depois abre a partida.
 - **Mapa**: `modelos/mapas/ranqueado.glb` (16 MB, o `mapa_visual_jogo.glb` do dono, ±320 m, chunks por distância como no `mapa_loader.js`) e `ranqueado.bin` (1 MB: grade de altura de 1 m + bloqueio de 0,5 m, gerada por `ferramentas/bake_colisao.py` a partir do `mapa_colisao_jogo.glb`; troncos/paredes/pedras bloqueiam, píeres sobre a água são chão, água funda e inclinação > 48° bloqueiam). Só baixa ao escolher/decolar; é descartado ao sair.
 - **Proporção**: o boneco tem ~58,8 unidades = **1,8 m** (`K` em `ranqueado.js`). Andar 2,3 m/s, correr 3,8 m/s. Para ajustar o tamanho do boneco no mapa, mude só `K`; a câmera fica a 4,4 m (`dist`).
