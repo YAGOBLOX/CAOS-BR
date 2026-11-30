@@ -77,13 +77,14 @@
   const cam=new R.PerspectiveCamera(55,16/9,.1,900);
   sc.add(new R.HemisphereLight(0xdcecff,0x6f7a58,.8));const sol=new R.DirectionalLight(0xfff0d2,.85);sol.position.set(-60,90,40);sc.add(sol);
   // mapa (mesmos ajustes do mapa_loader.js do dono) + chunks por distância
-  const raiz=M.gltf.scene,chunks=[];sc.add(raiz);
-  raiz.traverse(o=>{if(o.isLight){o.parent&&o.parent.remove(o);return}
+  const raiz=M.gltf.scene,chunks=[],luzes=[];sc.add(raiz);
+  raiz.traverse(o=>{if(o.isLight){luzes.push(o);return}   // (remover aqui dentro quebraria o traverse do three: a lista encolhe durante o loop)
    if(o.userData&&o.userData.tipo==='chunk')chunks.push(o);
    if(o.isMesh){o.matrixAutoUpdate=false;o.updateMatrix();const m=o.material;
     if(m&&m.name==='m_caminho'){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2}
     if(m&&m.name==='m_agua'){m.transparent=true;m.depthWrite=false}
     if(m&&m.name==='m_grama')m.side=R.DoubleSide;o.castShadow=o.receiveShadow=false}});
+  luzes.forEach(l=>l.parent&&l.parent.remove(l));
   const agua=raiz.getObjectByName('agua');
   const cull=p=>{for(const c of chunks){const u=c.userData,dx=Math.max(Math.abs(p.x-u.centro[0])-u.meio,0),dz=Math.max(Math.abs(p.z-u.centro[1])-u.meio,0),d=Math.hypot(dx,dz);c.visible=d<560;if(!c.visible)continue;
     for(const g of c.children){const q=g.userData;g.visible=!((q.distMax!==undefined&&d>q.distMax)||(q.distMin!==undefined&&d<q.distMin))}}
