@@ -63,6 +63,14 @@ Só o **lobby** e o **boneco principal** (o primeiro modelo simples do jogo). No
 - **Lobby** (`heroi3d.js`): parado com o rifle; a cada 12–24 s uma espera aleatória (`sacar` ou `recarregar`) e volta sozinho ao parado. Sem os dados (ou se falharem) segue com o `poseN`.
 - Novo pacote de animações: rode `fbx_para_json.py` com os FBX novos e adicione a linha em `CLIPS` (id, nome, laço, lobby, grupo).
 
+## Modo/mapa RANQUEADO, DECOLAR e partida (v60)
+- **Seleção**: `js/lobby/ranqueado.js` registra o modo `ranqueado` e o mapa `ranqueado` (capa `img/mapas/ranqueado.png`, brilho animado quando selecionado, CSS no fim de `selecao.css`). CONFIRMAR volta ao lobby; a escolha fica em `localStorage` `selp`.
+- **DECOLAR** (`CAOS.decolar()`): sem escolha, avisa para usar MODOS. Com escolha: a **plaquinha** (`img/ui/placa.png`, recortada da imagem do dono; `css/partida.css`) desce, conta **5…1 (1 s por número, ~5,9 s no total)** e sobe; o mapa começa a baixar no clique e, se não terminou, aparece a tela de carregamento. Depois abre a partida.
+- **Mapa**: `modelos/mapas/ranqueado.glb` (16 MB, o `mapa_visual_jogo.glb` do dono, ±320 m, chunks por distância como no `mapa_loader.js`) e `ranqueado.bin` (1 MB: grade de altura de 1 m + bloqueio de 0,5 m, gerada por `ferramentas/bake_colisao.py` a partir do `mapa_colisao_jogo.glb`; troncos/paredes/pedras bloqueiam, píeres sobre a água são chão, água funda e inclinação > 48° bloqueiam). Só baixa ao escolher/decolar; é descartado ao sair.
+- **Proporção**: o boneco tem ~58,8 unidades = **1,8 m** (`K` em `ranqueado.js`). Andar 2,3 m/s, correr 3,8 m/s. Para ajustar o tamanho do boneco no mapa, mude só `K`; a câmera fica a 4,4 m (`dist`).
+- **Partida** (`CAOS.abrirPartida`): só o jogador, nasce na vila (`SPAWNS[0]`, voltado para a praça), com os mesmos controles e animações do Mundo Plano; **⬅ LOBBY** (ou Esc) sai. Sem bots/outros jogadores, sem dano, sem zona.
+- Limites: a colisão é por grade (sem andares dentro das casas nem escadas); sombras desligadas no mapa; as luzes do GLB foram trocadas por luzes do jogo.
+
 ## Música e configurações (v49)
 - `audio/espirito-natalino.mp3` toca no lobby assim que o jogo abre (`CAOS.musica.iniciar()` em `lobby.js`), em **loop sem pausa** (`js/sistemas/musica.js`, Web Audio: o silêncio das pontas é cortado do loop e há um limitador contra estouro). Se o navegador bloquear o som, começa no 1º toque.
 - Engrenagem do lobby → painel **CONFIGURAÇÕES** (`js/lobby/config.js`, `css/config.css`; abas à esquerda, aba "Configurações Gerais"): **Música do lobby** (faixa "Espírito Natalino") e **Volume da música** 0–100%. Em **0%** a música para e o áudio é liberado da memória. Salvo em `localStorage` `mus`.

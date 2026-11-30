@@ -4,7 +4,7 @@
    - ATIRAR (grande, canto direito): base fixa + bolinha que acompanha o dedo até o limite; ENQUANTO segura, atira (aoFogo(true/false)); arrastar o dedo
      gira a câmera (aoMirar(dx,dy) em unidades do palco) SEM parar de atirar. Os eventos de movimento ficam no elemento com setPointerCapture.
    - Em arco ao redor do ATIRAR: PULAR, RECARREGAR, AGACHAR, DEITAR, SACAR. CORRER fica ao lado do analógico.
-   - RESET/MORTE fica SEPARADO, no canto superior direito (testar a animação de morte): 1º toque mata, depois vira REVIVER.
+   - (opção teste:false não cria o bloco de teste) RESET/MORTE fica SEPARADO, no canto superior direito (testar a animação de morte): 1º toque mata, depois vira REVIVER.
    Coordenadas dos botões = palco lógico 800x450 (o palco é esticado/girado pelo jogo; toStage() converte pelo retângulo do elemento). */
 CAOS.controles={criar(raiz,o){
  const S=(d,x)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+(x||'')+'</svg>';
@@ -23,7 +23,7 @@ CAOS.controles={criar(raiz,o){
   ['deitar','DEITAR',622,384,52,'deitar','t'],['sacar','SACAR',770,262,46,'sacar','a'],['correr','CORRER',206,318,48,'correr','t']];
  let h='<div class="cb-fire"><i class="cb-fk">'+IC.fogo+'</i><b>ATIRAR</b></div>';
  for(const[id,rot,x,y,d,ic,ty]of B)h+='<button class="cb cb-'+ty+'" data-id="'+id+'" data-t="'+ty+'" style="left:'+x+'px;top:'+y+'px;width:'+d+'px;height:'+d+'px">'+IC[ic]+'<span>'+rot+'</span></button>';
- h+='<div class="cb-teste"><i>TESTE</i><button class="cb-dano" data-id="dano">'+IC.dano+'<span>TOMAR TIRO</span></button><button class="cb-morte" data-id="morte">'+IC.morte+'<span>RESET · MORRER</span></button></div>';
+ if(o.teste!==false)h+='<div class="cb-teste"><i>TESTE</i><button class="cb-dano" data-id="dano">'+IC.dano+'<span>TOMAR TIRO</span></button><button class="cb-morte" data-id="morte">'+IC.morte+'<span>RESET · MORRER</span></button></div>';
  const box=document.createElement('div');box.className='cb-hud';box.innerHTML=h;raiz.appendChild(box);
  // ---- botões comuns (ação ou liga/desliga): disparam no pointerdown, sem esperar o "click" ----
  box.addEventListener('pointerdown',ev=>{const b=ev.target.closest('button');if(!b)return;ev.preventDefault();ev.stopPropagation();
@@ -37,7 +37,7 @@ CAOS.controles={criar(raiz,o){
  fz.addEventListener('pointermove',ev=>{if(ev.pointerId===pid)move(ev)});
  const fim=ev=>{if(ev.pointerId!==pid)return;pid=null;last=null;fk.style.transform='';fz.classList.remove('on');o.aoFogo(false)};
  fz.addEventListener('pointerup',fim);fz.addEventListener('pointercancel',fim);fz.addEventListener('lostpointercapture',fim);
- const mq=box.querySelector('.cb-morte');
+ const mq=box.querySelector('.cb-morte')||document.createElement('b');if(!mq.querySelector('span'))mq.appendChild(document.createElement('span'));
  return{el:box,
   marca(corre,postura){const on={correr:corre,agachar:postura===1,deitar:postura===2};box.querySelectorAll('.cb-t').forEach(b=>{const v=!!on[b.dataset.id];b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)})},
   morte(caido){mq.classList.toggle('revive',!!caido);mq.querySelector('span').textContent=caido?'REVIVER':'RESET · MORRER'}}

@@ -38,3 +38,11 @@
 .sl-ok{height:30px;min-width:150px;display:grid!important;place-items:center;text-align:center!important;font-size:16px;font-weight:800;letter-spacing:1.2px;color:#15110a!important;background:linear-gradient(180deg,#ffe25a,#f5a400)!important;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);box-shadow:0 0 10px rgba(255,190,20,.4)}
 .sl-ok:disabled{background:#1b181d!important;color:#6d685f!important;cursor:default;box-shadow:none}
 .sl-ok:not(:disabled):active{filter:brightness(1.15)}
+
+/* brilho sutil que varre a capa do mapa selecionado (RANQUEADO e os próximos) */
+.sl-card.on::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,236,170,.38),transparent);transform:skewX(-18deg);animation:slBrilho 2.8s ease-in-out infinite}
+@keyframes slBrilho{0%,35%{left:-60%}75%,100%{left:130%}}
+.sl-card.on{animation:slPulsa 2.2s ease-in-out infinite}
+@keyframes slPulsa{0%,100%{box-shadow:0 0 0 1px #e9ae1c,0 0 10px rgba(233,174,28,.35)}50%{box-shadow:0 0 0 1px #ffd24a,0 0 20px rgba(255,210,74,.7)}}
+.sl-mi.on{box-shadow:0 0 12px rgba(233,174,28,.35)}
+.sl-card[data-id=ranqueado] b{display:none}   /* a capa já traz o nome */
