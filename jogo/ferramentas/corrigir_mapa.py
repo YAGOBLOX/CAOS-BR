@@ -283,6 +283,66 @@ def main(src, dst_glb, dst_bin):
             casas.append([G['mn'][0], G['mn'][2], G['mx'][0], G['mx'][2]])
     print('casas', len(casas))
 
+    # ---------- estrada em grade (para fugir dela)
+    estrada = np.zeros(NG * NG, bool)
+    for e in pr:
+        if e['cat'] == 'caminhos':
+            P = e['p']['pos']
+            for t in e['p']['idx'].reshape(-1, 3):
+                r = raster_tri(P[t].astype(np.float64))
+                if r is not None:
+                    estrada[r[0]] = True
+    estrada = estrada.reshape(NG, NG)
+
+    def estrada_em(r, m=1.0):
+        i0, i1 = int((r[0] - m - X0) / CEL), int((r[2] + m - X0) / CEL) + 1
+        j0, j1 = int((r[1] - m - Z0) / CEL), int((r[3] + m - Z0) / CEL) + 1
+        return int(estrada[max(j0, 0):j1, max(i0, 0):i1].sum())
+
+    # ---------- casas que estão sobre/dentro de estradas: desloca a casa inteira para um lugar livre
+    veg_c = [((c['mn'][0] + c['mx'][0]) / 2, (c['mn'][2] + c['mx'][2]) / 2) for c in comps if c['cat'] == 'vegetacao' and c['mat'] in ('m_tronco', 'm_rocha', 'm_rocha2')]
+    gcasas = [G for G in grupos if any(m.startswith('m_parede') for m in G['mats'])]
+    movidas = 0
+    for gi, G in enumerate(gcasas):
+        r0 = [G['mn'][0], G['mn'][2], G['mx'][0], G['mx'][2]]
+        c0 = estrada_em(r0, 0.8)
+        if c0 * 0.25 < 1.5:
+            continue
+        melhor = None
+        h0 = [float(T.h(x, z)) for x in (r0[0], r0[2]) for z in (r0[1], r0[3])]
+        for dx in np.arange(-14, 14.1, 1.0):
+            for dz in np.arange(-14, 14.1, 1.0):
+                r = [r0[0] + dx, r0[1] + dz, r0[2] + dx, r0[3] + dz]
+                custo = estrada_em(r, 0.8)
+                if custo >= c0:
+                    continue
+                h1 = [float(T.h(x, z)) for x in (r[0], r[2]) for z in (r[1], r[3])]
+                if min(h1) < 1.2 or max(h1) - min(h1) > max(h0) - min(h0) + 0.5:
+                    continue
+                if any(ponto_em_rect(px, pz, r, 1.2) for px, pz in veg_c):
+                    continue
+                if any(o is not G and (o['mn'][0] - 2 < r[2] and r[0] < o['mx'][0] + 2 and o['mn'][2] - 2 < r[3] and r[1] < o['mx'][2] + 2) for o in gcasas):
+                    continue
+                dy = float(np.mean(h1) - np.mean(h0))
+                pont = (custo, dx * dx + dz * dz + 4 * dy * dy)
+                if melhor is None or pont < melhor[0]:
+                    melhor = (pont, dx, dz, dy)
+        if melhor is not None:
+            _, dx, dz, dy = melhor
+            for c in G['cs']:
+                transformar(c, 0, 0, dx=dx, dz=dz, dy=dy, y_base=0.0)
+            G['mn'] = G['mn'] + np.array([dx, dy, dz])
+            G['mx'] = G['mx'] + np.array([dx, dy, dz])
+            for c in G['cs']:
+                c['mn'] = c['mn'] + np.array([dx, dy, dz])
+                c['mx'] = c['mx'] + np.array([dx, dy, dz])
+            movidas += 1
+            print('casa deslocada', np.round(r0, 1), '->', (dx, dz, round(dy, 2)), 'estrada antes/depois', c0, estrada_em([r0[0] + dx, r0[1] + dz, r0[2] + dx, r0[3] + dz], 0.8))
+        else:
+            print('casa sem lugar melhor', np.round(r0, 1), 'estrada', c0)
+    casas = [[G['mn'][0], G['mn'][2], G['mx'][0], G['mx'][2]] for G in gcasas]
+    print('casas deslocadas', movidas)
+
     # ---------- barcos assados
     barcos = []
     for G in grupos:
@@ -311,8 +371,26 @@ def main(src, dst_glb, dst_bin):
         transformar(c, cx, cz, esc=ARV_ESC, y_base=ymin, dy=(chao - 0.15 - ymin))
     for c in bolas:
         rem.comp(c)
+    for c in comps:   # cubo de luz do topo da árvore antiga: a estrela nova é feita em runtime
+        if c['mat'] == 'm_luz' and abs((c['mn'][0] + c['mx'][0]) / 2 - cx) < 1.5 and abs((c['mn'][2] + c['mx'][2]) / 2 - cz) < 1.5:
+            rem.comp(c)
     natal = dict(cx=round(float(cx), 3), cz=round(float(cz), 3), y0=round(float(chao - 0.15), 3), h=round(float((ymax - ymin) * ARV_ESC), 3),
                  r=round(float(r0 * ARV_ESC), 3))
+    # perfil real da folhagem: 3 andares em pirâmide; raio por altura (para os enfeites seguirem o formato)
+    folha = [c for c in pin if c['mat'] == 'm_pinheiro2']
+    andares = []
+    for c in folha:
+        V = c['e']['p']['pos'][c['vs']].astype(np.float64)
+        andares.append((float(V[:, 1].min()), float(V[:, 1].max()), float(max(V[:, 0].max() - V[:, 0].min(), V[:, 2].max() - V[:, 2].min()) / 2)))
+    yb, yt = min(a[0] for a in andares), max(a[1] for a in andares)
+    natal['yb'] = round(yb, 3)
+    natal['h'] = round(yt - natal['y0'], 3)
+    nb = 24
+    perfil = []
+    for k in range(nb + 1):
+        y = yb + (yt - yb) * k / nb
+        perfil.append(round(max([r * max(0.0, 1 - (y - a0) / max(a1 - a0, 1e-6)) for a0, a1, r in andares if a0 - 1e-6 <= y <= a1 + 1e-6] + [0.0]), 2))
+    natal['perfil'] = perfil
     print('natal', natal)
 
     # ---------- presentes
@@ -322,17 +400,6 @@ def main(src, dst_glb, dst_bin):
     for p in pres:
         fita = [o for o in ouro if (o['mn'] <= p['mx'] + 0.1).all() and (p['mn'] <= o['mx'] + 0.1).all() and (o['mx'] - o['mn']).max() < 1.6]
         gifts.append([p] + fita)
-    # estrada em grade (para fugir dela)
-    estrada = np.zeros(NG * NG, bool)
-    for e in pr:
-        if e['cat'] == 'caminhos':
-            P = e['p']['pos']
-            for t in e['p']['idx'].reshape(-1, 3):
-                r = raster_tri(P[t].astype(np.float64))
-                if r is not None:
-                    estrada[r[0]] = True
-    estrada = estrada.reshape(NG, NG)
-
     def em_estrada(x, z, rr=1.0):
         i, j = int((x - X0) / CEL), int((z - Z0) / CEL)
         k = int(rr / CEL)
@@ -470,6 +537,15 @@ def main(src, dst_glb, dst_bin):
             N[raiz]['children'].remove(ci)
     g.novo_no(raiz, 'natal', extras=dict(tipo='natal', **natal))
     # presentes em anel e pedras mexidas: bounding das casas para o jogo
+    postes = []
+    for c in comps:
+        if c['mat'] == 'm_luz' and c['cat'] == 'detalhes' and c['tri'].size and not (abs((c['mn'][0] + c['mx'][0]) / 2 - cx) < 1.5 and abs((c['mn'][2] + c['mx'][2]) / 2 - cz) < 1.5):
+            postes.append([round(float((c['mn'][0] + c['mx'][0]) / 2), 2), round(float((c['mn'][1] + c['mx'][1]) / 2), 2), round(float((c['mn'][2] + c['mx'][2]) / 2), 2)])
+    g.novo_no(raiz, 'postes_luz', extras=dict(tipo='postes', pos=postes))
+    for c in comps:
+        if c['mat'] == 'm_luz' and c['cat'] == 'estruturas':
+            g.novo_no(raiz, 'farol', extras=dict(tipo='farol', x=round(float((c['mn'][0] + c['mx'][0]) / 2), 2), y=round(float((c['mn'][1] + c['mx'][1]) / 2), 2), z=round(float((c['mn'][2] + c['mx'][2]) / 2), 2)))
+    print('postes', len(postes))
     g.novo_no(raiz, 'pegadas_casas', extras=dict(tipo='pegadas', casas=[[round(float(v), 2) for v in r] for r in casas]))
     spw = []
     for ci in N[raiz].get('children', []):
@@ -510,6 +586,7 @@ def bake(g, pr, T, destino):
     cel = []
     ys = []
     paredes_c, paredes_y = [], []
+    rocha_c, rocha_y = [], []
     for e in pr:
         if e['cat'] in ('terreno_lod0', 'terreno_lod1', 'grama'):
             continue
@@ -523,8 +600,17 @@ def bake(g, pr, T, destino):
         bloq = mat not in SEM_BLOQUEIO or (e['cat'] == 'vegetacao' and mat == 'm_tronco')
         if e['cat'] == 'vegetacao' and mat not in ('m_tronco', 'm_rocha', 'm_rocha2'):
             bloq = False
+        rocha = e['cat'] == 'vegetacao' and mat in ('m_rocha', 'm_rocha2')
         for t, n_y in zip(I, ny):
             Tt = P[t]
+            if rocha:   # pedra: qualquer parte acima do chão bloqueia (topo e lados), com 1 célula de folga
+                s = amostras(Tt, 0.2)
+                ci = np.floor((s[:, 0] - X0) / CEL).astype(int)
+                cj = np.floor((s[:, 2] - Z0) / CEL).astype(int)
+                ok = (ci >= 1) & (ci < N - 1) & (cj >= 1) & (cj < N - 1)
+                rocha_c.append(cj[ok] * N + ci[ok])
+                rocha_y.append(s[ok, 1])
+                continue
             if andavel and n_y > 0.6 and not mat.startswith('m_presente'):
                 r = raster_tri(Tt)
                 if r is not None:
@@ -601,6 +687,20 @@ def bake(g, pr, T, destino):
         Hf = H.reshape(-1)
         rel = py - Hf[pc]
         B[pc[(rel > JANELA[0]) & (rel < JANELA[1])]] = True
+    if rocha_c:
+        rc = np.concatenate(rocha_c)
+        ry = np.concatenate(rocha_y)
+        Hf = H.reshape(-1)
+        sel = np.unique(rc[ry - Hf[rc] > 0.2])
+        Br = np.zeros(N * N, bool)
+        Br[sel] = True
+        Br = Br.reshape(N, N)
+        D = Br.copy()   # dilata 1 célula
+        for dj in (-1, 0, 1):
+            for di in (-1, 0, 1):
+                D |= np.roll(np.roll(Br, dj, 0), di, 1)
+        B = B.reshape(N, N) | D
+        print('células de pedra bloqueadas', int(D.sum()))
     B = B.reshape(N, N)
     # árvore de Natal: a base da folhagem encosta no chão, então bloqueia um disco em volta do tronco
     nt = [n for n in g.J['nodes'] if n.get('name') == 'natal']
@@ -608,7 +708,7 @@ def bake(g, pr, T, destino):
         ex = nt[0]['extras']
         ii, jj = np.meshgrid(np.arange(N), np.arange(N))
         d = np.hypot(X0 + (ii + .5) * CEL - ex['cx'], Z0 + (jj + .5) * CEL - ex['cz'])
-        B |= d < ex['r'] * 0.85
+        B |= d < 1.3
     # 4) grava
     h16 = np.clip(np.round(H * 50), -32000, 32000).astype('<i2')
     bits = np.packbits(B.reshape(-1).astype(np.uint8), bitorder='little')

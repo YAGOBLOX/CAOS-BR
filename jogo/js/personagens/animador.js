@@ -21,6 +21,7 @@
    Unidades: "boneco" = antes do .8 do m.g (poseN usa m.g.scale=.8). */
 (function(){
  const A=CAOS.anim={clipes:null,dados:null,pronto:null,erro:null,FPS:30};
+ const SEGUE={pular:1,morrer_correndo:1,cair_ajoelhado:1};
  const PAR=[-1,0,1,0,3,0,5,1,7,1,9];                                   // pai de cada peça (ordem: hp ts hd L1t L1k L2t L2k A1s A1el A2s A2el)
  const OFF=[[0,0,0],[0,0,0],[0,31,0],[0,0,-4.4],[0,-17,0],[0,0,4.4],[0,-17,0],[0,21,-9.2],[0,-12,0],[0,21,9.2],[0,-12,0]];   // posição de cada peça no pai (igual a humanoid())
  // pontos de contato com o chão: [peça, [x,y,z] local, raio]. O mais baixo de todos encosta no chão.
@@ -66,7 +67,10 @@
   const L=k=>F[a+k]+(F[b+k]-F[a+k])*fr;
   return{q,ox:L(44),oz:L(45),air:L(46),gu:[L(47),L(48),L(49)]};
  }
- const mistura=(p,q,w)=>({q:p.q.map((x,i)=>nl(x,q.q[i],w)),ox:p.ox+(q.ox-p.ox)*w,oz:p.oz+(q.oz-p.oz)*w,air:p.air+(q.air-p.air)*w,gu:[0,1,2].map(i=>p.gu[i]+(q.gu[i]-p.gu[i])*w)});
+ // mistura HIERÁRQUICA: interpola a rotação de cada osso em relação ao pai (e recompõe em mundo). Misturar direto em mundo fazia o joelho/perna dobrar pelo caminho errado
+ // (ex.: de joelhos → deitado, as canelas giravam até 160° para o lado errado). Assim o joelho vai do ângulo A ao B pelo caminho curto.
+ const misturaQ=(p,q,w)=>{const W=[];for(let i=0;i<11;i++){if(PAR[i]<0){W.push(nl(p.q[i],q.q[i],w));continue}const ip=qi(p.q[PAR[i]]),iq=qi(q.q[PAR[i]]);W.push(qm(W[PAR[i]],nl(qm(ip,p.q[i]),qm(iq,q.q[i]),w)))}return W};
+ const mistura=(p,q,w)=>({q:misturaQ(p,q,w),ox:p.ox+(q.ox-p.ox)*w,oz:p.oz+(q.oz-p.oz)*w,air:p.air+(q.air-p.air)*w,gu:[0,1,2].map(i=>p.gu[i]+(q.gu[i]-p.gu[i])*w)});
  // posições (espaço g, sem escala) das 11 peças + contato com o chão. ox,oz = deslocamento do quadril; devolve também a altura do quadril (hy).
  function resolve(pose,ox,oz){
   const W=pose.q,P=[[ox,0,oz]];
@@ -95,6 +99,8 @@
   C.guiar=function(vel,corre,postura){
    C.vel=vel;C.corre=corre;
    if(!A.clipes||C.morto)return;
+   // andar NUNCA fica preso numa animação: mexer o analógico cancela recarregar/sacar/transições de postura (pular e queda/morte seguem até o fim)
+   if(C.acao&&vel>=8&&C.cur&&!SEGUE[C.cur.id]){C.acao=false;C.espera=0;C.depois=null;C.mira=false}
    if(C.espera&&C.t>=C.espera){const f=C.depois;C.espera=0;C.depois=null;if(f)f();else C.acao=false}   // fim da pausa de uma transição encadeada
    if(C.acao)return;
    const L=A.clipes;
@@ -112,9 +118,9 @@
    }
    const cu=C.cur;
    if(postura===1){   // ajoelhado: parado segura a pose; andando = andar agachado (clipe real "andar_agachado" se existir; senão o andar com a camada procedural)
-    const ag=L.andar_agachado?'andar_agachado':'andar';
-    if(vel>=8)C.tocar(ag,{rate:Math.max(.45,Math.min(1.3,vel/(L[ag].vel||96))),fade:.25});
-    else if(cu&&cu.id===ag)C.tocar('agachar',{t0:L.agachar.dur,pausa:1,hold:1,fade:.3});
+    if(L.andar_agachado){const ag='andar_agachado';if(vel>=8)C.tocar(ag,{rate:Math.max(.45,Math.min(1.3,vel/(L[ag].vel||96))),fade:.25});else if(cu&&cu.id===ag)C.tocar('agachar',{t0:L.agachar.dur,pausa:1,hold:1,fade:.3});return}
+    // sem clipe de andar agachado: segura a pose de joelhos (fim de "agachar") e o balanço das pernas vem da camada procedural (sobrepor), sem misturar com o andar em pé
+    if(!cu||cu.id!=='agachar'||!cu.pausa)C.tocar('agachar',{t0:L.agachar.dur,pausa:1,hold:1,fade:.25});
     return}
    if(postura===2){   // deitado: parado segura a pose; andando = rastejar (clipe real "rastejar" se existir; senão a camada procedural); atirando repete o clipe de tiro deitado
     if(vel>=8&&L.rastejar){C.tocar('rastejar',{rate:Math.max(.4,Math.min(1.6,vel/(L.rastejar.vel||22))),fade:.3});return}
@@ -162,20 +168,19 @@
    switch(acao){
     case 'atirar':
      if(P===2){C.fogoAte=C.t+.3;return{ok:true,clip:'deitado_atirar'}}
-     if(P===1)return no('sem animação de tiro ajoelhado');
-     if(mov)return no('sem animação de tiro em movimento');
+     if(P===1||mov){C.mira=false;C.tTiro=C.t;C.mAte=C.t+.45;return{ok:true,clip:'mira sobre '+(mov?'andar':'ajoelhado')}}   // tiro andando/ajoelhado: braços na pose de mira (camada)
      C.mira=true;C.tTiro=C.t;return go('atirar',{hold:1,libera:1,fade:.08});
     case 'recarregar':
      if(P===2)return go('deitado_recarregar',{fade:.2});
      if(P===1)return no('sem animação de recarga ajoelhado');
-     if(mov)return no('sem animação de recarga em movimento');
+     if(mov)return no('sem animação de recarga em movimento');   // a recarga acontece mesmo assim (jogo), só sem clipe
      C.mira=false;return go('recarregar',{fade:.2});
     case 'sacar':
      if(P!==0||mov)return no('sacar só em pé e parado');
      C.mira=false;return go('sacar',{fade:.2});
     case 'pular':
      if(P!==0)return no('pular só em pé');
-     C.mira=false;return go('pular',{fade:.25});
+     C.mira=false;return go('pular',{fade:.2,rate:1.6});
    }
    return no('ação desconhecida');
   };
@@ -186,12 +191,12 @@
   // CAMADAS PROCEDURAIS (provisórias): os 13 FBX enviados não têm rastejar nem andar agachado. Enquanto não houver o clipe real ("rastejar" /
   //   "andar_agachado" em rifle.json, que o guiar passa a usar sozinho), o corpo recebe rotações extras em cima da pose: deitado+andando = pernas
   //   alternadas e ondulação do tronco · ajoelhado+andando = andar em posição baixa (quadril/joelhos dobrados, tronco inclinado) · deitado morto = membros soltos.
-  C.am={r:0,a:0,f:0};C.ph=0;
+  C.am={r:0,a:0,f:0,m:0};C.mAte=-9;C.ph=0;
   const eixo=(ax,g)=>{const h=g*Math.PI/360,s=Math.sin(h);return ax===0?[s,0,0,Math.cos(h)]:ax===1?[0,s,0,Math.cos(h)]:[0,0,s,Math.cos(h)]};
   const gira=(pose,i,ax,g)=>{if(Math.abs(g)>.01)pose.q[i]=qm(eixo(ax,g),pose.q[i])};
   function sobrepor(pose,dt){
    const cu=C.cur,k=Math.min(1,dt*8),L=A.clipes;
-   const al={r:(!C.morto&&C.p===2&&C.vel>=8&&cu&&cu.id==='deitado_atirar')?1:0,a:(!C.morto&&C.p===1&&C.vel>=8&&cu&&cu.id==='andar'&&!L.andar_agachado)?1:0,f:C.flacido?1:0};
+   const al={r:(!C.morto&&C.p===2&&C.vel>=8&&cu&&cu.id==='deitado_atirar')?1:0,a:(!C.morto&&C.p===1&&C.vel>=8&&cu&&cu.id==='agachar'&&!L.andar_agachado)?1:0,m:(!C.morto&&C.p!==2&&C.mAte>C.t&&!C.acao)?1:0,f:C.flacido?1:0};
    for(const n in al)C.am[n]+=(al[n]-C.am[n])*k;
    const M=C.am;
    if(M.r>.01){   // rastejar: ciclo de ~1 passo/s à velocidade de teste
@@ -200,9 +205,13 @@
     gira(pose,3,2,-w*30*f1);gira(pose,4,2,-w*(30+55)*f1);gira(pose,5,2,-w*30*f2);gira(pose,6,2,-w*(30+55)*f2);   // joelho sobe do lado que avança
     gira(pose,0,1,w*6*s);gira(pose,1,1,w*8*s);gira(pose,2,1,-w*5*s);                                              // quadril/tronco ondulam, cabeça compensa
     gira(pose,7,2,w*7*s);gira(pose,8,2,w*7*s);gira(pose,9,2,-w*7*s);gira(pose,10,2,-w*7*s)}                         // braços empurram um pouco, alternados
-   if(M.a>.01){   // andar agachado: quadril e joelhos dobrados, tronco para a frente
-    const w=M.a;gira(pose,0,2,-w*6);gira(pose,1,2,-w*14);gira(pose,2,2,w*9);
-    for(const i of[3,5])gira(pose,i,2,w*80);for(const i of[4,6])gira(pose,i,2,-w*18)}
+   if(M.a>.01){   // andar agachado (provisório): pose de joelhos + balanço leve das pernas, tronco que acompanha o passo
+    C.ph+=dt*Math.PI*2*Math.max(.5,Math.min(1.5,C.vel/55))*.9;const w=M.a,s=Math.sin(C.ph);
+    gira(pose,3,2,w*13*s);gira(pose,5,2,-w*13*s);gira(pose,4,2,-w*Math.max(0,s)*10);gira(pose,6,2,w*Math.min(0,s)*10);
+    gira(pose,0,1,w*4*s);gira(pose,1,1,-w*3*s);gira(pose,2,1,w*3*s)}
+   if(M.m>.01){   // atirar andando: braços e tronco assumem a pose de mira do clipe "atirar" (último quadro) sobre o andar/correr
+    const ap=C.apose||(C.apose=amostra(L.atirar,L.atirar.dur)),w=M.m,tr=C.p===0?[1,2,7,8,9,10]:[7,8,9,10];
+    for(const i of tr)pose.q[i]=nl(pose.q[i],ap.q[i],w);for(let i=0;i<3;i++)pose.gu[i]+=(ap.gu[i]-pose.gu[i])*w}
    if(M.f>.01){   // morto deitado: braços abertos e cabeça caída de lado
     const w=M.f;gira(pose,7,1,w*32);gira(pose,8,1,w*40);gira(pose,9,1,-w*32);gira(pose,10,1,-w*40);gira(pose,2,1,w*28);gira(pose,2,2,-w*12)}
   }
@@ -216,7 +225,7 @@
    // deslocamento de raiz: clipes que andam (pular, morrer...) movem a ENTIDADE; nos de laço o balanço do quadril fica no corpo
    let rx=0,rz=0,ox=pose.ox,oz=pose.oz;
    if(cu.raiz){const o=amostra(cu.c,cu.t);if(cu.offT){rx=o.ox-cu.offT[0];rz=o.oz-cu.offT[1]}cu.offT=[o.ox,o.oz];ox=0;oz=0}
-   const R=resolve(pose,ox,oz);C.hy=R.hy;
+   const R=resolve(pose,ox,oz);C.hy=R.hy;C.R=R;
    // aplica no boneco
    const o=parts();
    m.g.position.set(e.x,e.z,e.y);m.g.scale.setScalar(.8);m.g.rotation.set(0,-a,0);

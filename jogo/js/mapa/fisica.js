@@ -4,10 +4,10 @@
    - mover(): anda em passos curtos (≤ .1 m): nunca atravessa parede (9 sondas em volta do corpo); sobe degrau/rampa se a subida couber na inclinação (DECL);
      desliza na parede (testa X e Z separados). Descer é sempre livre.
    - gravidade: no chão o corpo gruda na altura do chão (sem quicar); se o chão some mais de DESCE de uma vez, cai com GRAV até pousar.
-   - água: onde o fundo está abaixo de FUNDO_NADA o corpo NADA (pés em NIVEL_NADO, velocidade menor). Limite do mundo LIM (não cai no vazio, nada livre dentro dele).
+   - água: onde o fundo está abaixo de FUNDO_NADA o corpo NADA (pés em NIVEL_NADO, corpo deitado na superfície, mesma velocidade). Limite do mundo LIM (não cai no vazio, nada livre dentro dele).
    - camera(): quanto o recuo da câmera em 3ª pessoa pode andar antes de bater em parede/chão. */
 (function(){
- const RAIO=.3,DECL=1.2,DESCE=.6,GRAV=22,LIM=316,FUNDO_NADA=-.9,NIVEL_NADO=-1.05,SUBPASSO=.1;
+ const RAIO=.3,DECL=1.2,DESCE=.6,GRAV=22,LIM=316,FUNDO_NADA=-.9,NIVEL_NADO=-.3,SUBPASSO=.1;
  const SONDAS=[[0,0],[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[.7,-.7],[-.7,.7],[-.7,-.7]];
  function ler(buf){
   const dv=new DataView(buf.buffer?buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength):buf);

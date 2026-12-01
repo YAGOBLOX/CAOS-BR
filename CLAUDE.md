@@ -189,3 +189,11 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - HUD estilo Free Fire = `CAOS.controles.criar(el,{ff:true,...})` (só na partida; Mundo Plano continua igual). O site esconde a barra com o nome por `postMessage({caos:'partida',on})` do iframe.
 - **Ferramentas**: `ferramentas/corrigir_mapa.py entrada.glb saida.glb saida.bin` (usa `glbio.py`; corrige árvore, pedras+neve, estradas nas casas, presentes, barcos e GERA o .bin). Rode no GLB ORIGINAL do dono, não repetidamente no já corrigido (a árvore escalaria de novo). Testes: `node jogo/testes/fisica.test.js` (e `barco`, `combate`).
 - Cache atual: **v63**.
+
+## v64: round 2 (pedras, casas, árvore, câmera, HUD, animador, noite)
+- `ferramentas/corrigir_mapa.py` v2: pedras com colisão real no `.bin` (amostras de qualquer triângulo, dilatadas 1 célula), casas deslocadas para fora das estradas, árvore de Natal com perfil por andares (`natal.perfil/yb/h`), nós `postes_luz` e `farol`. Rode sempre no GLB ORIGINAL (`git show 7aac342:jogo/modelos/mapas/ranqueado.glb`).
+- `js/mapa/ambiente.js`: ciclo dia/noite (`CICLO=480` s; tecla N avança), céu noturno, postes acesos, luz giratória no farol, enfeites/luzes da árvore em toda a altura.
+- Câmera sobre o ombro (`OMBRO=.85` em `ranqueado.js`, dist 3,4): boneco levemente deslocado, mira no centro. Nado: `NIVEL_NADO=-.3` em `fisica.js`; na água usa a pose deitada.
+- `animador.js`: movimento cancela ações (exceto pular/morrer/cair), mistura hierárquica de poses (sem joelho invertido), tiro andando/ajoelhado, pulo sem flutuar. Teste: `node testes/animador.test.js`. Não apague `modelos/animacoes/rifle.json`.
+- HUD: painel de armas no canto inferior direito com munição grande (`.cb-mun`, `.cb-slots`), vida embaixo ao centro, botões em arco ao redor do ATIRAR.
+- Cache atual: **v64**. Velocidade do personagem NÃO foi alterada.

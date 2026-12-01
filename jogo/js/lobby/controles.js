@@ -20,14 +20,14 @@ CAOS.controles={criar(raiz,o){
   morte:S('<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>')};
  const FF=!!o.ff;   // ff = layout da PARTIDA (estilo Free Fire: tiro grande à direita, pular acima, agachar/deitar à esquerda, armas embaixo, ⚙ pequena); sem ff = Mundo Plano (inalterado)
  const B=FF?[   // id, rótulo, x, y (centro, palco 800x450), diâmetro, ícone, tipo
-  ['pular','PULAR',752,256,46,'pular','a'],['agachar','AGACHAR',598,352,44,'agachar','t'],['deitar','DEITAR',614,298,40,'deitar','t'],
-  ['recarregar','RECARR.',560,408,40,'recarregar','a'],['correr','CORRER',192,300,44,'correr','t']]:[
+  ['pular','PULAR',756,206,46,'pular','a'],['agachar','AGACHAR',592,330,44,'agachar','t'],['deitar','DEITAR',606,270,40,'deitar','t'],
+  ['recarregar','RECARR.',576,402,38,'recarregar','a'],['correr','CORRER',192,300,44,'correr','t']]:[
   ['pular','PULAR',708,226,50,'pular','a'],['recarregar','RECARR.',640,248,50,'recarregar','a'],['agachar','AGACHAR',604,314,52,'agachar','t'],
   ['deitar','DEITAR',622,384,52,'deitar','t'],['sacar','SACAR',770,262,46,'sacar','a'],['correr','CORRER',206,318,48,'correr','t']];
  let h='<div class="cb-fire'+(FF?' cb-ff':'')+'"><i class="cb-fk">'+IC.fogo+'</i><b>ATIRAR</b></div>';
  if(FF){
   h+='<div class="cb-mira"><i></i></div><button class="cb-gear" data-id="cfg" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button>'+
-   '<div class="cb-hp"><i></i><b>100</b></div><button class="cb cb-veic" data-id="veiculo" hidden><span>EMBARCAR</span></button><div class="cb-slots">'+
+   '<div class="cb-hp"><i></i><b>100</b></div><div class="cb-mun"><b>--</b><i>/--</i></div><button class="cb cb-veic" data-id="veiculo" hidden><span>EMBARCAR</span></button><div class="cb-slots">'+
    (o.armas||[]).map((a,i)=>'<button class="cb-sl" data-i="'+i+'">'+(a.ic?'<img src="'+a.ic+'" alt="">':'<em>✊</em>')+'<span>'+a.n+'</span><b></b></button>').join('')+'</div>'}
  for(const[id,rot,x,y,d,ic,ty]of B)h+='<button class="cb cb-'+ty+'" data-id="'+id+'" data-t="'+ty+'" style="left:'+x+'px;top:'+y+'px;width:'+d+'px;height:'+d+'px">'+IC[ic]+'<span>'+rot+'</span></button>';
  if(o.teste!==false)h+='<div class="cb-teste"><i>TESTE</i><button class="cb-dano" data-id="dano">'+IC.dano+'<span>TOMAR TIRO</span></button><button class="cb-morte" data-id="morte">'+IC.morte+'<span>RESET · MORRER</span></button></div>';
@@ -51,7 +51,7 @@ CAOS.controles={criar(raiz,o){
   marca(corre,postura){const on={correr:corre,agachar:postura===1,deitar:postura===2};box.querySelectorAll('.cb-t').forEach(b=>{const v=!!on[b.dataset.id];b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)})},
   morte(caido){mq.classList.toggle('revive',!!caido);mq.querySelector('span').textContent=caido?'REVIVER':'RESET · MORRER'},
   // ---- só no layout ff ----
-  arma(i,muni){box.querySelectorAll('.cb-sl').forEach((b,k)=>{b.classList.toggle('on',k===i);b.querySelector('b').textContent=k===i&&muni!=null?muni:''})},
+  arma(i,muni){box.querySelectorAll('.cb-sl').forEach((b,k)=>{b.classList.toggle('on',k===i);b.querySelector('b').textContent=''});const mu=box.querySelector('.cb-mun');if(mu){const q=(muni||'').split('/');mu.querySelector('b').textContent=q[0]||'∞';mu.querySelector('i').textContent=q[1]?'/'+q[1]:''}},
   vida(v,max){const hp=box.querySelector('.cb-hp');if(!hp)return;hp.querySelector('i').style.width=Math.max(0,Math.min(100,v/max*100))+'%';hp.querySelector('b').textContent=Math.max(0,Math.round(v))},
   alvo(on){const m=box.querySelector('.cb-mira');if(m)m.classList.toggle('alvo',!!on)},
   veiculo(txt){const b=box.querySelector('.cb-veic');if(!b)return;b.hidden=!txt;if(txt)b.querySelector('span').textContent=txt}}
