@@ -178,3 +178,14 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - `xbGlbSkin`: pesos copiados só do MESMO lado (pernas não se misturam); barra do casaco usa só o osso do quadril (não abre feito saia); as pernas do Gojo são recentralizadas no eixo das pernas do Xbot (faixas de altura `NB`), senão ficavam abertas em "A".
 - Colisão do clocktower refeita com células de 0,25 do modelo (`cs:8.5*K` em `mapa.js`, `.bin` de ~1 MB; passo de amostragem 0,1) e sondas de colisão menores (`.6*r`): menos espaço entre personagem e parede.
 - Guarda do punho: alvos das mãos em coordenadas do corpo (`m.g.localToWorld`).
+
+## v63: correções do mapa e da partida (leia antes de mexer no ranqueado)
+- **Estado real**: a partida é `jogo/js/lobby/ranqueado.js` (o motor antigo `loop.js/hud.js...` citado acima NÃO existe mais). Código do mapa em `jogo/js/mapa/` (carregado só ao apertar DECOLAR por `CAOS.loadMapa()` em `carregador.js`, lista em `manifesto.js` → `manifest.mapa`).
+- `js/mapa/fisica.js`: grade **CBM2** (`modelos/mapas/ranqueado.bin`, células de 0,5 m: altura + bloqueio). Corpo = cilindro, colide por 9 sondas, degraus/rampas por inclinação (`DECL`), gravidade sem quicar, **natação** (fundo < -0,9 m), limite do mundo ±316 m, `camera()` encurta o recuo em parede/chão.
+- `js/mapa/ambiente.js`: céu (domo + sol + nuvens), água com profundidade (fundo do mar tingido + piso de oceano), neve/névoa de altitude, luzes piscando + estrela da árvore de Natal (dados no nó `natal` do GLB).
+- `js/mapa/barco.js`: barco procedural nos nós `spawn_veiculo_barco`; botão EMBARCAR/SAIR; só navega em água funda.
+- `js/mapa/combate.js`: mira antiga (bolinha; bala sai da boca do cano para o ponto mirado), atira andando, recarga. `js/mapa/pvp.js`: alcance de tiro 150 m, jogadores só desenhados até 170 m, relevo até 430 m (mude só lá).
+- Morte é individual: `CAOS.partida.dano(n)`; ao morrer só quem morreu sai (card "VOLTAR AO LOBBY"). ⚙ pequena embaixo abre as configurações com o botão pequeno **VOLTAR AO LOBBY**.
+- HUD estilo Free Fire = `CAOS.controles.criar(el,{ff:true,...})` (só na partida; Mundo Plano continua igual). O site esconde a barra com o nome por `postMessage({caos:'partida',on})` do iframe.
+- **Ferramentas**: `ferramentas/corrigir_mapa.py entrada.glb saida.glb saida.bin` (usa `glbio.py`; corrige árvore, pedras+neve, estradas nas casas, presentes, barcos e GERA o .bin). Rode no GLB ORIGINAL do dono, não repetidamente no já corrigido (a árvore escalaria de novo). Testes: `node jogo/testes/fisica.test.js` (e `barco`, `combate`).
+- Cache atual: **v63**.

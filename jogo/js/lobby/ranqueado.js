@@ -1,8 +1,8 @@
 /* CAOS BR FPS · MODO/MAPA RANQUEADO + DECOLAR (contagem em plaquinha) + cena da partida (só o jogador, sem outros jogadores ainda).
    FLUXO: MODOS (selecao.js) → tocar no mapa RANQUEADO (seleciona na hora e volta ao lobby) → DECOLAR: a plaquinha desce, conta 5…1 (1 s por número) e sobe;
    o mapa já começa a baixar no clique. Se ainda não terminou, aparece a tela de carregamento. Depois abre a partida (CAOS.abrirPartida).
-   MAPA: modelos/mapas/ranqueado.glb (visual, em METROS, ±320) + modelos/mapas/ranqueado.bin (colisão: grade de altura 1 m e de bloqueio 0,5 m,
-   gerada por ferramentas/bake_colisao.py a partir do GLB de colisão). Pontos de nascimento em SPAWNS (mapa_dados.json do dono).
+   MAPA: modelos/mapas/ranqueado.glb (visual, em METROS, ±320) + modelos/mapas/ranqueado.bin (CBM2: altura e bloqueio em células de 0,5 m, gerado do PRÓPRIO GLB
+   por ferramentas/corrigir_mapa.py; lido por js/mapa/fisica.js). Código do mapa (js/mapa/*.js) só carrega ao apertar DECOLAR (CAOS.loadMapa). Pontos de nascimento em SPAWNS (mapa_dados.json do dono).
    ESCALA: o boneco tem ~58,8 u de altura (73,5 × .8 do animador) = 1,8 m → K = 1,8/58,8 m por unidade. O boneco vive dentro de um grupo com escala K
    (as entidades e velocidades continuam em "unidades do boneco" como no Mundo Plano; o mundo é em metros). Para mudar a proporção: K (abaixo).
    CONTROLES: os mesmos do Mundo Plano (analógico, ATIRAR/PULAR/AGACHAR/DEITAR/RECARREGAR/SACAR/CORRER de controles.js). ⬅ LOBBY sai da partida. */
@@ -20,18 +20,14 @@
  let carga=null;
  function carregarMapa(){
   if(carga&&!carga.erro)return carga.prom;const c=carga={p:0,ok:false,fim:false,erro:null,gltf:null,grade:null};
-  c.prom=c.pronto=CAOS.loadChars().then(()=>Promise.all([
+  c.prom=c.pronto=CAOS.loadMapa().then(()=>Promise.all([
    new Promise((ok,fail)=>new THREE.GLTFLoader().load('modelos/mapas/ranqueado.glb?v='+CAOS.ver,ok,ev=>{if(ev&&ev.total)c.p=Math.min(.97,ev.loaded/ev.total)},fail)),
    fetch('modelos/mapas/ranqueado.bin?v='+CAOS.ver).then(r=>{if(!r.ok)throw new Error('ranqueado.bin '+r.status);return r.arrayBuffer()})
-  ])).then(([g,b])=>{c.gltf=g;c.grade=lerGrade(b);c.ok=true;c.fim=true;c.p=1;return c}).catch(e=>{c.erro=e;c.fim=true;console.error('mapa ranqueado: falhou o carregamento',e);throw e});
+  ])).then(([g,b])=>{c.gltf=g;c.grade=CAOS.fisica.ler(b);c.ok=true;c.fim=true;c.p=1;return c}).catch(e=>{c.erro=e;c.fim=true;console.error('mapa ranqueado: falhou o carregamento',e);throw e});
   return c.pronto;
  }
- function lerGrade(buf){
-  const dv=new DataView(buf),x0=dv.getFloat32(4,true),z0=dv.getFloat32(8,true),NH=dv.getUint16(12,true),NB=dv.getUint16(14,true),H=new Int16Array(buf.slice(16,16+NH*NH*2)),Bt=new Uint8Array(buf,16+NH*NH*2);
-  const hh=(i,j)=>H[cl(j,0,NH-1)*NH+cl(i,0,NH-1)]/50;
-  return{altura(x,z){const fx=x-x0-.5,fz=z-z0-.5,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j;return(hh(i,j)*(1-u)+hh(i+1,j)*u)*(1-v)+(hh(i,j+1)*(1-u)+hh(i+1,j+1)*u)*v},
-   bloqueado(x,z){const i=Math.floor((x-x0)*2),j=Math.floor((z-z0)*2);if(i<0||j<0||i>=NB||j>=NB)return true;const n=j*NB+i;return(Bt[n>>3]>>(7-(n&7)))&1}}
- }
+ // avisa o site (a página que contém o jogo) para esconder a barra com o nome durante a partida
+ function avisaSite(on){try{if(parent!==window)parent.postMessage({caos:'partida',on:!!on},'*')}catch(e){}}
 
  // ---- DECOLAR: plaquinha + contagem de 5 s ----
  let contando=false;
@@ -61,21 +57,23 @@
   const d=document.getElementById('pt');if(d)d.remove();if(CAOS.lobby)CAOS.lobby.paused=false;contando=false;
   open('<h2>'+titulo.toUpperCase()+'</h2>'+(err?'<small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small><br>':'')+'Toque em DECOLAR para tentar de novo.')}
  // ---- a partida ----
- CAOS.abrirPartida=function(M){try{montar(M)}catch(err){console.error('partida: falhou ao montar o mapa',err);erroCard('Erro ao entrar no mapa',err)}};
+ CAOS.abrirPartida=function(M){try{montar(M)}catch(err){console.error('partida: falhou ao montar o mapa',err);try{const x=document.getElementById('pt');if(x)x.remove();document.getElementById('stage').classList.remove('em-partida');avisaSite(false);if(CAOS.lobby)CAOS.lobby.paused=false;delete CAOS.partida}catch(_){}erroCard('Erro ao entrar no mapa',err)}};
+ const cl=(v,a,b)=>v<a?a:v>b?b:v;
  function montar(M){
   const st=document.getElementById('stage');if(!st||document.getElementById('pt'))return;
-  const R=THREE,GX=CAOS.gfx,W0=eqs[0],G=M.grade;
+  const R=THREE,GX=CAOS.gfx,G=M.grade,F=CAOS.fisica,PV=CAOS.pvp;
+  const IDXP=WP.findIndex(w=>w.fist),slotsWP=eqs.filter(i=>WP[i]&&!WP[i].fist).slice(0,3);if(IDXP>=0)slotsWP.push(IDXP);   // 1 slot por arma equipada + PUNHO
   const wasPaused=CAOS.lobby?CAOS.lobby.paused:false;if(CAOS.lobby)CAOS.lobby.paused=true;
   const el=document.createElement('div');el.id='pt';el.className='pt mp';
-  el.innerHTML='<div class="mp-top"><b>RANQUEADO</b><span>SÓ VOCÊ · TESTE DO MAPA</span><button class="pt-q" id="quit">⬅ LOBBY</button></div><div class="mp-jz"><div class="mp-jb"><i class="mp-jk"></i></div></div>';
-  st.appendChild(el);
-  let vivo=true,raf=0,r=null,ctrl=null,fogo=false,correr=false,postura=0;const Ky={};
+  el.innerHTML='<div class="mp-sub"></div><div class="mp-jz"><div class="mp-jb"><i class="mp-jk"></i></div></div>';
+  st.appendChild(el);st.classList.add('em-partida');avisaSite(true);
+  let vivo=true,raf=0,r=null,ctrl=null,fogo=false,correr=false,postura=0,morto=false,vida=100,ft=0,sel=0,bo=null,ultMuni='',ultVida=-1;const Ky={};
   const cv=document.createElement('canvas');cv.className='mp-cv';el.insertBefore(cv,el.firstChild);
   const W=GX.lobW(),H=Math.round(W*9/16);
   r=new R.WebGLRenderer({canvas:cv,antialias:!!GX.aa,powerPreference:'high-performance'});r.setPixelRatio(1);r.setSize(W,H,false);
-  const CEU=0x9fcdf2,sc=new R.Scene();sc.background=new R.Color(CEU);sc.fog=new R.Fog(0xcfe6f6,160,560);
+  const sc=new R.Scene();sc.background=new R.Color(0xf0c9a0);sc.fog=new R.Fog(0xf0d6b8,PV.FOG_NEAR,PV.FOG_FAR);
   const cam=new R.PerspectiveCamera(55,16/9,.1,900);
-  sc.add(new R.HemisphereLight(0xdcecff,0x6f7a58,.8));const sol=new R.DirectionalLight(0xfff0d2,.85);sol.position.set(-60,90,40);sc.add(sol);
+  const hemi=new R.HemisphereLight(0xdcecff,0x6f7a58,.8);sc.add(hemi);const sol=new R.DirectionalLight(0xfff0d2,.85);sol.position.set(-60,90,40);sc.add(sol);
   // mapa (mesmos ajustes do mapa_loader.js do dono) + chunks por distância
   const raiz=M.gltf.scene,chunks=[],luzes=[];sc.add(raiz);
   raiz.traverse(o=>{if(o.isLight){luzes.push(o);return}   // (remover aqui dentro quebraria o traverse do three: a lista encolhe durante o loop)
@@ -86,16 +84,28 @@
     if(m&&m.name==='m_grama')m.side=R.DoubleSide;o.castShadow=o.receiveShadow=false}});
   luzes.forEach(l=>l.parent&&l.parent.remove(l));
   const agua=raiz.getObjectByName('agua');
-  const cull=p=>{for(const c of chunks){const u=c.userData,dx=Math.max(Math.abs(p.x-u.centro[0])-u.meio,0),dz=Math.max(Math.abs(p.z-u.centro[1])-u.meio,0),d=Math.hypot(dx,dz);c.visible=d<560;if(!c.visible)continue;
+  const cull=p=>{for(const c of chunks){const u=c.userData,dx=Math.max(Math.abs(p.x-u.centro[0])-u.meio,0),dz=Math.max(Math.abs(p.z-u.centro[1])-u.meio,0),d=Math.hypot(dx,dz);c.visible=d<PV.CHUNK;if(!c.visible)continue;
     for(const g of c.children){const q=g.userData;g.visible=!((q.distMax!==undefined&&d>q.distMax)||(q.distMin!==undefined&&d<q.distMin))}}
    if(agua){agua.position.x=Math.round(p.x/64)*64;agua.position.z=Math.round(p.z/64)*64}};
-  // jogador: boneco do lobby dentro de um grupo em escala K (metros)
-  const m=humanoid([W0]);m.relax=1;const wr=new R.Group();wr.scale.setScalar(K);wr.add(m.g);sc.add(wr);
-  const sp=SPAWNS[0],e={x:sp.x/K,y:sp.z/K,z:0,hp:200,st:0,fl:0,w:W0,vx:0,vy:0,vel:0,correndo:0,andando:0,a:Math.atan2(46-sp.z,0-sp.x)};
-  let gy=G.altura(sp.x,sp.z);e.z=gy/K;
-  let yaw=Math.atan2(-Math.cos(e.a),-Math.sin(e.a)),pitch=.3,dist=4.4,camX=sp.x,camZ=sp.z;
+  // ambiente (céu, nuvens, água por profundidade, neve de altitude, árvore de Natal), barcos e combate: cada um falha sozinho
+  let amb=null,barcos=null,cb=null;
+  try{amb=CAOS.ambiente.criar({sc,raiz,cam,hemi,sol})}catch(err){console.warn('ambiente falhou',err)}
+  try{barcos=CAOS.barco.criar({sc,raiz,G})}catch(err){console.warn('barcos falharam',err)}
+  cb=CAOS.combate.criar({sc,G,cam});
+  // jogador: boneco do lobby dentro de um grupo em escala K (metros); leva as armas equipadas + punho
+  const m=humanoid(slotsWP);m.relax=1;const wr=new R.Group();wr.scale.setScalar(K);wr.add(m.g);sc.add(wr);
+  const sp=SPAWNS[0],c=F.novo(G,sp.x,sp.z),e={x:sp.x/K,y:sp.z/K,z:0,hp:200,st:0,fl:0,w:slotsWP[0],vx:0,vy:0,vel:0,correndo:0,andando:0,a:Math.atan2(46-sp.z,0-sp.x)};
+  let ys=c.y;e.z=ys/K;
+  let yaw=Math.atan2(-Math.cos(e.a),-Math.sin(e.a)),pitch=.3,dist=4.4,camX=sp.x,camZ=sp.z,camY=c.y,camD=dist;
   if(CAOS.anim)CAOS.anim.carregar().then(()=>{if(vivo)ctrl=CAOS.anim.criar(m)}).catch(()=>{});
   const agir=n=>{if(ctrl)ctrl.fazer(n)};
+  cb.trocar(WP[slotsWP[0]]);
+  // ---- morte individual: só quem morreu sai da partida (os outros jogadores continuam) ----
+  const dano=(n)=>{if(morto||!vivo)return;vida=Math.max(0,vida-n);if(vida>0){agir('dano');return}
+   morto=true;fogo=false;if(bo)desce(true);agir('morrer');
+   const d=document.createElement('div');d.className='mp-morte';d.innerHTML='<b>VOCÊ FOI ELIMINADO</b><i>A partida continua para os outros jogadores</i><button type="button">VOLTAR AO LOBBY</button>';el.appendChild(d);
+   d.querySelector('button').addEventListener('pointerdown',ev=>ev.stopPropagation());d.querySelector('button').onclick=sai};
+  CAOS.partida={dano,get vida(){return vida},get morto(){return morto}};
   // ---- entrada ----
   const toStage=(cx,cy)=>{const b=st.getBoundingClientRect(),px=cx-(b.left+b.width/2),py=cy-(b.top+b.height/2);
    if(rot){const sx=b.height/800,sy=b.width/450;return{x:py/sx+400,y:-px/sy+225}}return{x:px/(b.width/800)+400,y:py/(b.height/450)+225}};
@@ -106,46 +116,83 @@
   jz.addEventListener('pointermove',ev=>{if(ev.pointerId===jid)jMove(ev)});
   const jUp=ev=>{if(ev.pointerId===jid){jid=null;jx=jy=0;jk.style.transform=''}};jz.addEventListener('pointerup',jUp);jz.addEventListener('pointercancel',jUp);
   el.addEventListener('pointerdown',ev=>{if(ev.target!==el&&!ev.target.classList.contains('mp-cv'))return;if(cid!==null)return;cid=ev.pointerId;cLast=toStage(ev.clientX,ev.clientY);try{el.setPointerCapture(cid)}catch(_){}});
-  el.addEventListener('pointermove',ev=>{if(ev.pointerId!==cid)return;const p=toStage(ev.clientX,ev.clientY);yaw-=(p.x-cLast.x)*.008;pitch=cl(pitch+(p.y-cLast.y)*.005,.05,1.2);cLast=p});
+  el.addEventListener('pointermove',ev=>{if(ev.pointerId!==cid)return;const p=toStage(ev.clientX,ev.clientY);yaw-=(p.x-cLast.x)*.008;pitch=cl(pitch+(p.y-cLast.y)*.005,-.35,1.2);cLast=p});
   const cUp=ev=>{if(ev.pointerId===cid)cid=null};el.addEventListener('pointerup',cUp);el.addEventListener('pointercancel',cUp);
   el.addEventListener('wheel',ev=>{ev.preventDefault();dist=cl(dist*(1+Math.sign(ev.deltaY)*.08),2.2,9)},{passive:false});
-  const poseBtn=s=>{if(s==='correr'){correr=!correr;if(correr)postura=0}else if(s==='agachar'){postura=postura===1?0:1;if(postura)correr=false}else{postura=postura===2?0:2;if(postura)correr=false}hud.marca(correr,postura)};
-  const hud=CAOS.controles.criar(el,{teste:false,toStage,aoMirar:(dx,dy)=>{yaw-=dx*.008;pitch=cl(pitch+dy*.005,.05,1.2)},aoFogo:on=>{fogo=on},aoPostura:poseBtn,
-   aoAcao:id=>{if(id==='pular'&&postura){postura=0;hud.marca(correr,0);return}agir(id)},aoMorte:()=>{}});
+  const poseBtn=s=>{if(morto||bo)return;if(s==='correr'){correr=!correr;if(correr)postura=0}else if(c.nada){return}else if(s==='agachar'){postura=postura===1?0:1;if(postura)correr=false}else{postura=postura===2?0:2;if(postura)correr=false}hud.marca(correr,postura)};
+  // ---- armas (slots estilo Free Fire): tocar numa arma troca; tocar na que já está na mão recarrega ----
+  const trocar=k=>{if(morto||k<0||k>=slotsWP.length)return;if(k===sel){if(!WP[slotsWP[k]].fist&&cb.recarregar(performance.now()/1000))agir('recarregar');return}
+   sel=k;e.w=slotsWP[k];cb.trocar(WP[slotsWP[k]]);agir('sacar');ultMuni=''};
+  // ---- barco ----
+  function sobe(b){if(bo||morto)return;bo=b;b.piloto=true;postura=1;correr=false;hud.marca(false,1);fogo=false}
+  function desce(forcado){if(!bo)return;const b=bo,s=barcos.saida(b);bo=null;b.piloto=false;postura=0;hud.marca(false,0);if(!forcado||!morto){c.x=s.x;c.z=s.z;c.y=Math.max(G.altura(s.x,s.z),F.NIVEL_NADO);c.vy=0;c.chao=true;if(G.bloq(c.x,c.z)){c.x=b.x;c.z=b.z}}}
+  const veiculoBtn=()=>{if(!barcos||morto)return;if(bo)desce(false);else{const b=barcos.perto(c.x,c.z,4.2);if(b)sobe(b)}};
+  const hud=CAOS.controles.criar(el,{ff:true,armas:slotsWP.map(i=>({ic:WP[i].ic?WP[i].ic+'?v='+CAOS.ver:null,n:WP[i].n})),teste:false,toStage,
+   aoMirar:(dx,dy)=>{yaw-=dx*.008;pitch=cl(pitch+dy*.005,-.35,1.2)},aoFogo:on=>{fogo=on&&!morto},aoPostura:poseBtn,aoArma:trocar,aoVeiculo:veiculoBtn,
+   aoAcao:id=>{if(morto)return;if(id==='pular'){if(bo)return;if(postura){postura=0;hud.marca(correr,0);return}F.pular(c,0);agir('pular');return}
+    if(id==='recarregar'){if(cb.recarregar(performance.now()/1000))agir('recarregar');return}agir(id)},
+   aoConfig:()=>{if(!CAOS.abrirConfig)return;CAOS.abrirConfig();const cf=document.getElementById('cfg');if(cf&&!cf.querySelector('.cf-lobby')){const b=document.createElement('button');b.type='button';b.className='cf-lobby';b.textContent='VOLTAR AO LOBBY';b.onclick=()=>{cf.remove();sai()};cf.appendChild(b)}}});
+  hud.vida(vida,100);hud.arma(sel,cb.muni());
   const sai=()=>{if(!vivo)return;vivo=false;cancelAnimationFrame(raf);removeEventListener('keydown',tKey,true);removeEventListener('keyup',tUp,true);
+   try{const cf=document.getElementById('cfg');if(cf)cf.remove()}catch(_){}
+   try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose()}catch(_){}
    try{raiz.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(x=>{if(x){x.map&&x.map.dispose();x.dispose()}})}});m.M.forEach(x=>x.dispose());r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(_){}
-   carga=null;el.remove();if(CAOS.lobby)CAOS.lobby.paused=wasPaused};
-  const tKey=ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();sai();return}
-   if(!Ky[ev.code]&&!ev.repeat){const AC={KeyR:'recarregar',KeyQ:'sacar'};
-    if(ev.code==='KeyC')poseBtn('agachar');else if(ev.code==='KeyZ')poseBtn('deitar');else if(ev.code==='Space'){if(postura){postura=0;hud.marca(correr,0)}else agir('pular')}else if(AC[ev.code])agir(AC[ev.code])}
+   delete CAOS.partida;carga=null;el.remove();st.classList.remove('em-partida');avisaSite(false);if(CAOS.lobby)CAOS.lobby.paused=wasPaused};
+  const tKey=ev=>{if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();const cf=document.getElementById('cfg');if(cf){cf.remove();return}hud.el.querySelector('.cb-gear').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return}
+   if(!Ky[ev.code]&&!ev.repeat){const AC={KeyR:'recarregar'};
+    if(ev.code==='KeyC')poseBtn('agachar');else if(ev.code==='KeyZ')poseBtn('deitar');else if(ev.code==='Space'){if(!morto&&!bo){if(postura){postura=0;hud.marca(correr,0)}else{F.pular(c,0);agir('pular')}}}
+    else if(ev.code==='KeyE')veiculoBtn();else if(ev.code==='KeyR'&&!morto){if(cb.recarregar(performance.now()/1000))agir('recarregar')}
+    else if(/^Digit[1-4]$/.test(ev.code))trocar(+ev.code.slice(5)-1);else if(ev.code==='KeyQ')trocar((sel+1)%slotsWP.length);else if(AC[ev.code])agir(AC[ev.code])}
    Ky[ev.code]=1;if(/^(Arrow|Space)/.test(ev.code))ev.preventDefault()};
   const tUp=ev=>{Ky[ev.code]=0};addEventListener('keydown',tKey,true);addEventListener('keyup',tUp,true);
-  el.querySelector('#quit').onclick=sai;el.querySelector('#quit').addEventListener('pointerdown',ev=>ev.stopPropagation());
-  // ---- colisão (grade): bloqueio, água funda, inclinação ----
-  const PTS=[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]];
-  const livre=(x,z,h0,d)=>{if(Math.abs(x)>318||Math.abs(z)>318)return false;for(const q of PTS)if(G.bloqueado(x+q[0],z+q[1]))return false;const h=G.altura(x,z);return h>-.8&&h-h0<=1.11*d+.06};
-  const anda=(px,pz,nx,nz,h0)=>{const d=Math.hypot(nx-px,nz-pz);if(d<1e-6)return[px,pz];if(livre(nx,nz,h0,d))return[nx,nz];
-   if(livre(nx,pz,h0,Math.abs(nx-px)))return[nx,pz];if(livre(px,nz,h0,Math.abs(nz-pz)))return[px,nz];return[px,pz]};
-  const ANDA=75,CORRE=125,AGACHA=55,DEITA=22,ACEL=9;let lt=0,shown=false;
+  const ANDA=75,CORRE=125,AGACHA=55,DEITA=22,ACEL=9,NADA=.85;let lt=0,shown=false;
   setTimeout(()=>{if(vivo)el.classList.add('pronto')},80);   // nunca fica invisível por esperar o 1º quadro
   (function loop(ts){if(!vivo)return;raf=requestAnimationFrame(loop);try{quadro(ts)}catch(err){console.error('partida: erro no quadro',err);sai();erroCard('Erro na partida',err)}})(0);
-  function quadro(ts){if(ts-lt<GX.iv()-2)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;
+  function quadro(ts){if(ts-lt<GX.iv()-2)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;const agora=ts/1000;
    let ix=jx+((Ky.KeyD||Ky.ArrowRight)?1:0)-((Ky.KeyA||Ky.ArrowLeft)?1:0),iy=jy+((Ky.KeyW||Ky.ArrowUp)?1:0)-((Ky.KeyS||Ky.ArrowDown)?1:0);
-   if(ctrl&&(Ky.KeyF||fogo))agir('atirar');
-   if(ctrl&&ctrl.acao)ix=iy=0;
+   if(morto){ix=iy=0}
    const mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}
-   const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw),corre=(!postura&&(Ky.ShiftLeft||Ky.ShiftRight||correr))?1:0,vb=postura===2?DEITA:postura===1?AGACHA:corre?CORRE:ANDA;
-   const k=1-Math.exp(-dt*ACEL);e.vx+=((fx*iy+rx*ix)*vb-e.vx)*k;e.vy+=((fz*iy+rz*ix)*vb-e.vy)*k;e.vel=Math.hypot(e.vx,e.vy);e.andando=e.vel>8?1:0;e.correndo=corre&&e.andando?1:0;
-   let px=e.x*K,pz=e.y*K;let q=anda(px,pz,px+e.vx*dt*K,pz+e.vy*dt*K,gy);
-   if(e.vel>8){const alvo=Math.atan2(e.vy,e.vx);let d=alvo-e.a;d=Math.atan2(Math.sin(d),Math.cos(d));e.a+=d*(1-Math.exp(-dt*12))}
-   e.st=postura;
-   if(ctrl){ctrl.guiar(e.vel,e.correndo,postura);const rm=ctrl.atualizar(dt,e,e.a);if(rm)q=anda(q[0],q[1],q[0]+rm.dx*K,q[1]+rm.dz*K,gy)}else poseN(e,m,e.a,performance.now()/1000);
-   e.x=q[0]/K;e.y=q[1]/K;
-   const g2=G.altura(q[0],q[1]);gy+=(g2-gy)*(1-Math.exp(-dt*(g2<gy?10:16)));e.z=gy/K;wr.position.set(0,0,0);   // o animador posiciona m.g em (x,z,y) dentro do grupo K
-   camX+=(q[0]-camX)*(1-Math.exp(-dt*14));camZ+=(q[1]-camZ)*(1-Math.exp(-dt*14));
-   const cp2=Math.cos(pitch),ty=gy+1.25;let cx=camX+Math.sin(yaw)*cp2*dist,cz=camZ+Math.cos(yaw)*cp2*dist,cy=ty+Math.sin(pitch)*dist;
-   cy=Math.max(cy,G.altura(cx,cz)+.35);cam.position.set(cx,cy,cz);cam.lookAt(camX,ty,camZ);
-   sol.position.set(camX-60,gy+90,camZ+40);cull(cam.position);r.render(sc,cam);
+   if(barcos)barcos.atualizar(dt,ix,iy);
+   const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
+   if(bo){   // sentado no barco: o analógico dirige; o jogador acompanha o banco
+    const a=barcos.assento(bo);c.x=a.x;c.z=a.z;c.y=a.y;c.vy=0;c.chao=true;c.nada=false;e.vx=e.vy=0;e.vel=0;e.andando=e.correndo=0;e.a=-bo.rot;e.st=1;postura=1;
+    if(ctrl){ctrl.guiar(0,0,1);ctrl.atualizar(dt,e,e.a)}else poseN(e,m,e.a,performance.now()/1000);
+    ys+=(c.y-ys)*(1-Math.exp(-dt*20));e.x=c.x/K;e.y=c.z/K;e.z=ys/K;
+   }else{
+    // travas: só as ações que mexem no corpo (pular, recarregar, sacar, cair...). Atirar NÃO trava: dá para andar atirando.
+    const trava=ctrl&&ctrl.acao&&!(ctrl.cur&&ctrl.cur.id==='atirar');
+    if(trava){ix=iy=0}
+    if(c.nada&&postura){postura=0;hud.marca(correr,0)}
+    const corre=(!postura&&(Ky.ShiftLeft||Ky.ShiftRight||correr))?1:0,vb=(postura===2?DEITA:postura===1?AGACHA:corre?CORRE:ANDA)*(c.nada?NADA:1);
+    const k=1-Math.exp(-dt*ACEL);e.vx+=((fx*iy+rx*ix)*vb-e.vx)*k;e.vy+=((fz*iy+rz*ix)*vb-e.vy)*k;e.vel=Math.hypot(e.vx,e.vy);e.andando=e.vel>8?1:0;e.correndo=corre&&e.andando?1:0;
+    const chaoAnt=c.chao;F.mover(G,c,e.vx*K,e.vy*K,dt);
+    if(c.chao&&!chaoAnt&&c.queda>11){dano((c.queda-11)*9)}if(c.chao)c.queda=0;
+    // corpo: vira para onde anda; ao atirar/mirar (ft) vira para a mira (câmera), como no sistema antigo
+    if(ft>0)ft-=dt;
+    const alvoA=ft>0?Math.atan2(fz,fx):(e.vel>8?Math.atan2(e.vy,e.vx):null);
+    if(alvoA!==null&&!morto){let d=alvoA-e.a;d=Math.atan2(Math.sin(d),Math.cos(d));e.a+=d*(1-Math.exp(-dt*(ft>0?13:12)))}
+    e.st=postura;
+    if(ctrl){ctrl.guiar(e.vel,e.correndo,postura);const rm=ctrl.atualizar(dt,e,e.a);if(rm&&dt>0&&(rm.dx||rm.dz))F.mover(G,c,rm.dx*K/dt,rm.dz*K/dt,dt)}else poseN(e,m,e.a,performance.now()/1000);
+    // y visual suave (degraus sem "pulinho"); em queda segue o corpo
+    ys+=(c.y-ys)*(1-Math.exp(-dt*(c.chao?22:60)));e.x=c.x/K;e.y=c.z/K;e.z=ys/K;
+   }
+   wr.position.set(0,0,0);   // o animador posiciona m.g em (x,z,y) dentro do grupo K
+   // câmera 3ª pessoa: não atravessa parede nem chão; encurta na hora e volta devagar
+   camX+=(c.x-camX)*(1-Math.exp(-dt*14));camZ+=(c.z-camZ)*(1-Math.exp(-dt*14));camY+=(ys-camY)*(1-Math.exp(-dt*12));
+   const cp2=Math.cos(pitch),sp2=Math.sin(pitch),ty=camY+(bo?1.5:postura===2?.55:postura===1?1.0:1.25),ddx=Math.sin(yaw)*cp2,ddy=sp2,ddz=Math.cos(yaw)*cp2,dalvo=bo?dist*1.6:dist;
+   const dd=F.camera(G,camX,ty,camZ,ddx,ddy,ddz,dalvo);camD+=(dd-camD)*(dd<camD?1:1-Math.exp(-dt*5));camD=Math.min(camD,dd);
+   let cx=camX+ddx*camD,cz=camZ+ddz*camD,cy=ty+ddy*camD;const gc=G.altura(cx,cz);cy=Math.max(cy,gc<F.FUNDO_NADA?-3:gc+.3);cam.position.set(cx,cy,cz);cam.lookAt(camX,ty,camZ);
+   const sub=cy<-.05&&gc<-.5;el.querySelector('.mp-sub').classList.toggle('on',sub);
+   // combate: ponto mirado pela câmera → bala sai da boca da arma
+   const dCam=Math.hypot(cx-camX,cy-ty,cz-camZ),mr=cb.mirar(dCam,null);hud.alvo(mr.tipo==='alvo');
+   if(!morto&&(Ky.KeyF||fogo)&&!c.nada){const alt=postura===2?.35:postura===1?.95:1.35,mx=c.x+fx*.8+rx*.22,mz=c.z+fz*.8+rz*.22,my=c.y+alt;
+    if(cb.atirar(mx,my,mz,mr,agora,null)){ft=.6;agir('atirar')}else if(cb.arma&&!cb.recarregando&&cb.mag<=0)agir('recarregar')}
+   cb.atualizar(dt);
+   const mu=cb.muni();if(mu!==ultMuni){ultMuni=mu;hud.arma(sel,mu)}if(vida!==ultVida){ultVida=vida;hud.vida(vida,100)}
+   // botão de veículo: aparece perto de um barco (ou dentro dele)
+   hud.veiculo(bo?'SAIR':(barcos&&!morto&&barcos.perto(c.x,c.z,4.2))?'EMBARCAR':null);
+   sol.position.set(camX-60,ys+90,camZ+40);cull(cam.position);if(amb)amb.atualizar(dt,cam.position,c.y,sub);
+   r.render(sc,cam);
    if(!shown){shown=true;el.classList.add('pronto')}
   }
  }

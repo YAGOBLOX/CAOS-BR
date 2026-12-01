@@ -12,4 +12,5 @@
  }
  const seq=async list=>{for(const f of list) await script(f)};   // mantém a ordem
  CAOS.loadChars=async function(){await script(CAOS.manifest.three);await seq(CAOS.manifest.characters)};   // three.js + boneco e armas do lobby
+ CAOS.loadMapa=async function(){await CAOS.loadChars();await seq(CAOS.manifest.mapa)};   // + código do mapa da partida (física, ambiente, barco, combate): só quando entra na partida
 })();
