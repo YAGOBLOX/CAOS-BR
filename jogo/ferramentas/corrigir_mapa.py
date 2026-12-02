@@ -259,6 +259,107 @@ def ponto_em_rect(x, z, r, m=0.0):
     return r[0] - m <= x <= r[2] + m and r[1] - m <= z <= r[3] + m
 
 
+# ---------------------------------------------------------------- (v66) acabamento das estradas
+L_PONTA = 7.0   # comprimento (m) do afilamento na ponta da estrada
+
+
+def pontas_estradas(estrada, casas):
+    """Acha as pontas soltas das estradas (esqueleto da máscara) e devolve, para cada uma, a linha central
+    (do bico para trás, em metros) com o comprimento de arco acumulado."""
+    from skimage.morphology import skeletonize
+    from scipy.ndimage import convolve
+    sk = skeletonize(estrada)
+    viz8 = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
+
+    def vizinhos(S, j, i):
+        return [(j + a, i + b) for a, b in viz8 if 0 <= j + a < NG and 0 <= i + b < NG and S[j + a, i + b]]
+
+    def pontas(S):
+        nb = convolve(S.astype(int), np.ones((3, 3), int), mode='constant') - 1
+        return [tuple(v) for v in np.argwhere(S & (nb == 1))]
+
+    def trilha(S, p0, maxn):
+        t, vis = [p0], {p0}
+        while len(t) < maxn:
+            nx = [q for q in vizinhos(S, *t[-1]) if q not in vis]
+            if len(nx) != 1:
+                return t, len(nx)      # 0 = fim, >=2 = encruzilhada
+            t.append(nx[0])
+            vis.add(nx[0])
+        return t, -1
+    for _ in range(3):                 # poda galhos curtos (< 5 m) que o esqueleto cria nas pontas largas
+        for p0 in pontas(sk):
+            t, fim = trilha(sk, p0, 10)
+            if fim >= 2 and len(t) < 10:
+                for q in t[:-1]:
+                    sk[q] = False
+    res = []
+    for p0 in pontas(sk):
+        t, fim = trilha(sk, p0, 24)
+        if len(t) < 12:
+            continue
+        pts = np.array([[X0 + (i + .5) * CEL, Z0 + (j + .5) * CEL] for j, i in t])
+        d = pts[0] - pts[min(8, len(pts) - 1)]
+        d /= max(np.hypot(*d), 1e-6)
+        ext = [pts[0]]
+        for k in range(1, 17):          # estende até onde a máscara termina de verdade (bico)
+            q = pts[0] + d * 0.25 * k
+            i, j = int((q[0] - X0) / CEL), int((q[1] - Z0) / CEL)
+            if not (0 <= i < NG and 0 <= j < NG and estrada[j, i]):
+                break
+            ext.insert(0, q)
+        pts = np.array(ext + list(pts[1:]))
+        if any(ponto_em_rect(pts[0][0], pts[0][1], r, 4.0) for r in casas):
+            continue                    # termina numa casa: o corte na parede é o acabamento certo
+        res.append(pts)
+    # duas pontas do mesmo "Y" de esqueleto: fica a mais comprida
+    fin = []
+    for p in sorted(res, key=lambda a: -len(a)):
+        if all(np.hypot(*(p[0] - q[0])) > 6.0 for q in fin):
+            fin.append(p)
+    out = []
+    for p in fin:
+        s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+        out.append((p, s))
+    return out
+
+
+def afinar_pontas(prims, pontas, T, tcol):
+    """Estreita (bico arredondado), abaixa e esmaece a cor das estradas nas pontas; cola todas as estradas no relevo."""
+    from scipy.spatial import cKDTree
+    n_afinadas = 0
+    for e in prims:
+        p = e['p']
+        P = p['pos'].astype(np.float64)
+        col = p['col'].astype(np.float64) if p.get('col') is not None else None
+        F = np.ones(len(P))           # 1 = estrada normal; 0 = ponta
+        XZ = P[:, [0, 2]].copy()
+        for pts, s in pontas:
+            kd = cKDTree(pts)
+            d, k = kd.query(XZ)
+            b = s[k]
+            m = (d < 3.4) & (b < L_PONTA) & (F > 0)
+            if not m.any():
+                continue
+            u = np.clip(b[m] / L_PONTA, 0, 1)
+            w = np.sqrt(np.clip(1 - (1 - u) ** 2, 0, 1))          # bico elíptico: 0 na ponta, 1 em L_PONTA
+            c0 = pts[k[m]]
+            XZ[m] = c0 + (XZ[m] - c0) * w[:, None]
+            F[m] = np.minimum(F[m], u * u * (3 - 2 * u))
+            n_afinadas += int(m.sum())
+        P[:, 0], P[:, 2] = XZ[:, 0], XZ[:, 1]
+        P[:, 1] = np.array([float(T.h(x, z)) for x, z in XZ]) + 0.05 + 0.04 * F    # cola no chão (antes flutuava até 40 cm)
+        if col is not None:
+            _, ix = tcol[0].query(XZ)
+            g = tcol[1][ix]
+            mix = np.clip(F, 0, 1)[:, None] ** 0.6
+            col[:, :3] = g[:, :3] + (col[:, :3] - g[:, :3]) * mix
+        p['pos'] = P.astype(np.float32)
+        if col is not None:
+            p['col'] = col.astype(p['col'].dtype)
+    return n_afinadas
+
+
 def main(src, dst_glb, dst_bin):
     g, pr = carregar(src)
     print('primitivas', len(pr))
@@ -340,8 +441,66 @@ def main(src, dst_glb, dst_bin):
             print('casa deslocada', np.round(r0, 1), '->', (dx, dz, round(dy, 2)), 'estrada antes/depois', c0, estrada_em([r0[0] + dx, r0[1] + dz, r0[2] + dx, r0[3] + dz], 0.8))
         else:
             print('casa sem lugar melhor', np.round(r0, 1), 'estrada', c0)
-    casas = [[G['mn'][0], G['mn'][2], G['mx'][0], G['mx'][2]] for G in gcasas]
     print('casas deslocadas', movidas)
+
+    # ---------- (v66) casa metida no morro: sai da encosta e vai para o terreno plano mais perto
+    def faixa_h(r, m=1.0):
+        xs = np.linspace(r[0] - m, r[2] + m, 9)
+        zs = np.linspace(r[1] - m, r[3] + m, 9)
+        h = np.array([[float(T.h(x, z)) for x in xs] for z in zs])
+        return float(h.max() - h.min()), float(h.min())
+    encosta = 0
+    for G in gcasas:
+        r0 = [G['mn'][0], G['mn'][2], G['mx'][0], G['mx'][2]]
+        rg0, mn0 = faixa_h(r0)
+        if rg0 < 2.0:
+            continue
+        fund = float(G['mn'][1]) - mn0          # quanto a casa afunda no chão (fundação)
+        melhor = None
+        for dx in np.arange(-45, 45.1, 1.0):
+            for dz in np.arange(-45, 45.1, 1.0):
+                r = [r0[0] + dx, r0[1] + dz, r0[2] + dx, r0[3] + dz]
+                rg, mn = faixa_h(r, 0.3)
+                if rg > 1.4 or mn < 1.5 or abs(mn - mn0) > 6.0:
+                    continue
+                conf = [v for v in veg_c if ponto_em_rect(v[0], v[1], r, 1.2)]
+                if len(conf) > 1:
+                    continue
+                if any(o is not G and (o['mn'][0] - 3 < r[2] and r[0] < o['mx'][0] + 3 and o['mn'][2] - 3 < r[3] and r[1] < o['mx'][2] + 3) for o in gcasas):
+                    continue
+                if estrada_em(r, 0.8) > 0:
+                    continue
+                pont = dx * dx + dz * dz + 40 * rg + 6 * (mn - mn0) ** 2 + 30 * len(conf)
+                if melhor is None or pont < melhor[0]:
+                    melhor = (pont, dx, dz, mn, rg, conf)
+        if melhor is None:
+            print('casa na encosta SEM lugar plano', np.round(r0, 1))
+            continue
+        _, dx, dz, mn1, rg1, conf = melhor
+        for vx, vz in conf:   # árvore no lugar da casa: sai junto com a copa
+            for c in comps:
+                if c['cat'] == 'vegetacao' and abs((c['mn'][0] + c['mx'][0]) / 2 - vx) < 3.5 and abs((c['mn'][2] + c['mx'][2]) / 2 - vz) < 3.5 and c['mat'] in ('m_tronco', 'm_folha1', 'm_folha2', 'm_folha3', 'm_pinheiro', 'm_pinheiro2'):
+                    rem.comp(c)
+        dy = (mn1 + fund) - float(G['mn'][1])
+        for c in G['cs']:
+            transformar(c, 0, 0, dx=dx, dz=dz, dy=dy, y_base=0.0)
+            c['mn'] = c['mn'] + np.array([dx, dy, dz])
+            c['mx'] = c['mx'] + np.array([dx, dy, dz])
+        G['mn'] = G['mn'] + np.array([dx, dy, dz])
+        G['mx'] = G['mx'] + np.array([dx, dy, dz])
+        encosta += 1
+        print('casa da encosta', np.round(r0, 1), 'faixa de relevo', round(rg0, 2), '->', (dx, dz, round(dy, 2)), 'faixa nova', round(rg1, 2))
+    print('casas tiradas da encosta', encosta)
+    casas = [[G['mn'][0], G['mn'][2], G['mx'][0], G['mx'][2]] for G in gcasas]
+
+    # ---------- (v66) contêineres: somem todos (a malha e, como o .bin sai da malha, também a colisão)
+    cont = [G for G in grupos if any(m.startswith('m_cont_') for m in G['mats'])]
+    ncont = 0
+    for G in cont:
+        for c in G['cs']:
+            rem.comp(c)
+        ncont += 1
+    print('contêineres removidos', ncont)
 
     # ---------- barcos assados
     barcos = []
@@ -472,6 +631,15 @@ def main(src, dst_glb, dst_bin):
                 for k in ('pos', 'nor', 'col', 'uv', 'idx'):
                     p[k] = nova[k]
     print('triângulos de estrada recortados nas casas', cortados)
+
+    # ---------- (v66) pontas das estradas: bico + degradê para o chão; estradas coladas no relevo
+    pontas_e = pontas_estradas(estrada, casas)
+    tp = [e for e in pr if e['cat'] == 'terreno_lod0'] or [e for e in pr if e['cat'] == 'terreno_lod1']
+    tpos = np.concatenate([e['p']['pos'][:, [0, 2]] for e in tp]).astype(np.float64)
+    tcor = np.concatenate([e['p']['col'] for e in tp if e['p'].get('col') is not None]).astype(np.float64)
+    from scipy.spatial import cKDTree
+    nv = afinar_pontas([e for e in pr if e['cat'] == 'caminhos'], pontas_e, T, (cKDTree(tpos), tcor))
+    print('pontas de estrada afinadas', len(pontas_e), [tuple(np.round(p[0], 1)) for p, _ in pontas_e], 'vértices', nv)
 
     # ---------- pedras: formações e neve
     rochas = [c for c in comps if c['cat'] == 'vegetacao' and c['mat'] in ('m_rocha', 'm_rocha2')]

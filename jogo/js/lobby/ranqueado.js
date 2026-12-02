@@ -19,11 +19,12 @@
  // ---- carregamento do mapa (começa no clique em DECOLAR) ----
  let carga=null;
  function carregarMapa(){
-  if(carga&&!carga.erro)return carga.prom;const c=carga={p:0,ok:false,fim:false,erro:null,gltf:null,grade:null};
+  if(carga&&!carga.erro)return carga.prom;const c=carga={p:0,ok:false,fim:false,erro:null,gltf:null,grade:null,balao:null};
   c.prom=c.pronto=CAOS.loadMapa().then(()=>Promise.all([
    new Promise((ok,fail)=>new THREE.GLTFLoader().load('modelos/mapas/ranqueado.glb?v='+CAOS.ver,ok,ev=>{if(ev&&ev.total)c.p=Math.min(.97,ev.loaded/ev.total)},fail)),
-   fetch('modelos/mapas/ranqueado.bin?v='+CAOS.ver).then(r=>{if(!r.ok)throw new Error('ranqueado.bin '+r.status);return r.arrayBuffer()})
-  ])).then(([g,b])=>{c.gltf=g;c.grade=CAOS.fisica.ler(b);c.ok=true;c.fim=true;c.p=1;return c}).catch(e=>{c.erro=e;c.fim=true;console.error('mapa ranqueado: falhou o carregamento',e);throw e});
+   fetch('modelos/mapas/ranqueado.bin?v='+CAOS.ver).then(r=>{if(!r.ok)throw new Error('ranqueado.bin '+r.status);return r.arrayBuffer()}),
+   new Promise(ok=>new THREE.GLTFLoader().load('modelos/balao/balao-natalino.glb?v='+CAOS.ver,ok,undefined,err=>{console.warn('balão não carregou; a partida começa em terra',err);ok(null)}))   // o balão falhar não derruba o mapa
+  ])).then(([g,b,bal])=>{c.gltf=g;c.balao=bal;c.grade=CAOS.fisica.ler(b);c.ok=true;c.fim=true;c.p=1;return c}).catch(e=>{c.erro=e;c.fim=true;console.error('mapa ranqueado: falhou o carregamento',e);throw e});
   return c.pronto;
  }
  // avisa o site (a página que contém o jogo) para esconder a barra com o nome durante a partida
@@ -94,9 +95,12 @@
   cb=CAOS.combate.criar({sc,G,cam});
   // jogador: boneco do lobby dentro de um grupo em escala K (metros); leva as armas equipadas + punho
   const m=humanoid(slotsWP);m.relax=1;const wr=new R.Group();wr.scale.setScalar(K);wr.add(m.g);sc.add(wr);
+  let bl=null,pq=null,voo=null,qs=null,lx=0,lz=0,abrirP=false,txtInfo='';
+  try{if(M.balao&&CAOS.balao){bl=CAOS.balao.criar({sc,gltf:M.balao});pq=CAOS.balao.paraquedas(sc);voo='balao'}}catch(err){console.warn('balão falhou; a partida começa em terra',err);bl=null;voo=null}
   const sp=SPAWNS[0],c=F.novo(G,sp.x,sp.z),e={x:sp.x/K,y:sp.z/K,z:0,hp:200,st:0,fl:0,w:slotsWP[0],vx:0,vy:0,vel:0,correndo:0,andando:0,a:Math.atan2(46-sp.z,0-sp.x)};
+  if(bl){lx=bl.raioAndar*.85;lz=0;c.x=bl.x+lx;c.z=bl.z+lz;c.y=bl.piso();c.vy=0;c.chao=true;c.queda=0}   // a partida começa DENTRO do cesto do balão
   let ys=c.y;e.z=ys/K;
-  let yaw=Math.atan2(-Math.cos(e.a),-Math.sin(e.a)),pitch=.3,dist=5.2,camX=sp.x,camZ=sp.z,camY=c.y,camD=dist;
+  let yaw=Math.atan2(-Math.cos(e.a),-Math.sin(e.a)),pitch=.3,dist=5.2,camX=c.x,camZ=c.z,camY=c.y,camD=dist;
   if(CAOS.anim)CAOS.anim.carregar().then(()=>{if(vivo)ctrl=CAOS.anim.criar(m)}).catch(()=>{});
   const agir=n=>{if(ctrl)ctrl.fazer(n)};
   cb.trocar(WP[slotsWP[0]]);
@@ -119,29 +123,50 @@
   el.addEventListener('pointermove',ev=>{if(ev.pointerId!==cid)return;const p=toStage(ev.clientX,ev.clientY);yaw-=(p.x-cLast.x)*.008;pitch=cl(pitch+(p.y-cLast.y)*.005,-.35,1.2);cLast=p});
   const cUp=ev=>{if(ev.pointerId===cid)cid=null};el.addEventListener('pointerup',cUp);el.addEventListener('pointercancel',cUp);
   el.addEventListener('wheel',ev=>{ev.preventDefault();dist=cl(dist*(1+Math.sign(ev.deltaY)*.08),2.2,9)},{passive:false});
-  const poseBtn=s=>{if(morto||bo)return;if(s==='correr'){correr=!correr;if(correr)postura=0}else if(c.nada){return}else if(s==='agachar'){postura=postura===1?0:1;if(postura)correr=false}else{postura=postura===2?0:2;if(postura)correr=false}hud.marca(correr,postura)};
+  const poseBtn=s=>{if(morto||bo||voo)return;if(s==='correr'){correr=!correr;if(correr)postura=0}else if(c.nada){return}else if(s==='agachar'){postura=postura===1?0:1;if(postura)correr=false}else{postura=postura===2?0:2;if(postura)correr=false}hud.marca(correr,postura)};
   // ---- armas (slots estilo Free Fire): tocar numa arma troca; tocar na que já está na mão recarrega ----
   const trocar=k=>{if(morto||k<0||k>=slotsWP.length)return;if(k===sel){if(!WP[slotsWP[k]].fist&&cb.recarregar(performance.now()/1000))agir('recarregar');return}
    sel=k;e.w=slotsWP[k];cb.trocar(WP[slotsWP[k]]);agir('sacar');ultMuni=''};
   // ---- barco ----
   function sobe(b){if(bo||morto)return;bo=b;b.piloto=true;postura=1;correr=false;hud.marca(false,1);fogo=false}
   function desce(forcado){if(!bo)return;const b=bo,s=barcos.saida(b);bo=null;b.piloto=false;postura=0;hud.marca(false,0);if(!forcado||!morto){c.x=s.x;c.z=s.z;c.y=Math.max(G.altura(s.x,s.z),F.NIVEL_NADO);c.vy=0;c.chao=true;if(G.bloq(c.x,c.z)){c.x=b.x;c.z=b.z}}}
-  const veiculoBtn=()=>{if(!barcos||morto)return;if(bo)desce(false);else{const b=barcos.perto(c.x,c.z,4.2);if(b)sobe(b)}};
+  // ---- balão: pula pelo buraco do chão → queda livre → paraquedas ----
+  function pula(){if(voo!=='balao')return;const d=Math.hypot(lx,lz)||1;
+   const sx=bl.x+(Math.hypot(lx,lz)<bl.raioBuraco-.15?lx:lx/d*bl.raioBuraco*.5),sz=bl.z+(Math.hypot(lx,lz)<bl.raioBuraco-.15?lz:lz/d*bl.raioBuraco*.5);
+   qs={x:sx,y:bl.y+.3,z:sz,vx:bl.vx,vz:bl.vz,vy:0,para:false,t:0};voo='queda';c.x=sx;c.z=sz;c.y=qs.y;fogo=false;postura=0;correr=false;hud.marca(false,0)}
+  function voar(dt,ix,iy,fx,fz,rx,rz){
+   e.vx=e.vy=0;const wx=fx*iy+rx*ix,wz=fz*iy+rz*ix;
+   if(voo==='balao'){   // anda dentro do cesto (preso ao raio do piso); o cesto leva o jogador junto
+    const sp=ANDA*K;lx+=wx*sp*dt;lz+=wz*sp*dt;const d=Math.hypot(lx,lz);if(d>bl.raioAndar){lx*=bl.raioAndar/d;lz*=bl.raioAndar/d}
+    c.x=bl.x+lx;c.z=bl.z+lz;c.y=bl.piso();c.vy=0;c.chao=true;c.nada=false;c.queda=0;e.vel=Math.hypot(wx,wz)*ANDA;e.andando=e.vel>8?1:0;e.correndo=0;
+    if(e.andando&&!morto){let q=Math.atan2(wz,wx)-e.a;q=Math.atan2(Math.sin(q),Math.cos(q));e.a+=q*(1-Math.exp(-dt*12))}
+    if(!morto&&bl.aberto&&(bl.fase==='fim'||Math.hypot(lx,lz)<bl.raioBuraco-.15))pula();   // pisou no buraco aberto (ou a rota acabou): cai
+   }else{
+    const fim=CAOS.balao.queda(bl.c,qs,morto?0:wx,morto?0:wz,dt,(x,z)=>Math.max(G.altura(x,z),F.NIVEL_NADO),abrirP&&!morto);abrirP=false;
+    c.x=qs.x;c.z=qs.z;c.y=qs.y;c.vy=qs.vy;c.chao=false;c.queda=0;e.vel=0;e.andando=e.correndo=0;
+    const hv=Math.hypot(qs.vx,qs.vz);if(hv>3){let q=Math.atan2(qs.vz,qs.vx)-e.a;q=Math.atan2(Math.sin(q),Math.cos(q));e.a+=q*(1-Math.exp(-dt*6))}
+    pq.mostrar(qs.para,c.x,c.y,c.z);
+    if(fim==='pousou'){voo=null;qs=null;pq.mostrar(false,0,0,0);c.vy=0;c.chao=true;c.queda=0;F.mover(G,c,0,0,dt)}   // pouso sem dano; se caiu em parede/água o motor ajusta
+   }
+   if(ctrl){ctrl.guiar(e.vel,0,0);ctrl.atualizar(dt,e,e.a)}else poseN(e,m,e.a,performance.now()/1000);
+   ys+=(c.y-ys)*(1-Math.exp(-dt*(voo==='queda'?40:22)));e.x=c.x/K;e.y=c.z/K;e.z=ys/K}
+  const veiculoBtn=()=>{if(voo==='balao'){if(bl.aberto&&!morto)pula();return}if(voo==='queda'){abrirP=true;return}if(!barcos||morto)return;if(bo)desce(false);else{const b=barcos.perto(c.x,c.z,4.2);if(b)sobe(b)}};
   const hud=CAOS.controles.criar(el,{ff:true,armas:slotsWP.map(i=>({ic:WP[i].ic?WP[i].ic+'?v='+CAOS.ver:null,n:WP[i].n})),teste:false,toStage,
    aoMirar:(dx,dy)=>{yaw-=dx*.008;pitch=cl(pitch+dy*.005,-.35,1.2)},aoFogo:on=>{fogo=on&&!morto},aoPostura:poseBtn,aoArma:trocar,aoVeiculo:veiculoBtn,
-   aoAcao:id=>{if(morto)return;if(id==='pular'){if(bo)return;if(postura){postura=0;hud.marca(correr,0);return}agir('pular');return}
+   aoAcao:id=>{if(morto)return;if(id==='pular'){if(bo||voo)return;if(postura){postura=0;hud.marca(correr,0);return}agir('pular');return}
     if(id==='recarregar'){if(cb.recarregar(performance.now()/1000))agir('recarregar');return}agir(id)},
    aoConfig:()=>{if(!CAOS.abrirConfig)return;CAOS.abrirConfig();const cf=document.getElementById('cfg');if(cf&&!cf.querySelector('.cf-lobby')){const b=document.createElement('button');b.type='button';b.className='cf-lobby';b.textContent='VOLTAR AO LOBBY';b.onclick=()=>{cf.remove();sai()};cf.appendChild(b)}}});
   hud.vida(vida,100);hud.arma(sel,cb.muni());
+  const info=document.createElement('div');info.className='bl-info';info.hidden=true;el.appendChild(info);
   const sai=()=>{if(!vivo)return;vivo=false;cancelAnimationFrame(raf);removeEventListener('keydown',tKey,true);removeEventListener('keyup',tUp,true);
    try{const cf=document.getElementById('cfg');if(cf)cf.remove()}catch(_){}
-   try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose()}catch(_){}
+   try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose();bl&&bl.dispose();pq&&pq.dispose()}catch(_){}
    try{raiz.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(x=>{if(x){x.map&&x.map.dispose();x.dispose()}})}});m.M.forEach(x=>x.dispose());r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(_){}
    delete CAOS.partida;carga=null;el.remove();st.classList.remove('em-partida');avisaSite(false);if(CAOS.lobby)CAOS.lobby.paused=wasPaused};
   const tKey=ev=>{if(document.getElementById('ce'))return;   // editor de controles aberto: ele cuida das teclas
    if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();const cf=document.getElementById('cfg');if(cf){cf.remove();return}hud.el.querySelector('.cb-gear').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return}
    if(!Ky[ev.code]&&!ev.repeat){const AC={KeyR:'recarregar'};
-    if(ev.code==='KeyC')poseBtn('agachar');else if(ev.code==='KeyZ')poseBtn('deitar');else if(ev.code==='Space'){if(!morto&&!bo){if(postura){postura=0;hud.marca(correr,0)}else{agir('pular')}}}
+    if(ev.code==='KeyC')poseBtn('agachar');else if(ev.code==='KeyZ')poseBtn('deitar');else if(ev.code==='Space'){if(!morto&&!bo&&!voo){if(postura){postura=0;hud.marca(correr,0)}else{agir('pular')}}}
     else if(ev.code==='KeyE')veiculoBtn();else if(ev.code==='KeyN'&&amb)amb.avancar();else if(ev.code==='KeyR'&&!morto){if(cb.recarregar(performance.now()/1000))agir('recarregar')}
     else if(/^Digit[1-4]$/.test(ev.code))trocar(+ev.code.slice(5)-1);else if(ev.code==='KeyQ')trocar((sel+1)%slotsWP.length);else if(AC[ev.code])agir(AC[ev.code])}
    Ky[ev.code]=1;if(/^(Arrow|Space)/.test(ev.code))ev.preventDefault()};
@@ -159,8 +184,9 @@
    if(morto){ix=iy=0}
    const mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}
    if(barcos)barcos.atualizar(dt,ix,iy);
+   if(bl)bl.atualizar(dt);
    const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
-   if(bo){   // sentado no barco: o analógico dirige; o jogador acompanha o banco
+   if(voo){voar(dt,ix,iy,fx,fz,rx,rz)}else if(bo){   // sentado no barco: o analógico dirige; o jogador acompanha o banco
     const a=barcos.assento(bo);c.x=a.x;c.z=a.z;c.y=a.y;c.vy=0;c.chao=true;c.nada=false;e.vx=e.vy=0;e.vel=0;e.andando=e.correndo=0;e.a=-bo.rot;e.st=1;postura=1;
     if(ctrl){ctrl.guiar(0,0,1);ctrl.atualizar(dt,e,e.a)}else poseN(e,m,e.a,performance.now()/1000);
     ys+=(c.y-ys)*(1-Math.exp(-dt*20));e.x=c.x/K;e.y=c.z/K;e.z=ys/K;
@@ -182,14 +208,14 @@
    }
    wr.position.set(0,0,0);   // o animador posiciona m.g em (x,z,y) dentro do grupo K
    // câmera 3ª pessoa: não atravessa parede nem chão; encurta na hora e volta devagar
-   camX+=(c.x-camX)*(1-Math.exp(-dt*14));camZ+=(c.z-camZ)*(1-Math.exp(-dt*14));camY+=(ys-camY)*(1-Math.exp(-dt*12));
-   const cp2=Math.cos(pitch),sp2=Math.sin(pitch),ty=camY+(bo?1.5:(postura===2||c.nada)?.6:postura===1?1.05:1.3),om=bo?0:OMBRO,tx=camX+rx*om,tz=camZ+rz*om,ddx=Math.sin(yaw)*cp2,ddy=sp2,ddz=Math.cos(yaw)*cp2,dalvo=bo?dist*1.6:dist;
+   const kc=voo?40:1;camX+=(c.x-camX)*(1-Math.exp(-dt*14*kc));camZ+=(c.z-camZ)*(1-Math.exp(-dt*14*kc));camY+=(ys-camY)*(1-Math.exp(-dt*12*kc));
+   const cp2=Math.cos(pitch),sp2=Math.sin(pitch),ty=camY+(bo||voo?1.5:(postura===2||c.nada)?.6:postura===1?1.05:1.3),om=(bo||voo==='balao')?0:OMBRO,tx=camX+rx*om,tz=camZ+rz*om,ddx=Math.sin(yaw)*cp2,ddy=sp2,ddz=Math.cos(yaw)*cp2,dalvo=(bo||voo)?dist*1.6:dist;
    const dd=F.camera(G,tx,ty,tz,ddx,ddy,ddz,dalvo);camD+=(dd-camD)*(dd<camD?1:1-Math.exp(-dt*5));camD=Math.min(camD,dd);
    let cx=tx+ddx*camD,cz=tz+ddz*camD,cy=ty+ddy*camD;const gc=G.altura(cx,cz);cy=Math.max(cy,gc<F.FUNDO_NADA?-3:gc+.3);cam.position.set(cx,cy,cz);cam.lookAt(tx,ty,tz);
    const sub=cy<-.05&&gc<-.5;el.querySelector('.mp-sub').classList.toggle('on',sub);
    // combate: ponto mirado pela câmera → bala sai da boca da arma
    const dCam=Math.hypot(cx-tx,cy-ty,cz-tz),mr=cb.mirar(dCam,null);hud.alvo(mr.tipo==='alvo');
-   if(!morto&&(Ky.KeyF||fogo)&&!c.nada){
+   if(!morto&&!voo&&(Ky.KeyF||fogo)&&!c.nada){
     // a bala sai da BOCA do cano de verdade (posição da arma na mão, vinda do animador) em direção ao ponto mirado pela câmera;
     // se a boca não puder ser lida (arma sem modelo / erro) ou estiver "atrás" da mira, usa um ponto à frente do corpo
     let mx,my,mz;const bc=boca(WP[e.w]);cam.getWorldDirection(CF);
@@ -199,7 +225,11 @@
    cb.atualizar(dt);
    const mu=cb.muni();if(mu!==ultMuni){ultMuni=mu;hud.arma(sel,mu)}if(vida!==ultVida){ultVida=vida;hud.vida(vida,100)}
    // botão de veículo: aparece perto de um barco (ou dentro dele)
-   hud.veiculo(bo?'SAIR':(barcos&&!morto&&barcos.perto(c.x,c.z,4.2))?'EMBARCAR':null);
+   hud.veiculo(voo==='balao'?(bl.aberto&&!morto?'SALTAR':null):voo==='queda'?(qs&&!qs.para&&!morto?'PARAQUEDAS':null):bo?'SAIR':(barcos&&!morto&&barcos.perto(c.x,c.z,4.2))?'EMBARCAR':null);
+   // aviso do balão (tempo até abrir o chão)
+   {let t='';if(voo==='balao'){t=bl.fase==='espera'?'BALÃO EM VOO · O CHÃO ABRE EM '+Math.ceil(bl.falta())+' s':bl.fase==='abrindo'?'ABRINDO O CHÃO…':'CHÃO ABERTO · TOQUE EM SALTAR'}
+    else if(voo==='queda')t=qs&&qs.para?'PARAQUEDAS ABERTO':'QUEDA LIVRE · PARAQUEDAS ABRE SOZINHO PERTO DO CHÃO';
+    if(t!==txtInfo){txtInfo=t;info.textContent=t;info.hidden=!t}}
    sol.position.set(camX-60,ys+90,camZ+40);cull(cam.position);if(amb)amb.atualizar(dt,cam.position,c.y,sub);
    r.render(sc,cam);
    if(!shown){shown=true;el.classList.add('pronto')}

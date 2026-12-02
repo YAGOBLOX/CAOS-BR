@@ -1,0 +1,33 @@
+// Teste da lógica pura do balão: fases/tempo de espera, rota e queda com paraquedas. Rodar na pasta jogo:  node testes/balao.test.js
+const B=require('../js/mapa/balao.js');const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exit(1)}};
+const c=B.cfg();
+ok(c.espera===10,'espera padrão = 10 s');
+ok(B.fase(c,0)==='espera'&&B.fase(c,9.99)==='espera','fechado nos 10 s');
+ok(B.fase(c,10.01)==='abrindo'&&B.fase(c,10+c.abrirDur+.1)==='aberto','abre depois de 10 s');
+ok(B.fase(c,B.dur(c)+1)==='fim','fim da rota');
+const c2=Object.assign({},c,{espera:30});ok(B.fase(c2,20)==='espera'&&B.fase(c2,31)==='abrindo','espera configurável (30 s)');
+const p0=B.pos(c,0),p1=B.pos(c,B.dur(c));ok(Math.hypot(p0.x-c.a[0],p0.z-c.a[1])<1e-6&&Math.hypot(p1.x-c.b[0],p1.z-c.b[1])<1e-6,'rota vai de a até b');
+ok(c.espera+c.abrirDur+5<B.dur(c),'sobra tempo de voo depois da abertura ('+B.dur(c).toFixed(1)+' s de rota)');
+// queda sobre chão plano a 3 m
+const alt=()=>3;let s={x:0,y:110,z:0,vx:12,vz:0,vy:0,para:false,t:0},t=0,abriu=-1;
+for(;t<60;t+=.05){const r=B.queda(c,s,0,0,.05,alt,false);if(s.para&&abriu<0)abriu=s.y;if(r==='pousou')break}
+ok(t<30,'pousa em tempo razoável ('+t.toFixed(1)+' s)');ok(Math.abs(abriu-(3+c.paraAlt))<4,'paraquedas abre perto de '+c.paraAlt+' m do chão (abriu a '+abriu.toFixed(1)+')');
+ok(Math.abs(s.vy)<=c.paraVel+1.5,'pousa devagar (vy '+s.vy.toFixed(1)+')');
+// abrir manualmente cedo
+s={x:0,y:110,z:0,vx:0,vz:0,vy:0,para:false,t:0};for(let i=0;i<60;i++)B.queda(c,s,0,0,.05,alt,i>20);ok(s.para,'abre no botão');
+console.log('balão OK · rota',B.dur(c).toFixed(1),'s · espera',c.espera,'s');
+// montagem 3D com um THREE de mentira (só confere se o código não quebra e se as fases disparam a animação certa)
+{const V=()=>({set(){return this},setScalar(){return this},x:0,y:0,z:0});
+ class Obj{constructor(){this.children=[];this.position=Object.assign(V(),{set:(x,y,z)=>{this.position.x=x;this.position.y=y;this.position.z=z}});this.rotation={x:0,y:0,z:0};this.scale=V();this.visible=true;this.geometry={dispose(){},setAttribute(){}};this.material={dispose(){}}}
+  add(o){this.children.push(o)}remove(){}traverse(f){f(this);this.children.forEach(c=>c.traverse&&c.traverse(f))}}
+ const tocadas=[];
+ global.THREE={Group:Obj,Mesh:Obj,LineSegments:Obj,BufferGeometry:Obj,SphereGeometry:Obj,MeshLambertMaterial:Obj,MeshBasicMaterial:Obj,LineBasicMaterial:Obj,Float32BufferAttribute:Obj,DoubleSide:2,LoopOnce:2200,
+  AnimationMixer:class{clipAction(c){const a={reset(){return a},setLoop(){return a},play(){tocadas.push(c.name);return a},clampWhenFinished:false};return a}update(){}stopAllAction(){}}};
+ const scene=new Obj(),cena=new Obj();cena.isMesh=false;
+ const b=B.criar({sc:scene,gltf:{scene:cena,animations:[{name:'Ambiente_Loop'},{name:'AbrirChao'},{name:'FecharChao'}]}});
+ ok(!b.aberto&&b.fase==='espera','começa fechado');
+ for(let i=0;i<95;i++)b.atualizar(.1);ok(b.fase==='espera'&&!tocadas.includes('AbrirChao'),'nada de abrir antes dos 10 s ('+b.fase+')');
+ for(let i=0;i<10;i++)b.atualizar(.1);ok(tocadas.includes('AbrirChao'),'AbrirChao toca depois dos 10 s');
+ for(let i=0;i<30;i++)b.atualizar(.1);ok(b.aberto,'aberto depois da animação');ok(b.raioBuraco<b.raioAndar+1&&b.raioAndar*2*2>0,'medidas do cesto');
+ const area=Math.PI*(b.raioAndar**2-b.raioBuraco**2);ok(area/30>=.8,'cabem 30 em pé sem aperto ('+(area/30).toFixed(2)+' m² por pessoa)');
+ const p=B.paraquedas(scene);p.mostrar(true,1,2,3);p.dispose();b.dispose();console.log('montagem OK · anel do cesto',area.toFixed(1),'m²')}
