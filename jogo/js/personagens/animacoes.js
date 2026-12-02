@@ -24,7 +24,7 @@ function poseN(e,m,a,t){
  a1=L(a1,S(ph)*.25*am,ps);a2=L(a2,-S(ph)*.25*am,ps);k1=L(k1,0,ps);k2=L(k2,0,ps);lean=L(lean,0,ps);
  if(dead){a1=.25;k1=0;a2=-.2;k2=0;lean=0}
  else if(air){a1=.9;k1=-1.2;a2=.5;k2=-1;lean=-.12}
- let hipY=Math.max(17*C(a1)+17*C(a1+k1),17*C(a2)+17*C(a2+k2));hipY=L(hipY,34,ps);
+ let hipY=Math.max(17*C(a1)+17*C(a1+k1),17*C(a2)+17*C(a2+k2));hipY=L(hipY,34,ps)*(m.kl||1);
  const lie=dead?1:ps;
  m.g.position.set(e.x,e.z+6*lie,e.y);m.g.scale.setScalar(.8);m.g.rotation.set(0,-a,-1.5*lie);
  m.hp.position.y=hipY;m.ts.rotation.z=lean;m.hd.rotation.z=L(-lean*.7,.9,ps);

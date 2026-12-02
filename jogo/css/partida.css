@@ -16,26 +16,27 @@
 .pt-q{pointer-events:auto;margin-left:auto;height:22px;padding:0 10px;font:inherit;font-size:11px;font-weight:800;letter-spacing:.8px;color:#ffc21a;background:#14110a;border:1px solid #e9ae1c;cursor:pointer;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
 
 /* ===== v63: HUD da partida (estilo Free Fire; mantém as cores amarelo/laranja do jogo) ===== */
-.cb-fire.cb-ff{left:690px;top:300px;width:100px;height:100px}
+.cb-fire.cb-ff{width:100px;height:100px}   /* posição/tamanho/transparência: layout salvo (controles.js, CTL_DEF + 'lay2') */
 .cb-mira{position:absolute;left:400px;top:225px;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.55);pointer-events:none!important;transition:border-color .1s,transform .1s}
 .cb-mira i{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
 .cb-mira.alvo{border-color:#ff3b2f;transform:scale(1.2)}.cb-mira.alvo i{background:#ff3b2f}
-.cb-gear{position:absolute;left:300px;top:432px;width:20px;height:20px;margin:-10px 0 0 -10px;padding:2px;display:grid;place-items:center;color:#ffd24a;background:rgba(10,10,14,.55);border:1px solid rgba(255,194,26,.7);border-radius:50%;cursor:pointer;touch-action:none}
+.cb-gear{position:absolute;width:26px;height:26px;padding:3px;display:grid;place-items:center;color:#ffd24a;background:rgba(10,10,14,.55);border:1px solid rgba(255,194,26,.7);border-radius:50%;cursor:pointer;touch-action:none}
 .cb-gear svg{width:100%;height:100%}.cb-gear:active{background:#e9a000;color:#1a1204}
-.cb-slots{position:absolute;right:8px;bottom:5px;width:150px;display:flex;gap:4px;align-items:flex-end;pointer-events:none}
-.cb-mun{position:absolute;right:10px;bottom:46px;display:flex;align-items:baseline;gap:2px;font-family:"Barlow Condensed","Arial Narrow",Impact,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.7);pointer-events:none!important}
+.cb-slots{position:absolute;width:150px;height:66px;pointer-events:none!important}
+.cb-row{position:absolute;left:0;right:0;bottom:0;display:flex;gap:4px;align-items:flex-end;pointer-events:none}
+.cb-row>*{pointer-events:auto}
+.cb-mun{position:absolute;right:4px;top:0;display:flex;align-items:baseline;gap:2px;font-family:"Barlow Condensed","Arial Narrow",Impact,sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.7);pointer-events:none!important}
 .cb-mun b{font-size:26px;font-weight:800;line-height:1}.cb-mun i{font-style:normal;font-size:13px;font-weight:700;color:#ffd24a}
-.cb-slots>*{pointer-events:auto}
 .cb-sl{position:relative;flex:1 1 40px;min-width:0;height:30px;padding:0;display:flex;align-items:center;justify-content:center;color:#fff;font:inherit;background:linear-gradient(180deg,rgba(40,34,20,.78),rgba(12,10,6,.85));border:2px solid rgba(255,194,26,.55);border-radius:6px;cursor:pointer;touch-action:none;overflow:hidden}
 .cb-sl img{width:92%;height:auto;max-height:26px;object-fit:contain;filter:drop-shadow(0 1px 1px #000)}.cb-sl em{font-style:normal;font-size:17px}
 .cb-sl span{position:absolute;left:3px;top:1px;font-size:6px;font-weight:800;letter-spacing:.3px;color:#ffd24a;line-height:1;text-shadow:0 1px 1px #000}
 .cb-sl b{position:absolute;right:3px;bottom:1px;font-size:8px;font-weight:800;color:#fff;text-shadow:0 1px 1px #000}
 .cb-sl.on{flex:2 1 64px;height:36px;background:linear-gradient(180deg,rgba(255,226,90,.95),rgba(233,160,0,.95));border-color:#fff3c4;transform:translateY(-3px)}
 .cb-sl.on span{color:#3a2600;text-shadow:none}.cb-sl.on b{color:#1a1204;text-shadow:none}
-.cb-hp{position:absolute;left:400px;top:432px;width:200px;height:10px;margin-left:-100px;background:rgba(10,10,14,.6);border:1px solid rgba(255,255,255,.35);border-radius:5px;overflow:hidden;pointer-events:none!important}
+.cb-hp{position:absolute;width:200px;height:10px;background:rgba(10,10,14,.6);border:1px solid rgba(255,255,255,.35);border-radius:5px;overflow:hidden;pointer-events:none!important}
 .cb-hp i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(180deg,#7dff6a,#2fb83a);transition:width .2s}
 .cb-hp b{position:absolute;left:0;right:0;top:-1px;text-align:center;font-size:8px;font-weight:800;color:#fff;text-shadow:0 1px 1px #000;line-height:10px}
-.cb-veic{left:690px;top:198px;width:60px;height:60px;border-color:#6dd0ff;background:radial-gradient(circle at 35% 28%,rgba(40,90,130,.85),rgba(10,20,40,.9))}
+.cb-veic{width:60px;height:60px;border-color:#6dd0ff;background:radial-gradient(circle at 35% 28%,rgba(40,90,130,.85),rgba(10,20,40,.9))}
 .cb-veic span{font-size:8px;color:#bfe8ff}.cb-veic[hidden]{display:none}
 .cb.cb-veic:active{background:radial-gradient(circle at 35% 28%,#9be0ff,#2a8fd0);color:#06202e}
 /* partida: tela limpa (sem barra/nomes) e janelas (configurações) acima da partida */
@@ -50,3 +51,26 @@
 @keyframes mpMorte{from{opacity:0}to{opacity:1}}
 .mp-sub{position:absolute;inset:0;z-index:2;background:rgba(20,110,160,.28);pointer-events:none;display:none}
 .mp-sub.on{display:block}
+
+/* v65: analógico de andar da partida (posição/tamanho vêm do layout; a área de toque é um quadrado de 150 px com a base de 96 px no centro) */
+.rq .mp-jz{left:78px;top:368px;bottom:auto;width:150px;height:150px;transform:translate(-50%,-50%)}
+.rq .mp-jb{left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px}
+.rq .mp-jk{left:50%;top:50%;margin:-18px 0 0 -18px}
+/* v65: editor de controles (Configurações > Geral > Controle) */
+.ce{position:absolute;inset:0;z-index:14;background:rgba(8,7,10,.94);touch-action:none;user-select:none;-webkit-user-select:none;font-family:"Barlow Condensed","Arial Narrow",Impact,sans-serif}
+.ce::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:50px 50px;pointer-events:none}
+.ce .cb-hud{pointer-events:none}.ce .cb-hud>*{pointer-events:auto}
+.ce [data-ed]{cursor:grab;touch-action:none;outline:2px dashed rgba(255,255,255,.18);outline-offset:3px}
+.ce [data-ed].sel{outline-color:#ffd24a;outline-style:solid}.ce [data-ed].bad{outline-color:#ff3b2f;outline-style:solid}
+.ce .cb-slots{pointer-events:auto!important}.ce .cb-mira{display:none}
+.ce .mp-jz{position:absolute;z-index:2}
+.ce-bar{position:absolute;left:80px;top:4px;width:640px;height:54px;z-index:5;display:flex;align-items:center;gap:8px;padding:0 8px;box-sizing:border-box;background:linear-gradient(180deg,#14110a,#0a0907);border:1px solid rgba(233,174,28,.6);color:#fff}
+.ce-nome{width:104px;flex:none;font-size:12px;font-weight:800;letter-spacing:.6px;color:#ffd24a;line-height:1.05}
+.ce-bar label{position:relative;display:flex;flex-direction:column;gap:1px;font-size:8.5px;font-weight:800;letter-spacing:.8px;color:#cfc9bd;flex:1;min-width:0}
+.ce-bar label input{width:100%;margin:0;height:16px;accent-color:#e9ae1c;touch-action:none}
+.ce-bar output{position:absolute;right:0;top:0;font-size:9px;color:#fff;pointer-events:none}
+.ce-b{flex:none;height:26px;padding:0 9px;font:inherit;font-size:10px;font-weight:800;letter-spacing:.7px;color:#ffc21a;background:#14110a;border:1px solid #e9ae1c;cursor:pointer;touch-action:none}
+.ce-b.ce-ok{color:#1a1204;background:linear-gradient(180deg,#ffd24a,#e9a000)}
+.ce-b:active{filter:brightness(1.4)}
+.ce-msg{position:absolute;left:50%;top:64px;transform:translateX(-50%);padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.5px;color:#fff;background:rgba(214,50,26,.9);border-radius:3px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:5}
+.ce-msg.on{opacity:1}

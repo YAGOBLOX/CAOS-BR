@@ -72,10 +72,10 @@
  const misturaQ=(p,q,w)=>{const W=[];for(let i=0;i<11;i++){if(PAR[i]<0){W.push(nl(p.q[i],q.q[i],w));continue}const ip=qi(p.q[PAR[i]]),iq=qi(q.q[PAR[i]]);W.push(qm(W[PAR[i]],nl(qm(ip,p.q[i]),qm(iq,q.q[i]),w)))}return W};
  const mistura=(p,q,w)=>({q:misturaQ(p,q,w),ox:p.ox+(q.ox-p.ox)*w,oz:p.oz+(q.oz-p.oz)*w,air:p.air+(q.air-p.air)*w,gu:[0,1,2].map(i=>p.gu[i]+(q.gu[i]-p.gu[i])*w)});
  // posições (espaço g, sem escala) das 11 peças + contato com o chão. ox,oz = deslocamento do quadril; devolve também a altura do quadril (hy).
- function resolve(pose,ox,oz){
-  const W=pose.q,P=[[ox,0,oz]];
-  for(let i=1;i<11;i++)P.push(add(P[PAR[i]],qr(W[PAR[i]],OFF[i])));
-  let mn=1e9;for(const[s,p,r]of CT){const y=P[s][1]+qr(W[s],p)[1]-r;if(y<mn)mn=y}
+ function resolve(pose,ox,oz,off,ct){   // off/ct = medidas do rig do personagem (m.off/m.ct); sem elas, o boneco simples
+  off=off||OFF;ct=ct||CT;const W=pose.q,P=[[ox,0,oz]];
+  for(let i=1;i<11;i++)P.push(add(P[PAR[i]],qr(W[PAR[i]],off[i])));
+  let mn=1e9;for(const[s,p,r]of ct){const y=P[s][1]+qr(W[s],p)[1]-r;if(y<mn)mn=y}
   const hy=-mn+pose.air;for(const p of P)p[1]+=hy;
   return{P,W,hy};
  }
@@ -225,14 +225,14 @@
    // deslocamento de raiz: clipes que andam (pular, morrer...) movem a ENTIDADE; nos de laço o balanço do quadril fica no corpo
    let rx=0,rz=0,ox=pose.ox,oz=pose.oz;
    if(cu.raiz){const o=amostra(cu.c,cu.t);if(cu.offT){rx=o.ox-cu.offT[0];rz=o.oz-cu.offT[1]}cu.offT=[o.ox,o.oz];ox=0;oz=0}
-   const R=resolve(pose,ox,oz);C.hy=R.hy;C.R=R;
+   const R=resolve(pose,ox,oz,m.off,m.ct);C.hy=R.hy;C.R=R;
    // aplica no boneco
    const o=parts();
    m.g.position.set(e.x,e.z,e.y);m.g.scale.setScalar(.8);m.g.rotation.set(0,-a,0);
    m.hp.position.set(R.P[0][0],R.P[0][1],R.P[0][2]);
    for(let i=0;i<11;i++){const lq=PAR[i]<0?R.W[i]:qm(qi(R.W[PAR[i]]),R.W[i]);o[i].quaternion.set(lq[0],lq[1],lq[2],lq[3])}
    // arma: sai da mão direita, aponta para a mão esquerda; "cima" = o da mão direita no original
-   const hand=i=>add(R.P[i],qr(R.W[i],[0,-13.4,0])),rh=hand(10),lh=hand(8),fw=nrm(sub(lh,rh));
+   const hl=m.hl||13.4,hand=i=>add(R.P[i],qr(R.W[i],[0,-hl,0])),rh=hand(10),lh=hand(8),fw=nrm(sub(lh,rh));
    let up=sub(pose.gu,sc(fw,dot(pose.gu,fw)));up=Math.hypot(up[0],up[1],up[2])<1e-4?[0,1,0]:nrm(up);
    const zz=crs(fw,up),gq=qBase(fw,up,zz),gp=sub(rh,add(add(sc(fw,1),sc(up,.4)),sc(zz,1.2)));
    if(m.gn.parent!==m.g)m.g.add(m.gn);
@@ -245,7 +245,7 @@
   };
   C.liberar=function(){   // devolve o boneco ao poseN: zera as rotações que o poseN não redefine e recoloca a arma no tronco
    if(!C.ativo)return;C.ativo=false;const o=parts();
-   for(const p of o)p.rotation.set(0,0,0);m.hp.position.set(0,34,0);
+   for(const p of o)p.rotation.set(0,0,0);m.hp.position.set(0,m.perna||34,0);
    if(m.gn.parent!==m.ts)m.ts.add(m.gn);m.gn.rotation.set(0,0,0);
    m.A1.rotation.order='YXZ';m.A2.rotation.order='YXZ';
   };
