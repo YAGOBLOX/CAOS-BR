@@ -224,4 +224,12 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - **Trilhas**: as pontas agora são calculadas DEPOIS do recorte nas casas (a ponta fica no corte real). Pontas soltas = bico + degradê; pontas que terminam numa casa (≤5 m) = só degradê de cor em 8 m (`L_CASA`), mantendo a largura.
 - **Configurações**: ⚙ da partida foi para o canto SUPERIOR ESQUERDO (`CTL_DEF.cfg`; antes ficava em cima do ✕ do painel); um ⚙ salvo no canto direito em `lay2` é ignorado. A opção "Personagem" saiu do painel (o personagem vem do cofre; `CAOS.yago.usar()` agora é sempre verdadeiro).
 - Não verificado em WebGL real: suavidade percebida, balão e pontas das trilhas precisam de olho humano. Se ainda houver tremida, medir o FPS real (`fl` em Gráficos) antes de mexer no animador.
-- Cache atual: **v67**.
+- Cache anterior: v67.
+
+## v68: revisão completa (limpeza, colisões, estrutura do mapa)
+- **Limpeza**: inventário de TODOS os arquivos (HTML/JS/CSS/imagens/modelos/animações/ferramentas) por referência cruzada. Só era órfão `ferramentas/bake_colisao.py` (gerava o formato CBM1, que o jogo não lê mais; o `.bin` hoje sai de `corrigir_mapa.py`) e 2 regras CSS (`.pt-q`, `.sl-ok`): removidos. O resto está em uso (armas GLB/ícones por id, skins, mapas, `rifle.json` com os 13 clipes, ferramentas de origem). As seções antigas acima (v32–v40: `loop.js`, `hud.js`, clocktower...) descrevem o motor ANTIGO que não existe mais; vale o que está em v63+.
+- **Portas**: a grade de colisão é de 0,5 m e engorda paredes: porta real de 1,4 m virava vão de 1,0 m e o corpo só passava num trecho de 0,4 m (±0,2). `centrar()` em `js/mapa/fisica.js` (ajuda de canto/porta: se o passo reto bate mas há vão livre a ≤0,45 m de lado, empurra o corpo 6 cm por subpasso para o centro). Agora passa em ~1,8 m de largura (porta da casa 1: 16/16). Não muda velocidade nem o escorregar na parede. Teste novo em `testes/colisao.test.js`.
+- **Auditoria** (sem achados a corrigir): nenhuma casa flutuando/enterrada além da fundação, nenhuma casa sobre casa/árvore/pedra/estrada; interiores das 11 casas da ilha principal alcançáveis (flood-fill com a física real a 0,25 m); pedras/troncos/telhados sem bloqueio indevido.
+- **Z-fighting corrigido** em `corrigir_mapa.py` (rode sempre no GLB ORIGINAL): (1) capas de neve enterradas/coladas no terreno (199 peças) são descartadas (`capa_neve(..., terreno)`); (2) pedaços de estrada que se cruzam eram coplanares: `niveis_estradas()` dá +1,2 cm por nível (coloração de grafo, 2 níveis) e a estrada ficou +0,5 cm mais alta.
+- Não verificado em WebGL real (sem rede/GPU aqui).
+- Cache atual: **v68**.

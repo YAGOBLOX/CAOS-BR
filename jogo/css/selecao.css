@@ -35,9 +35,6 @@
 .sl-sum{display:flex;gap:26px}
 .sl-sum span{display:flex;flex-direction:column;gap:3px;font-size:10px;font-weight:600;letter-spacing:1.4px;color:#8f897e;line-height:1}
 .sl-sum b{font-size:15px;font-weight:700;letter-spacing:.6px;color:#fff;line-height:1}
-.sl-ok{height:30px;min-width:150px;display:grid!important;place-items:center;text-align:center!important;font-size:16px;font-weight:800;letter-spacing:1.2px;color:#15110a!important;background:linear-gradient(180deg,#ffe25a,#f5a400)!important;clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);box-shadow:0 0 10px rgba(255,190,20,.4)}
-.sl-ok:disabled{background:#1b181d!important;color:#6d685f!important;cursor:default;box-shadow:none}
-.sl-ok:not(:disabled):active{filter:brightness(1.15)}
 
 /* brilho sutil que varre a capa do mapa selecionado (RANQUEADO e os próximos) */
 .sl-card.on::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,236,170,.38),transparent);transform:skewX(-18deg);animation:slBrilho 2.8s ease-in-out infinite}

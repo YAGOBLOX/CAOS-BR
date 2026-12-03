@@ -13,3 +13,8 @@ ok(passou,'tiro passa por cima de obstáculo baixo');
 let melhor=9;for(const [x,z] of baixos.slice(0,300)){const c=F.novo(G,x-4,z);if(G.bloq(c.x,c.z))continue;for(let k=0;k<200;k++)F.mover(G,c,2,0,.05);melhor=Math.min(melhor,Math.abs(x-.25-c.x));}
 console.log('menor folga ao encostar em obstáculo baixo (m):',melhor.toFixed(2));ok(melhor<F.RAIO+.8,'chega perto dos obstáculos');
 console.log('colisão OK');
+// (v68) porta da casa 1 (vão real 1,4 m em z -20,7…-19,3; na grade vira 1,0 m): entrar andando reto com até ~0,8 m de erro de pontaria
+{const Fz=CAOS.fisica;let entrou=0,tot=0;for(let z=-20.8;z<=-19.2;z+=.1){tot++;const c=Fz.novo(G,-2,z);for(let k=0;k<400;k++)Fz.mover(G,c,-3,0,.02);if(c.x<-8)entrou++}
+ console.log('porta da casa 1: entrou em',entrou,'de',tot,'tentativas');ok(entrou>=tot-1,'porta da casa passável com folga')
+ const c=Fz.novo(G,-2,-22.5);for(let k=0;k<400;k++)Fz.mover(G,c,-3,0,.02);ok(c.x>-6,'parede ao lado da porta continua bloqueando')}
+console.log('colisão (v68) OK');

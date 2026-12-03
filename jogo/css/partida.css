@@ -13,7 +13,6 @@
 .pt{position:absolute;inset:0;z-index:7;background:#9cc8ee;overflow:hidden;touch-action:none;opacity:0;transition:opacity .6s}
 .pt.pronto{opacity:1}
 .pt .mp-top span{color:#fff}
-.pt-q{pointer-events:auto;margin-left:auto;height:22px;padding:0 10px;font:inherit;font-size:11px;font-weight:800;letter-spacing:.8px;color:#ffc21a;background:#14110a;border:1px solid #e9ae1c;cursor:pointer;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
 
 /* ===== v63: HUD da partida (estilo Free Fire; mantém as cores amarelo/laranja do jogo) ===== */
 .cb-fire.cb-ff{width:100px;height:100px}   /* posição/tamanho/transparência: layout salvo (controles.js, CTL_DEF + 'lay2') */

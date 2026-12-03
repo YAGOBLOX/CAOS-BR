@@ -228,7 +228,7 @@ def tri_nor_y(P, I):
     return n[:, 1] / np.maximum(l, 1e-12)
 
 
-def capa_neve(c, mat_neve):
+def capa_neve(c, mat_neve, terreno=None):
     """Capa de neve: duplica os triângulos virados para cima da metade de cima da pedra, +6 cm ao longo da normal."""
     p = c['e']['p']
     I = p['idx'].reshape(-1, 3)[c['tri']]
@@ -237,6 +237,10 @@ def capa_neve(c, mat_neve):
     cy = P[I].mean(1)[:, 1]
     lim = c['mn'][1] + (c['mx'][1] - c['mn'][1]) * 0.55
     m = (ny > 0.45) & (cy > lim)
+    if terreno is not None and m.any():
+        # v68: capa que fica enterrada (ou colada) no terreno não aparece e pisca (z-fighting) com ele: descarta
+        cc3 = P[I].mean(1)
+        m &= np.array([cc3[k, 1] > float(terreno.h(cc3[k, 0], cc3[k, 2])) + 0.12 for k in range(len(I))])
     if not m.any():
         return None
     T = I[m]
@@ -323,7 +327,46 @@ def pontas_estradas(estrada, casas):
     return out
 
 
-def afinar_pontas(prims, pontas, T, tcol):
+def niveis_estradas(prims):
+    """(v68) Pedaços de estrada que se cruzam ficam NA MESMA altura (coplanares) e piscam (z-fighting) no cruzamento: dá a cada pedaço um nível (0, 1, 2...) por coloração do grafo de sobreposição. Devolve {id(prim): nível por vértice}."""
+    cs = []
+    for e in prims:
+        cs += componentes(e)
+    celulas = []
+    for c in cs:
+        P = c['e']['p']['pos'].astype(np.float64)
+        I = c['e']['p']['idx'].reshape(-1, 3)[c['tri']]
+        m = set()
+        for t in I:
+            r = raster_tri(P[t])
+            if r is not None:
+                m.update(r[0].tolist())
+        celulas.append(m)
+    viz = [set() for _ in cs]
+    dono = {}
+    for k, m in enumerate(celulas):
+        for cel_ in m:
+            dono.setdefault(cel_, []).append(k)
+    for l in dono.values():
+        for a in l:
+            for b in l:
+                if a != b:
+                    viz[a].add(b)
+    nivel = [-1] * len(cs)
+    for k in sorted(range(len(cs)), key=lambda k: -len(viz[k])):
+        usados = {nivel[v] for v in viz[k]}
+        n = 0
+        while n in usados:
+            n += 1
+        nivel[k] = n
+    out = {id(e): np.zeros(len(e['p']['pos'])) for e in prims}
+    for k, c in enumerate(cs):
+        out[id(c['e'])][c['vs']] = nivel[k]
+    print('estradas: pedaços', len(cs), 'níveis', max(nivel) + 1 if nivel else 0, 'pares que se cruzam', sum(len(v) for v in viz) // 2)
+    return out
+
+
+def afinar_pontas(prims, pontas, T, tcol, niv=None):
     """Estreita (bico arredondado), abaixa e esmaece a cor das estradas nas pontas; cola todas as estradas no relevo."""
     from scipy.spatial import cKDTree
     n_afinadas = 0
@@ -349,7 +392,7 @@ def afinar_pontas(prims, pontas, T, tcol):
             F[m] = np.minimum(F[m], u * u * (3 - 2 * u))              # degradê de cor (nas casas, a largura fica e só a cor some)
             n_afinadas += int(m.sum())
         P[:, 0], P[:, 2] = XZ[:, 0], XZ[:, 1]
-        P[:, 1] = np.array([float(T.h(x, z)) for x, z in XZ]) + 0.05 + 0.04 * F    # cola no chão (antes flutuava até 40 cm)
+        P[:, 1] = np.array([float(T.h(x, z)) for x, z in XZ]) + 0.055 + 0.04 * F + (0.012 * niv[id(e)] if niv else 0.0)    # cola no chão (antes flutuava até 40 cm); v68: +1,2 cm por nível onde estradas se cruzam
         if col is not None:
             _, ix = tcol[0].query(XZ)
             g = tcol[1][ix]
@@ -647,7 +690,9 @@ def main(src, dst_glb, dst_bin):
     tpos = np.concatenate([e['p']['pos'][:, [0, 2]] for e in tp]).astype(np.float64)
     tcor = np.concatenate([e['p']['col'] for e in tp if e['p'].get('col') is not None]).astype(np.float64)
     from scipy.spatial import cKDTree
-    nv = afinar_pontas([e for e in pr if e['cat'] == 'caminhos'], pontas_e, T, (cKDTree(tpos), tcor))
+    prim_estr = [e for e in pr if e['cat'] == 'caminhos']
+    niv = niveis_estradas(prim_estr)
+    nv = afinar_pontas(prim_estr, pontas_e, T, (cKDTree(tpos), tcor), niv)
     print('pontas de estrada afinadas', len(pontas_e), [(tuple(np.round(p[0], 1)), 'casa' if cs else '') for p, _, cs in pontas_e], 'vértices', nv)
 
     # ---------- pedras: formações e neve
@@ -693,7 +738,7 @@ def main(src, dst_glb, dst_bin):
         c['mn'] = c['e']['p']['pos'][c['vs']].min(0)
         c['mx'] = c['e']['p']['pos'][c['vs']].max(0)
         if c['mx'][1] > 18.0:
-            pn = capa_neve(c, mat_neve)
+            pn = capa_neve(c, mat_neve, T)
             if pn is not None:
                 novas[c['e']['mi']].append(pn)
                 alts_neve += 1

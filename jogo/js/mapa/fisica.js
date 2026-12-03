@@ -36,13 +36,26 @@
  function mover(G,c,vx,vz,dt){
   const dist=Math.hypot(vx,vz)*dt,n=Math.max(1,Math.ceil(dist/SUBPASSO));
   for(let k=0;k<n;k++){const dx=vx*dt/n,dz=vz*dt/n,d=Math.hypot(dx,dz);if(d<1e-9)break;
+   const x0=c.x,z0=c.z;
    if(livre(G,c,c.x+dx,c.z+dz,d)){c.x+=dx;c.z+=dz}
-   else if(livre(G,c,c.x+dx,c.z,Math.abs(dx))){c.x+=dx}
-   else if(livre(G,c,c.x,c.z+dz,Math.abs(dz))){c.z+=dz}}
+   else if(Math.abs(dx)>1e-9&&livre(G,c,c.x+dx,c.z,Math.abs(dx))){c.x+=dx}
+   else if(Math.abs(dz)>1e-9&&livre(G,c,c.x,c.z+dz,Math.abs(dz))){c.z+=dz}
+   if(Math.hypot(c.x-x0,c.z-z0)<d*.5&&(Math.abs(dx)>4*Math.abs(dz)||Math.abs(dz)>4*Math.abs(dx)))centrar(G,c,dx,dz,d)}
   // se por algum motivo o corpo ficou preso dentro de um bloqueio, empurra para fora (nunca fica "dentro" da parede)
   if(G.bloq(c.x,c.z))desprender(G,c);
   vertical(G,c,dt);return c;
  }
+ // (v68) ajuda de canto/porta: a grade de colisão tem células de 0,5 m e "engorda" as paredes (uma porta de 1,4 m vira um vão de 1,0 m, e o corpo de 0,6 m só passava com ±0,2 m de folga).
+ // Se o passo reto bate numa parede mas um vão livre está a até DESVIO de lado, o corpo é empurrado de leve para o centro do vão (não mexe em quem anda de lado ou escorrega na parede).
+ const DESVIO=.45,NUDGE=.06;
+ function centrar(G,c,dx,dz,d){
+  const px=-dz/d,pz=dx/d;let melhor=0;
+  for(let o=.1;o<=DESVIO+1e-6;o+=.05)for(const sg of[1,-1]){
+   const ox=px*sg*o,oz=pz*sg*o;
+   if(livre(G,c,c.x+dx+ox,c.z+dz+oz,d)&&livre(G,c,c.x+ox,c.z+oz,o)){melhor=sg;o=9;break}}
+  if(!melhor)return;
+  const nx=c.x+px*melhor*NUDGE,nz=c.z+pz*melhor*NUDGE;
+  if(livre(G,c,nx,nz,NUDGE)){c.x=nx;c.z=nz;if(livre(G,c,c.x+dx,c.z+dz,d)){c.x+=dx;c.z+=dz}}}
  function desprender(G,c){for(let r=.25;r<=3;r+=.25)for(let a=0;a<6.2832;a+=.5236){const x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r;
    if(!G.bloq(x,z)&&SONDAS.every(q=>!G.bloq(x+q[0]*RAIO,z+q[1]*RAIO))&&Math.abs(x)<LIM&&Math.abs(z)<LIM){c.x=x;c.z=z;return}}}
  function vertical(G,c,dt){
