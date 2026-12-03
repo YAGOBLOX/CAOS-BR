@@ -207,6 +207,92 @@ h1{font-size:clamp(44px,7vw,96px);overflow-wrap:anywhere}
   .game-info { min-width: 0; }
 }
 
+
+
+/* CAOS BR — identidade visual da vitrine de projetos */
+#jogos.section {
+  isolation: isolate;
+  border-color: #9d5bff55;
+  background:
+    radial-gradient(ellipse at 12% 8%, #a34cff20 0%, transparent 43%),
+    radial-gradient(ellipse at 92% 88%, #ff4c9220 0%, transparent 38%),
+    linear-gradient(132deg, #1b1427 0%, #15111f 48%, #11101a 100%);
+  box-shadow: 0 18px 55px #0008, inset 0 1px 0 #ffffff0b, 0 0 34px #8b45d512;
+}
+#jogos.section:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .55;
+  background: linear-gradient(115deg, transparent 12%, #c18aff08 48%, transparent 78%);
+}
+#jogos.section:after {
+  right: -90px;
+  top: -130px;
+  width: 340px;
+  height: 340px;
+  background: #a35aff;
+  opacity: .16;
+  filter: blur(115px);
+}
+#jogos.section h2 {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#jogos.section h2:before {
+  content: "";
+  width: 4px;
+  height: 25px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #c18aff, #ff5b91);
+  box-shadow: 0 0 14px #b36aff80;
+}
+#jogos .game-card {
+  padding: 15px;
+  border: 1px solid #ffffff0d;
+  border-radius: 15px;
+  background: linear-gradient(125deg, #ffffff08, #a45bff08 54%, #ff5b9105);
+  box-shadow: inset 0 1px 0 #ffffff08, 0 10px 26px #0003;
+  transition: transform .28s ease, border-color .28s ease, background .28s ease, box-shadow .28s ease;
+}
+#jogos .game-card + .game-card { margin-top: 18px; }
+#jogos .game-card:hover {
+  transform: translateY(-3px);
+  border-color: #b77aff42;
+  background: linear-gradient(125deg, #ffffff0b, #a45bff12 54%, #ff5b9109);
+  box-shadow: inset 0 1px 0 #ffffff0c, 0 16px 34px #0005, 0 0 25px #a45bff0c;
+}
+#jogos .game-cover, #jogos .future-cover {
+  border-color: #b77aff25;
+  box-shadow: 0 12px 32px #0007, 0 0 22px #a45bff0b;
+}
+#jogos .future-cover {
+  background:
+    radial-gradient(ellipse at 50% 45%, #a34cff19, transparent 62%),
+    linear-gradient(135deg, #1a1523, #100f18);
+}
+#jogos .future-cover-inner {
+  border-color: #b77aff24;
+  background: #ffffff05;
+  box-shadow: inset 0 1px 0 #ffffff08, 0 0 22px #a45bff0b;
+}
+#jogos .game-info h3 { text-shadow: 0 0 18px #bd8aff18; }
+#jogos .game-info > p { color: #aaa4b8; }
+@media (max-width: 680px) {
+  #jogos.section { padding: 19px; }
+  #jogos .game-card { padding: 10px; gap: 15px; }
+  #jogos .game-card:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #jogos .game-card { transition: none; }
+  #jogos .game-card:hover { transform: none; }
+}
+
 </style></head><body>
 <header><a class="logo" href="#inicio"><span class="logo-mark">C</span><span class="logo-text">CAOS <em>BR FPS</em></span></a><button class="menu-btn" aria-label="Abrir menu" onclick="document.getElementById('drawer').classList.toggle('open')">☰</button><nav class="drawer" id="drawer"><a href="#inicio" onclick="closeMenu()">INÍCIO</a><a href="#jogos" onclick="closeMenu()">JOGOS</a><a href="scripts.html">SCRIPTS</a></nav></header>
 <main><section class="hero" id="inicio"><div><div class="developer-credit">Desenvolvido por <span>Yago Emídio</span></div><div class="tagline"><i></i> FPS · ARENA · MULTIPLAYER</div><h1>ENTRE NO<br><span class="gradient">CAOS.</span></h1><p class="desc">Este site foi criado para oferecer um espaço onde você possa jogar, se divertir e aproveitar seu tempo. Ao longo do tempo, queremos trazer novos jogos e atualizações para ampliar cada vez mais essa experiência. <strong class="site-share-highlight">Salve o site e compartilhe com o máximo de pessoas possível para ajudar essa comunidade a crescer!</strong></p><div class="buttons"><a class="btn main" href="#jogos">⌁ &nbsp; VER JOGOS</a></div></div><div class="art"><div class="ring"></div><div class="ring two"></div><div class="art-number">FPS · BETA</div><div class="art-word">C/BR</div><div class="art-caption">AÇÃO • ESTRATÉGIA • ARENA</div></div></section>
