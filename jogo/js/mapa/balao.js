@@ -28,6 +28,16 @@
  function abre(c){return Math.max(c.espera,c.abrirEm*dur(c))}   // instante (s) em que o chão começa a abrir
  // fase do balão no instante t (s desde o começo da partida)
  function fase(c,t){const a=abre(c);return t<a?'espera':t<a+c.abrirDur?'abrindo':t<dur(c)?'aberto':'fim'}
+ // PAREDE QUE EMPURRA (nó Barreira_Empurra do modelo, animação AbrirChao): um anel que sobe do chão e FECHA para o centro enquanto as portas abrem.
+ // O modelo só mostra o anel; o EMPURRÃO é por código (v69). Pontos [s desde que começou a abrir, raio EXTERNO do anel em u do modelo = 1,68 × escala horizontal da animação].
+ const MURO=[[.05,12.09],[.2,11.97],[.4,11.65],[.6,11.2],[.8,10.72],[1,10.28],[1.2,9.95],[1.4,9.83]],MURO_FIM=1.4,MURO_FOLGA=.3;
+ function muro(s){if(s<MURO[0][0])return Infinity;for(let i=1;i<MURO.length;i++)if(s<MURO[i][0]){const a=MURO[i-1],b=MURO[i],f=(s-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*f}return MURO[MURO.length-1][1]}
+ // Empurra o jogador (lx,lz em u do modelo, relativo ao eixo do cesto): (1) o anel o leva para dentro conforme fecha (nunca atravessa); (2) com o anel parado, o chão aberto o empurra
+ // para o buraco com `vel` u/s (mais forte que andar), então ninguém fica em cima da borda. s = segundos desde que começou a abrir (<0 = chão fechado: não mexe). Devolve [lx,lz].
+ function empurra(c,lx,lz,s,dt,vel){if(s<0)return[lx,lz];let d=Math.hypot(lx,lz);if(d<1e-6)return[lx,lz];
+  const R=muro(s)-MURO_FOLGA;if(d>R){lx*=R/d;lz*=R/d;d=R}
+  if(s>=MURO_FIM&&d>c.raioBuraco-1.5){const n=Math.max(0,d-vel*dt);lx*=n/d;lz*=n/d}
+  return[lx,lz]}
  // posição e rumo (rad; 0 = +x, anti-horário visto de cima como em atan2(-dz,dx)) no instante t
  function pos(c,t){const L=Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1]),f=clamp(t*c.vel/L,0,1),dx=(c.b[0]-c.a[0])/L,dz=(c.b[1]-c.a[1])/L;
   return{x:c.a[0]+(c.b[0]-c.a[0])*f,z:c.a[1]+(c.b[1]-c.a[1])*f,y:c.altura,dx,dz,rumo:Math.atan2(-dz,dx),f}}
@@ -60,6 +70,8 @@
     if(f!==this.fase){this.fase=f;if((f==='abrindo')&&cl.AbrirChao){const a=mx.clipAction(cl.AbrirChao);a.reset();a.setLoop(R.LoopOnce,1);a.clampWhenFinished=true;a.play();ab=a}}
     this.aberto=f==='aberto'||f==='fim';mx.update(dt);g.updateMatrixWorld(true)},
    falta(){return Math.max(0,abre(c)-this.t)},
+   // segundos desde que o chão começou a abrir (negativo = ainda fechado)
+   desdeAbrir(){return this.t-abre(c)},
    // ponto (px,pz em unidades do MODELO, relativo ao eixo do cesto) → mundo, seguindo o cesto de verdade (inclui o balanço da animação Ambiente_Loop)
    ancora(px,pz){if(ces){V.set(px,c.piso,pz);ces.localToWorld(V);if(isFinite(V.x+V.y+V.z))return{x:V.x,y:V.y,z:V.z}}return{x:this.x+px*c.escala,y:this.y+c.piso*c.escala,z:this.z+pz*c.escala}},
    // vetor do mundo (wx,wz) → eixos do cesto (para o analógico andar "dentro" do balão que gira)
@@ -75,7 +87,7 @@
   const ln=new R.LineSegments(new R.BufferGeometry(),new R.LineBasicMaterial({color:0xeeeeee}));const pts=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2;pts.push(Math.cos(a)*2.2,3.4,Math.sin(a)*2.2,0,1.5,0)}
   ln.geometry.setAttribute('position',new R.Float32BufferAttribute(pts,3));g.add(ln);g.visible=false;sc.add(g);
   return{g,mostrar(v,x,y,z){g.visible=v;g.position.set(x,y,z)},dispose(){sc.remove(g);g.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)n.material.dispose()})}}}
- const API={CFG,cfg,dur,abre,fase,pos,queda,criar,paraquedas};
+ const API={CFG,cfg,dur,abre,fase,pos,queda,muro,empurra,criar,paraquedas};
  if(typeof CAOS!=='undefined')CAOS.balao=API;
  if(typeof module!=='undefined')module.exports=API;
 })();

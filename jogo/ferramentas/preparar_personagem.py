@@ -83,8 +83,8 @@ def ler_glb(f):
     nor = img(j['textures'][mat['normalTexture']['index']]['source'])
     return P, N, UV, I, base, nor
 
-def main(origem, saida):
-    P, N, UV, I, base, nor = ler_glb(origem)
+def pesos_pele(P, I):
+    """Pesos de pele (até 4 ossos por vértice) pelas cápsulas do esqueleto. P no referencial do GLB (y para cima, pés em -0,95), I = índices. Serve para o corpo E para as roupas (mesma conta = a roupa dobra junto com o corpo)."""
     caps = capsulas()
     # ---- pesos de pele: distância normalizada ao raio de cada cápsula ----
     D = np.zeros((len(P), 11))
@@ -113,6 +113,12 @@ def main(origem, saida):
     W = Ww[wid]
     top = np.argsort(-W, 1)[:, :4]
     Wt = np.take_along_axis(W, top, 1); Wt[Wt < .04] = 0; Wt /= Wt.sum(1, keepdims=True)
+    return top, Wt
+
+
+def main(origem, saida):
+    P, N, UV, I, base, nor = ler_glb(origem)
+    top, Wt = pesos_pele(P, I)
     # ---- juntas no referencial do boneco ----
     def J(x, y): return hp3(x, y, 0)
     Jh = [J(0, HIP), J(0, HIP), J(0, NECK),

@@ -138,6 +138,7 @@
    e.vx=e.vy=0;const wx=fx*iy+rx*ix,wz=fz*iy+rz*ix;
    if(voo==='balao'){   // anda dentro do cesto (preso ao raio do piso); o cesto leva o jogador junto
     const w=bl.paraLocal(wx,wz),sp=ANDA*K/bl.c.escala;lx+=w.x*sp*dt;lz+=w.z*sp*dt;const d=Math.hypot(lx,lz);if(d>bl.raioU){lx*=bl.raioU/d;lz*=bl.raioU/d}
+    if(!morto){const q=CAOS.balao.empurra(bl.c,lx,lz,bl.desdeAbrir(),dt,sp*1.6+4);lx=q[0];lz=q[1]}   // v69: a parede (anel) empurra para o centro ao abrir e ninguém fica sobre a borda do buraco
     {const a=bl.ancora(lx,lz);c.x=a.x;c.z=a.z;c.y=a.y}c.vy=0;c.chao=true;c.nada=false;c.queda=0;e.vel=Math.hypot(wx,wz)*ANDA;e.andando=e.vel>8?1:0;e.correndo=0;
     if(e.andando&&!morto){let q=Math.atan2(wz,wx)-e.a;q=Math.atan2(Math.sin(q),Math.cos(q));e.a+=q*(1-Math.exp(-dt*12))}
     if(!morto&&bl.aberto&&(bl.fase==='fim'||Math.hypot(lx,lz)<bl.buracoU-1))pula();   // pisou no buraco aberto (ou a rota acabou): cai

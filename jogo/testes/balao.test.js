@@ -34,3 +34,14 @@ console.log('balão OK · rota',B.dur(c).toFixed(1),'s · espera',c.espera,'s');
  for(let i=0;i<30;i++)b.atualizar(.1);ok(b.aberto,'aberto depois da animação');ok(b.raioBuraco<b.raioAndar+1&&b.raioAndar*2*2>0,'medidas do cesto');
  const area=Math.PI*(b.raioAndar**2-b.raioBuraco**2);ok(area/30>=.8,'cabem 30 em pé sem aperto ('+(area/30).toFixed(2)+' m² por pessoa)');
  const p=B.paraquedas(scene);p.mostrar(true,1,2,3);p.dispose();b.dispose();console.log('montagem OK · anel do cesto',area.toFixed(1),'m²')}
+// (v69) parede que empurra + ninguém fica sobre a borda do buraco
+{const c=B.cfg(),R=c.raioCesto-1.3;
+ ok(B.empurra(c,R,0,-1,.016,20)[0]===R,'chão fechado: não empurra');
+ let q=B.empurra(c,R,0,.05,.016,20);ok(q[0]<=B.muro(.05)-.29,'logo no início o anel já prende quem está na borda ('+q[0].toFixed(2)+')');
+ // jogador parado na borda enquanto o anel fecha: acompanha o anel e nunca fica do lado de fora dele
+ let x=R,z=0,max=0;for(let s=.05;s<=1.4;s+=.016){[x,z]=B.empurra(c,x,z,s,.016,20);max=Math.max(max,Math.hypot(x,z)-(B.muro(s)-.3))}
+ ok(max<=1e-9,'o anel nunca é atravessado ('+max.toExponential(1)+')');ok(Math.hypot(x,z)<=B.muro(1.4)-.29,'termina dentro do anel final');
+ // depois de aberto: empurra até o buraco (r < buraco-1) em poucos segundos, mesmo andando para fora (vel de empurrão > vel de andar)
+ const sp=11;let t=1.4,d=Math.hypot(x,z),n=0;while(d>=c.raioBuraco-1&&n<600){x+=sp*.016;[x,z]=B.empurra(c,x,z,t,.016,sp*1.6+4);d=Math.hypot(x,z);t+=.016;n++}
+ ok(d<c.raioBuraco-1,'quem tenta ficar na borda é empurrado para o buraco ('+(n*.016).toFixed(2)+' s)');ok(n*.016<2.5,'rápido o bastante');
+ ok(B.muro(0)===Infinity&&B.muro(5)===B.muro(1.4),'muro: sem parede antes de abrir e final fixo');console.log('parede do balão OK')}

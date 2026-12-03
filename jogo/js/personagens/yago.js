@@ -39,6 +39,7 @@ CAOS.yago={ok:false,dados:null,geo:null,tex:null,pronto:null,erro:null,
   m.g.add(sk);sk.updateMatrixWorld(true);
   sk.bind(skel,new R.Matrix4());   // encaixe: matrizes já no espaço do boneco (g), bindMatrix = identidade
   m.M=[mat];m.off=O;m.ct=d.ct.map(c=>[c[0],[c[1],c[2],c[3]],c[4]]);m.hl=d.hl;m.perna=d.perna;m.kl=d.perna/34;m.yago=sk;
+  if(CAOS.roupa)CAOS.roupa.aplicar(m).catch(e=>console.warn('roupas não aplicadas',e));   // v69: roupas do Cofre (modelos/roupas)
   return m}
 };
 // humanoid() passa a devolver o Yago quando ele está carregado e escolhido

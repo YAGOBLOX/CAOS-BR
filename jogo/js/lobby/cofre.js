@@ -36,13 +36,17 @@
  CAT.forEach(c=>{C.itens[c.id]=[]});
  // o ÚNICO item existente: o personagem principal que já aparece no lobby (vem equipado). A miniatura é uma foto dele tirada na hora (veja montaBoneco).
  C.itens.conjuntos.push({id:'principal',nome:'PERSONAGEM PRINCIPAL',raro:0,boneco:true});C.equipados.conjuntos='principal';
+ // v69: roupas do dono (CAOS.ROUPAS, js/sistemas/roupas-dados.js). O que está vestido fica em localStorage `rp`; CAOS.roupa (personagens/roupas.js) aplica no boneco.
+ (CAOS.ROUPAS||[]).forEach(r=>{if(C.itens[r[0]])C.itens[r[0]].push({id:r[1],nome:r[2],raro:r[3],img:'img/roupas/'+r[1]+'.jpg',roupa:true})});
+ try{const rp=JSON.parse(localStorage.getItem('rp'))||{};for(const k in rp)if(C.itens[k]&&C.itens[k].some(x=>x.id===rp[k]))C.equipados[k]=rp[k]}catch(e){}
+ const vestir=(cat,id)=>{const ok=C.itens[cat]&&C.itens[cat].some(x=>x.roupa);if(!ok)return;let o={};try{o=JSON.parse(localStorage.getItem('rp'))||{}}catch(e){}if(id)o[cat]=id;else delete o[cat];try{localStorage.setItem('rp',JSON.stringify(o))}catch(e){}if(CAOS.roupa)CAOS.roupa.atualizar()};
  const svg=(id,cl)=>'<svg class="'+(cl||'')+'" viewBox="0 0 24 24">'+ICO[id]+'</svg>';
  const RAR=['#9aa3b0','#3fa0ff','#b45cff','#ffb81f'];
  // Mostra no palco o MESMO boneco do lobby (humanoid + poseN, com a arma equipada). Renderer próprio, só enquanto o cofre está aberto.
  // Arrastar gira o boneco. onFoto(url) recebe uma foto dele para a miniatura do item. Se o 3D não carregar, fica a silhueta tracejada.
  function montaBoneco(box,onFoto){
-  let vivo=true,raf=0,r=null;
-  const parar=()=>{vivo=false;cancelAnimationFrame(raf);if(r){try{r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(e){}r=null}};
+  let vivo=true,raf=0,r=null,mm=null;
+  const parar=()=>{vivo=false;if(mm)mm.rpOff=1;cancelAnimationFrame(raf);if(r){try{r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(e){}r=null}};
   CAOS.loadChars().then(()=>{
    if(!vivo||!window.THREE)return;
    const R=THREE,W0=eqs[0],W=224,H=430;
@@ -53,7 +57,7 @@
    const key=new R.DirectionalLight(0xffe0b4,.95);key.position.set(-70,130,95);sc.add(key);
    const rim=new R.PointLight(0xff9a3c,.9,380,1);rim.position.set(110,55,-70);sc.add(rim);
    const cool=new R.DirectionalLight(0x7fa4ff,.5);cool.position.set(-60,70,-230);sc.add(cool);
-   const m=humanoid([W0]);sc.add(m.g);m.relax=1;
+   const m=humanoid([W0]);mm=m;sc.add(m.g);m.relax=1;
    const e={x:0,y:0,z:0,hp:200,st:0,fl:0,w:W0};
    let spin=0,drag=null,t0=performance.now(),foto=false;
    box.addEventListener('pointerdown',ev=>{drag=ev.clientX;try{box.setPointerCapture(ev.pointerId)}catch(_){}});
@@ -102,7 +106,7 @@
     g.innerHTML='<div class="cv-ghost">'+'<i></i>'.repeat(10)+'</div><div class="cv-empty"><span class="ring">'+svg(cat.id)+'</span><b>Nada por aqui ainda</b><small>Os itens de '+cat.n.toLowerCase()+' aparecerão aqui.</small></div>';
    }
    const it=L.find(x=>x.id===C.sel.item);$('.cv-sv').textContent=it?it.nome:'—';
-   const jaEq=!!it&&C.equipados[cat.id]===it.id,eq=$('.cv-eq');eq.disabled=!it||jaEq;eq.textContent=jaEq?'EQUIPADO':'EQUIPAR';eq.onclick=()=>{if(!it)return;C.equipados[cat.id]=it.id;C.aoEquipar&&C.aoEquipar(cat.id,it);render();placa()};
+   const jaEq=!!it&&C.equipados[cat.id]===it.id,eq=$('.cv-eq'),tira=jaEq&&!!it.roupa;eq.disabled=!it||(jaEq&&!tira);eq.textContent=tira?'REMOVER':jaEq?'EQUIPADO':'EQUIPAR';eq.onclick=()=>{if(!it)return;if(tira){delete C.equipados[cat.id];vestir(cat.id,null)}else{C.equipados[cat.id]=it.id;vestir(cat.id,it.id);C.aoEquipar&&C.aoEquipar(cat.id,it)}render();placa()};
   }
   // plaquinha do palco: mostra o conjunto equipado
   function placa(){const q=C.equipados.conjuntos,it=q&&C.itens.conjuntos.find(x=>x.id===q);$('.cv-plate small').textContent=it?'CONJUNTO: '+it.nome:'NENHUM ITEM EQUIPADO'}
