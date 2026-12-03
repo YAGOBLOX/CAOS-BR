@@ -13,7 +13,7 @@
    melhor={d:t2,tipo:'alvo',alvo:a,cabeca:py>a.y+ALT-.3}}
   for(let t=.5;t<melhor.d;t+=PASSO){const x=ox+dx*t,y=oy+dy*t,z=oz+dz*t,g=G.altura(x,z);
    if(g<-.9&&y<0){melhor={d:t,tipo:'agua'};break}
-   if(y<g||(G.bloq(x,z)&&y<g+3.5)){melhor={d:t,tipo:'mapa'};break}}
+   if(y<g||(G.bloq(x,z)&&y<g+((G.topo&&G.topo(x,z))||3.5))){melhor={d:t,tipo:'mapa'};break}}
   melhor.x=ox+dx*melhor.d;melhor.y=oy+dy*melhor.d;melhor.z=oz+dz*melhor.d;return melhor}
  function criar(o){
   const R=THREE,sc=o.sc,G=o.G,P=CAOS.pvp,cam=o.cam,alvos=[],tracos=[],efeitos=[];

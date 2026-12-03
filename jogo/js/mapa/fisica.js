@@ -14,11 +14,13 @@
   const mg=String.fromCharCode(dv.getUint8(0),dv.getUint8(1),dv.getUint8(2),dv.getUint8(3));
   if(mg!=='CBM2')throw new Error('ranqueado.bin: formato '+mg+' (esperado CBM2)');
   const x0=dv.getFloat32(4,true),z0=dv.getFloat32(8,true),N=dv.getUint16(12,true),o=14;
-  const H=new Int16Array(dv.buffer.slice(o,o+N*N*2)),Bt=new Uint8Array(dv.buffer.slice(o+N*N*2));
+  const nb=Math.ceil(N*N/8),H=new Int16Array(dv.buffer.slice(o,o+N*N*2)),Bt=new Uint8Array(dv.buffer.slice(o+N*N*2,o+N*N*2+nb)),Tp=dv.byteLength>=o+N*N*2+nb+N*N?new Uint8Array(dv.buffer.slice(o+N*N*2+nb,o+N*N*2+nb+N*N)):null;   // Tp (v66): altura do bloqueio por célula (passos de 5 cm)
   const cl=(v,a,b)=>v<a?a:v>b?b:v,hh=(i,j)=>H[cl(j,0,N-1)*N+cl(i,0,N-1)]/50;
   const G={x0,z0,N,LIM,
    altura(x,z){const fx=(x-x0)*2-.5,fz=(z-z0)*2-.5,i=Math.floor(fx),j=Math.floor(fz),u=fx-i,v=fz-j;return(hh(i,j)*(1-u)+hh(i+1,j)*u)*(1-v)+(hh(i,j+1)*(1-u)+hh(i+1,j+1)*u)*v},
    bloq(x,z){const i=Math.floor((x-x0)*2),j=Math.floor((z-z0)*2);if(i<0||j<0||i>=N||j>=N)return true;const n=j*N+i;return(Bt[n>>3]>>(n&7))&1},   // bits little-endian (np.packbits bitorder='little')
+   // altura (m, acima do chão) até onde o bloqueio da célula vai: tiro/câmera passam por cima de pedras e muretas baixas. 0 = não sei (usa o padrão do chamador)
+   topo(x,z){if(!Tp)return 0;const i=Math.floor((x-x0)*2),j=Math.floor((z-z0)*2);return i<0||j<0||i>=N||j>=N?0:Tp[j*N+i]*.05},
    agua(x,z){return G.altura(x,z)<FUNDO_NADA}};
   return G;
  }
@@ -59,7 +61,7 @@
  function camera(G,tx,ty,tz,dx,dy,dz,dist){
   let s=.3;
   for(;s<=dist;s+=.2){const x=tx+dx*s,y=ty+dy*s,z=tz+dz*s,g=G.altura(x,z);
-   if(G.bloq(x,z)&&y<g+4)break;
+   if(G.bloq(x,z)&&y<g+(G.topo(x,z)||4)+.25)break;
    if(y<Math.max(g,g<FUNDO_NADA?0:-99)+.3)break}
   return Math.max(.5,Math.min(dist,s-.4));
  }

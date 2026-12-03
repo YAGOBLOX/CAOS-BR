@@ -98,7 +98,7 @@
   let bl=null,pq=null,voo=null,qs=null,lx=0,lz=0,abrirP=false,txtInfo='';
   try{if(M.balao&&CAOS.balao){bl=CAOS.balao.criar({sc,gltf:M.balao});pq=CAOS.balao.paraquedas(sc);voo='balao'}}catch(err){console.warn('balão falhou; a partida começa em terra',err);bl=null;voo=null}
   const sp=SPAWNS[0],c=F.novo(G,sp.x,sp.z),e={x:sp.x/K,y:sp.z/K,z:0,hp:200,st:0,fl:0,w:slotsWP[0],vx:0,vy:0,vel:0,correndo:0,andando:0,a:Math.atan2(46-sp.z,0-sp.x)};
-  if(bl){lx=bl.raioAndar*.85;lz=0;c.x=bl.x+lx;c.z=bl.z+lz;c.y=bl.piso();c.vy=0;c.chao=true;c.queda=0}   // a partida começa DENTRO do cesto do balão
+  if(bl){lx=bl.raioU*.85;lz=0;{const a=bl.ancora(lx,lz);c.x=a.x;c.z=a.z;c.y=a.y}c.vy=0;c.chao=true;c.queda=0}   // lx/lz = posição no cesto em unidades do modelo (o jogador fica preso ao cesto, não ao mundo)   // a partida começa DENTRO do cesto do balão
   let ys=c.y;e.z=ys/K;
   let yaw=Math.atan2(-Math.cos(e.a),-Math.sin(e.a)),pitch=.3,dist=5.2,camX=c.x,camZ=c.z,camY=c.y,camD=dist;
   if(CAOS.anim)CAOS.anim.carregar().then(()=>{if(vivo)ctrl=CAOS.anim.criar(m)}).catch(()=>{});
@@ -131,16 +131,16 @@
   function sobe(b){if(bo||morto)return;bo=b;b.piloto=true;postura=1;correr=false;hud.marca(false,1);fogo=false}
   function desce(forcado){if(!bo)return;const b=bo,s=barcos.saida(b);bo=null;b.piloto=false;postura=0;hud.marca(false,0);if(!forcado||!morto){c.x=s.x;c.z=s.z;c.y=Math.max(G.altura(s.x,s.z),F.NIVEL_NADO);c.vy=0;c.chao=true;if(G.bloq(c.x,c.z)){c.x=b.x;c.z=b.z}}}
   // ---- balão: pula pelo buraco do chão → queda livre → paraquedas ----
-  function pula(){if(voo!=='balao')return;const d=Math.hypot(lx,lz)||1;
-   const sx=bl.x+(Math.hypot(lx,lz)<bl.raioBuraco-.15?lx:lx/d*bl.raioBuraco*.5),sz=bl.z+(Math.hypot(lx,lz)<bl.raioBuraco-.15?lz:lz/d*bl.raioBuraco*.5);
-   qs={x:sx,y:bl.y+.3,z:sz,vx:bl.vx,vz:bl.vz,vy:0,para:false,t:0};voo='queda';c.x=sx;c.z=sz;c.y=qs.y;fogo=false;postura=0;correr=false;hud.marca(false,0)}
+  function pula(){if(voo!=='balao')return;const d=Math.hypot(lx,lz)||1,dentro=d<bl.buracoU-1;
+   const a=bl.ancora(dentro?lx:lx/d*bl.buracoU*.5,dentro?lz:lz/d*bl.buracoU*.5);   // quem não está sobre o buraco sai por ele (da borda para o meio)
+   qs={x:a.x,y:a.y-.6,z:a.z,vx:bl.vx,vz:bl.vz,vy:0,para:false,t:0};voo='queda';c.x=qs.x;c.z=qs.z;c.y=qs.y;fogo=false;postura=0;correr=false;hud.marca(false,0)}
   function voar(dt,ix,iy,fx,fz,rx,rz){
    e.vx=e.vy=0;const wx=fx*iy+rx*ix,wz=fz*iy+rz*ix;
    if(voo==='balao'){   // anda dentro do cesto (preso ao raio do piso); o cesto leva o jogador junto
-    const sp=ANDA*K;lx+=wx*sp*dt;lz+=wz*sp*dt;const d=Math.hypot(lx,lz);if(d>bl.raioAndar){lx*=bl.raioAndar/d;lz*=bl.raioAndar/d}
-    c.x=bl.x+lx;c.z=bl.z+lz;c.y=bl.piso();c.vy=0;c.chao=true;c.nada=false;c.queda=0;e.vel=Math.hypot(wx,wz)*ANDA;e.andando=e.vel>8?1:0;e.correndo=0;
+    const w=bl.paraLocal(wx,wz),sp=ANDA*K/bl.c.escala;lx+=w.x*sp*dt;lz+=w.z*sp*dt;const d=Math.hypot(lx,lz);if(d>bl.raioU){lx*=bl.raioU/d;lz*=bl.raioU/d}
+    {const a=bl.ancora(lx,lz);c.x=a.x;c.z=a.z;c.y=a.y}c.vy=0;c.chao=true;c.nada=false;c.queda=0;e.vel=Math.hypot(wx,wz)*ANDA;e.andando=e.vel>8?1:0;e.correndo=0;
     if(e.andando&&!morto){let q=Math.atan2(wz,wx)-e.a;q=Math.atan2(Math.sin(q),Math.cos(q));e.a+=q*(1-Math.exp(-dt*12))}
-    if(!morto&&bl.aberto&&(bl.fase==='fim'||Math.hypot(lx,lz)<bl.raioBuraco-.15))pula();   // pisou no buraco aberto (ou a rota acabou): cai
+    if(!morto&&bl.aberto&&(bl.fase==='fim'||Math.hypot(lx,lz)<bl.buracoU-1))pula();   // pisou no buraco aberto (ou a rota acabou): cai
    }else{
     const fim=CAOS.balao.queda(bl.c,qs,morto?0:wx,morto?0:wz,dt,(x,z)=>Math.max(G.altura(x,z),F.NIVEL_NADO),abrirP&&!morto);abrirP=false;
     c.x=qs.x;c.z=qs.z;c.y=qs.y;c.vy=qs.vy;c.chao=false;c.queda=0;e.vel=0;e.andando=e.correndo=0;
@@ -148,8 +148,8 @@
     pq.mostrar(qs.para,c.x,c.y,c.z);
     if(fim==='pousou'){voo=null;qs=null;pq.mostrar(false,0,0,0);c.vy=0;c.chao=true;c.queda=0;F.mover(G,c,0,0,dt)}   // pouso sem dano; se caiu em parede/água o motor ajusta
    }
-   if(ctrl){ctrl.guiar(e.vel,0,0);ctrl.atualizar(dt,e,e.a)}else poseN(e,m,e.a,performance.now()/1000);
-   ys+=(c.y-ys)*(1-Math.exp(-dt*(voo==='queda'?40:22)));e.x=c.x/K;e.y=c.z/K;e.z=ys/K}
+   ys=voo==='balao'?c.y:ys+(c.y-ys)*(1-Math.exp(-dt*40));e.x=c.x/K;e.y=c.z/K;e.z=ys/K;   // posição do corpo ANTES do animador (mesmo quadro do balão e da câmera)
+   if(ctrl){ctrl.guiar(e.vel,0,0);ctrl.atualizar(dt,e,e.a)}else poseN(e,m,e.a,performance.now()/1000)}
   const veiculoBtn=()=>{if(voo==='balao'){if(bl.aberto&&!morto)pula();return}if(voo==='queda'){abrirP=true;return}if(!barcos||morto)return;if(bo)desce(false);else{const b=barcos.perto(c.x,c.z,4.2);if(b)sobe(b)}};
   const hud=CAOS.controles.criar(el,{ff:true,armas:slotsWP.map(i=>({ic:WP[i].ic?WP[i].ic+'?v='+CAOS.ver:null,n:WP[i].n})),teste:false,toStage,
    aoMirar:(dx,dy)=>{yaw-=dx*.008;pitch=cl(pitch+dy*.005,-.35,1.2)},aoFogo:on=>{fogo=on&&!morto},aoPostura:poseBtn,aoArma:trocar,aoVeiculo:veiculoBtn,
@@ -179,7 +179,7 @@
   const ANDA=75,CORRE=125,AGACHA=55,DEITA=22,ACEL=9,NADA=1;let lt=0,shown=false;
   setTimeout(()=>{if(vivo)el.classList.add('pronto')},80);   // nunca fica invisível por esperar o 1º quadro
   (function loop(ts){if(!vivo)return;raf=requestAnimationFrame(loop);try{quadro(ts)}catch(err){console.error('partida: erro no quadro',err);sai();erroCard('Erro na partida',err)}})(0);
-  function quadro(ts){if(ts-lt<GX.iv()-2)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;const agora=ts/1000;
+  function quadro(ts){if(ts-lt<GX.iv()*.6)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;const agora=ts/1000;
    let ix=jx+((Ky.KeyD||Ky.ArrowRight)?1:0)-((Ky.KeyA||Ky.ArrowLeft)?1:0),iy=jy+((Ky.KeyW||Ky.ArrowUp)?1:0)-((Ky.KeyS||Ky.ArrowDown)?1:0);
    if(morto){ix=iy=0}
    const mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}
@@ -188,8 +188,8 @@
    const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
    if(voo){voar(dt,ix,iy,fx,fz,rx,rz)}else if(bo){   // sentado no barco: o analógico dirige; o jogador acompanha o banco
     const a=barcos.assento(bo);c.x=a.x;c.z=a.z;c.y=a.y;c.vy=0;c.chao=true;c.nada=false;e.vx=e.vy=0;e.vel=0;e.andando=e.correndo=0;e.a=-bo.rot;e.st=1;postura=1;
-    if(ctrl){ctrl.guiar(0,0,1);ctrl.atualizar(dt,e,e.a)}else poseN(e,m,e.a,performance.now()/1000);
     ys+=(c.y-ys)*(1-Math.exp(-dt*20));e.x=c.x/K;e.y=c.z/K;e.z=ys/K;
+    if(ctrl){ctrl.guiar(0,0,1);ctrl.atualizar(dt,e,e.a)}else poseN(e,m,e.a,performance.now()/1000);
    }else{
     // travas: só as ações que mexem no corpo (pular, recarregar, sacar, cair...). Atirar NÃO trava: dá para andar atirando.
     
@@ -202,13 +202,14 @@
     if(ft>0)ft-=dt;
     const alvoA=ft>0?Math.atan2(fz,fx):(e.vel>8?Math.atan2(e.vy,e.vx):null);
     if(alvoA!==null&&!morto){let d=alvoA-e.a;d=Math.atan2(Math.sin(d),Math.cos(d));e.a+=d*(1-Math.exp(-dt*(ft>0?13:12)))}
-    const pv=c.nada?2:postura;e.st=pv;if(ctrl){ctrl.guiar(e.vel,e.correndo,pv);const rm=ctrl.atualizar(dt,e,e.a);if(rm&&dt>0&&morto&&(rm.dx||rm.dz))F.mover(G,c,rm.dx*K/dt,rm.dz*K/dt,dt)}else poseN(e,m,e.a,performance.now()/1000);
-    // y visual suave (degraus sem "pulinho"); em queda segue o corpo
+    const pv=c.nada?2:postura;e.st=pv;
+    // y visual suave (degraus sem "pulinho"); em queda segue o corpo. O corpo vai para a posição do quadro ATUAL antes do animador (antes ficava 1 quadro atrás da câmera → tremida)
     ys+=(c.y-ys)*(1-Math.exp(-dt*(c.chao?22:60)));e.x=c.x/K;e.y=c.z/K;e.z=ys/K;
+    if(ctrl){ctrl.guiar(e.vel,e.correndo,pv);const rm=ctrl.atualizar(dt,e,e.a);if(rm&&dt>0&&morto&&(rm.dx||rm.dz)){F.mover(G,c,rm.dx*K/dt,rm.dz*K/dt,dt);e.x=c.x/K;e.y=c.z/K}}else poseN(e,m,e.a,performance.now()/1000);
    }
    wr.position.set(0,0,0);   // o animador posiciona m.g em (x,z,y) dentro do grupo K
    // câmera 3ª pessoa: não atravessa parede nem chão; encurta na hora e volta devagar
-   const kc=voo?40:1;camX+=(c.x-camX)*(1-Math.exp(-dt*14*kc));camZ+=(c.z-camZ)*(1-Math.exp(-dt*14*kc));camY+=(ys-camY)*(1-Math.exp(-dt*12*kc));
+   camX=c.x;camZ=c.z;camY=ys;   // câmera presa ao jogador (a altura já vem suavizada em ys)
    const cp2=Math.cos(pitch),sp2=Math.sin(pitch),ty=camY+(bo||voo?1.5:(postura===2||c.nada)?.6:postura===1?1.05:1.3),om=(bo||voo==='balao')?0:OMBRO,tx=camX+rx*om,tz=camZ+rz*om,ddx=Math.sin(yaw)*cp2,ddy=sp2,ddz=Math.cos(yaw)*cp2,dalvo=(bo||voo)?dist*1.6:dist;
    const dd=F.camera(G,tx,ty,tz,ddx,ddy,ddz,dalvo);camD+=(dd-camD)*(dd<camD?1:1-Math.exp(-dt*5));camD=Math.min(camD,dd);
    let cx=tx+ddx*camD,cz=tz+ddz*camD,cy=ty+ddy*camD;const gc=G.altura(cx,cz);cy=Math.max(cy,gc<F.FUNDO_NADA?-3:gc+.3);cam.position.set(cx,cy,cz);cam.lookAt(tx,ty,tz);

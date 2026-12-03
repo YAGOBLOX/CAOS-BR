@@ -261,6 +261,7 @@ def ponto_em_rect(x, z, r, m=0.0):
 
 # ---------------------------------------------------------------- (v66) acabamento das estradas
 L_PONTA = 7.0   # comprimento (m) do afilamento na ponta da estrada
+L_CASA = 8.0    # nas pontas que terminam numa casa não estreita: só esmaece a cor (degradê) neste comprimento
 
 
 def pontas_estradas(estrada, casas):
@@ -309,18 +310,16 @@ def pontas_estradas(estrada, casas):
                 break
             ext.insert(0, q)
         pts = np.array(ext + list(pts[1:]))
-        if any(ponto_em_rect(pts[0][0], pts[0][1], r, 4.0) for r in casas):
-            continue                    # termina numa casa: o corte na parede é o acabamento certo
-        res.append(pts)
+        res.append((pts, any(ponto_em_rect(pts[0][0], pts[0][1], r, 5.0) for r in casas)))   # (linha, termina numa casa?)
     # duas pontas do mesmo "Y" de esqueleto: fica a mais comprida
     fin = []
-    for p in sorted(res, key=lambda a: -len(a)):
-        if all(np.hypot(*(p[0] - q[0])) > 6.0 for q in fin):
-            fin.append(p)
+    for p, cs in sorted(res, key=lambda a: -len(a[0])):
+        if all(np.hypot(*(p[0] - q[0][0])) > 6.0 for q in fin):
+            fin.append((p, cs))
     out = []
-    for p in fin:
+    for p, cs in fin:
         s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
-        out.append((p, s))
+        out.append((p, s, cs))
     return out
 
 
@@ -334,18 +333,20 @@ def afinar_pontas(prims, pontas, T, tcol):
         col = p['col'].astype(np.float64) if p.get('col') is not None else None
         F = np.ones(len(P))           # 1 = estrada normal; 0 = ponta
         XZ = P[:, [0, 2]].copy()
-        for pts, s in pontas:
+        for pts, s, casa in pontas:
             kd = cKDTree(pts)
             d, k = kd.query(XZ)
             b = s[k]
-            m = (d < 3.4) & (b < L_PONTA) & (F > 0)
+            L = L_CASA if casa else L_PONTA
+            m = (d < 3.4) & (b < L) & (F > 0)
             if not m.any():
                 continue
-            u = np.clip(b[m] / L_PONTA, 0, 1)
-            w = np.sqrt(np.clip(1 - (1 - u) ** 2, 0, 1))          # bico elíptico: 0 na ponta, 1 em L_PONTA
-            c0 = pts[k[m]]
-            XZ[m] = c0 + (XZ[m] - c0) * w[:, None]
-            F[m] = np.minimum(F[m], u * u * (3 - 2 * u))
+            u = np.clip(b[m] / L, 0, 1)
+            if not casa:                                              # bico elíptico: 0 na ponta, 1 em L_PONTA
+                w = np.sqrt(np.clip(1 - (1 - u) ** 2, 0, 1))
+                c0 = pts[k[m]]
+                XZ[m] = c0 + (XZ[m] - c0) * w[:, None]
+            F[m] = np.minimum(F[m], u * u * (3 - 2 * u))              # degradê de cor (nas casas, a largura fica e só a cor some)
             n_afinadas += int(m.sum())
         P[:, 0], P[:, 2] = XZ[:, 0], XZ[:, 1]
         P[:, 1] = np.array([float(T.h(x, z)) for x, z in XZ]) + 0.05 + 0.04 * F    # cola no chão (antes flutuava até 40 cm)
@@ -633,13 +634,21 @@ def main(src, dst_glb, dst_bin):
     print('triângulos de estrada recortados nas casas', cortados)
 
     # ---------- (v66) pontas das estradas: bico + degradê para o chão; estradas coladas no relevo
-    pontas_e = pontas_estradas(estrada, casas)
+    est2 = np.zeros(NG * NG, bool)          # máscara da estrada DEPOIS do recorte nas casas (a ponta fica no corte de verdade)
+    for e in pr:
+        if e['cat'] == 'caminhos':
+            P2 = e['p']['pos'].astype(np.float64)
+            for t in e['p']['idx'].reshape(-1, 3):
+                r2 = raster_tri(P2[t])
+                if r2 is not None:
+                    est2[r2[0]] = True
+    pontas_e = pontas_estradas(est2.reshape(NG, NG), casas)
     tp = [e for e in pr if e['cat'] == 'terreno_lod0'] or [e for e in pr if e['cat'] == 'terreno_lod1']
     tpos = np.concatenate([e['p']['pos'][:, [0, 2]] for e in tp]).astype(np.float64)
     tcor = np.concatenate([e['p']['col'] for e in tp if e['p'].get('col') is not None]).astype(np.float64)
     from scipy.spatial import cKDTree
     nv = afinar_pontas([e for e in pr if e['cat'] == 'caminhos'], pontas_e, T, (cKDTree(tpos), tcor))
-    print('pontas de estrada afinadas', len(pontas_e), [tuple(np.round(p[0], 1)) for p, _ in pontas_e], 'vértices', nv)
+    print('pontas de estrada afinadas', len(pontas_e), [(tuple(np.round(p[0], 1)), 'casa' if cs else '') for p, _, cs in pontas_e], 'vértices', nv)
 
     # ---------- pedras: formações e neve
     rochas = [c for c in comps if c['cat'] == 'vegetacao' and c['mat'] in ('m_rocha', 'm_rocha2')]
@@ -849,24 +858,26 @@ def bake(g, pr, T, destino):
     print('crescimento de alturas concluído')
     # 3) bloqueio
     B = np.zeros(N * N, bool)
+    TOPO = np.zeros(N * N)
     if paredes_c:
         pc = np.concatenate(paredes_c)
         py = np.concatenate(paredes_y)
         Hf = H.reshape(-1)
         rel = py - Hf[pc]
         B[pc[(rel > JANELA[0]) & (rel < JANELA[1])]] = True
+        sel_t = rel > JANELA[0]
+        np.maximum.at(TOPO, pc[sel_t], rel[sel_t])      # altura do topo da parede em cada célula (tiros passam por cima de coisas baixas)
     if rocha_c:
         rc = np.concatenate(rocha_c)
         ry = np.concatenate(rocha_y)
         Hf = H.reshape(-1)
-        sel = np.unique(rc[ry - Hf[rc] > 0.2])
+        # (v66) pedra: bloqueia só onde ela passa de um degrau (0,5 m) acima do chão e SEM folga extra (antes: 0,2 m + 1 célula em volta = parede invisível de ~0,5 m)
+        relr = ry - Hf[rc]
+        sel = np.unique(rc[relr > STEP])
         Br = np.zeros(N * N, bool)
         Br[sel] = True
-        Br = Br.reshape(N, N)
-        D = Br.copy()   # dilata 1 célula
-        for dj in (-1, 0, 1):
-            for di in (-1, 0, 1):
-                D |= np.roll(np.roll(Br, dj, 0), di, 1)
+        np.maximum.at(TOPO, rc[relr > STEP], relr[relr > STEP])
+        D = Br.reshape(N, N)
         B = B.reshape(N, N) | D
         print('células de pedra bloqueadas', int(D.sum()))
     B = B.reshape(N, N)
@@ -877,14 +888,17 @@ def bake(g, pr, T, destino):
         ii, jj = np.meshgrid(np.arange(N), np.arange(N))
         d = np.hypot(X0 + (ii + .5) * CEL - ex['cx'], Z0 + (jj + .5) * CEL - ex['cz'])
         B |= d < 1.3
+        TOPO.reshape(N, N)[d < 1.3] = 14.0
     # 4) grava
     h16 = np.clip(np.round(H * 50), -32000, 32000).astype('<i2')
     bits = np.packbits(B.reshape(-1).astype(np.uint8), bitorder='little')
+    topo8 = np.where(B.reshape(-1), np.clip(np.round(TOPO / 0.05), 1, 255), 0).astype(np.uint8)   # altura do bloqueio em passos de 5 cm (1..255 = até 12,75 m)
     with open(destino, 'wb') as f:
         f.write(b'CBM2')
         f.write(struct.pack('<ffH', X0, Z0, N))
         f.write(h16.tobytes())
         f.write(bits.tobytes())
+        f.write(topo8.tobytes())   # (v66) depois dos bits: leitores antigos ignoram
     print('bin gravado', destino, 'bloqueadas', int(B.sum()), 'de', N * N)
     if os.environ.get('CAOS_DEBUG'):
         np.save(destino + '.H.npy', H.astype(np.float32))

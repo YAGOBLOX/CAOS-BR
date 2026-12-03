@@ -6,9 +6,9 @@
      Mundo Plano e o animador funcionam sem mudar. Os grupos viram OSSOS de um SkinnedMesh; as peças do boneco simples ficam escondidas (a arma continua no gn).
    - m.off / m.ct / m.hl / m.perna = medidas do esqueleto deste modelo (o animador usa no lugar das do boneco simples).
    - CAOS.yago.carregar() baixa dados e texturas uma vez (chamado no fim de CAOS.loadChars). Se falhar, o jogo usa o boneco simples.
-   - Escolha: localStorage 'pj' = 'padrao' volta ao boneco simples (opção em Configurações > Geral > Personagem). Padrão = YAGO. */
+   - v66: a opção Personagem saiu das Configurações; o Yago é sempre usado (o boneco simples só entra se o Yago falhar ao carregar). */
 CAOS.yago={ok:false,dados:null,geo:null,tex:null,pronto:null,erro:null,
- usar(){try{return localStorage.getItem('pj')!=='padrao'}catch(e){return true}},
+ usar(){return true},   // v66: sem opção nas Configurações (o personagem vem do cofre); o 'pj' antigo é ignorado
  carregar(){
   const Y=CAOS.yago;if(Y.pronto)return Y.pronto;
   const R=THREE,base='modelos/personagens/',v='?v='+CAOS.ver;

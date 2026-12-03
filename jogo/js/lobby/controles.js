@@ -10,14 +10,14 @@
    (20–100%) ficam em localStorage 'lay2' = {id:{x,y,s,o}} (só o que mudou). CAOS.controles.aplicar(raiz) aplica; CAOS.controles.editar() abre o editor
    (Configurações > Geral > Controle). O editor não deixa um botão sobrepor outro. */
 const CTL_DEF={fogo:{x:690,y:300,n:'ATIRAR'},pular:{x:756,y:206,n:'PULAR'},agachar:{x:592,y:330,n:'AGACHAR'},deitar:{x:606,y:270,n:'DEITAR'},recarregar:{x:576,y:402,n:'RECARREGAR'},
- correr:{x:192,y:300,n:'CORRER'},veiculo:{x:690,y:198,n:'EMBARCAR'},joy:{x:78,y:368,n:'ANDAR (ANALÓGICO)'},armas:{x:717,y:413,n:'ARMAS E MUNIÇÃO'},vida:{x:400,y:436,n:'VIDA'},cfg:{x:774,y:20,n:'CONFIGURAÇÕES'}};
+ correr:{x:192,y:300,n:'CORRER'},veiculo:{x:690,y:198,n:'EMBARCAR'},joy:{x:78,y:368,n:'ANDAR (ANALÓGICO)'},armas:{x:717,y:413,n:'ARMAS E MUNIÇÃO'},vida:{x:400,y:436,n:'VIDA'},cfg:{x:26,y:20,n:'CONFIGURAÇÕES'}};
 CAOS.toStage=(cx,cy)=>{const b=stage.getBoundingClientRect(),px=cx-(b.left+b.width/2),py=cy-(b.top+b.height/2);
  if(rot){const sx=b.height/800,sy=b.width/450;return{x:py/sx+400,y:-px/sy+225}}return{x:px/(b.width/800)+400,y:py/(b.height/450)+225}};
 CAOS.controles={
  DEF:CTL_DEF,
  salvo(){try{return JSON.parse(localStorage.getItem('lay2')||'{}')||{}}catch(e){return{}}},
  // posição/tamanho/transparência de um elemento (padrão + o que o jogador salvou), já limitados
- cfg(id,sv){const d=CTL_DEF[id]||{x:400,y:225},u=(sv||CAOS.controles.salvo())[id]||{},n=(v,a,b,f)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):f;
+ cfg(id,sv){const d=CTL_DEF[id]||{x:400,y:225},u0=(sv||CAOS.controles.salvo())[id]||{},u=(id==='cfg'&&u0.x>=700&&u0.y<80)?{}:u0,n=(v,a,b,f)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):f;
   return{x:n(u.x,0,800,d.x),y:n(u.y,0,450,d.y),s:n(u.s,.5,2,1),o:n(u.o,.2,1,1)}},
  aplicar(raiz,sv){sv=sv||CAOS.controles.salvo();raiz.querySelectorAll('[data-ed]').forEach(el=>{const L=CAOS.controles.cfg(el.dataset.ed,sv),st=el.style;
   st.left=L.x+'px';st.top=L.y+'px';st.right='auto';st.bottom='auto';st.margin='0';st.transform='translate(-50%,-50%) scale('+L.s+')';st.opacity=L.o})},

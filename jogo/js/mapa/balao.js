@@ -1,16 +1,17 @@
 /* CAOS BR FPS · BALÃO NATALINO (transporte aéreo da partida, estilo Free Fire/Fortnite, mas com balão).
    COMO FUNCIONA
    - Existe UM balão. A partida começa com o jogador DENTRO do cesto; o balão voa em linha reta de uma ponta da ilha à outra (CFG.a → CFG.b).
-   - Durante CFG.espera segundos (10) o chão do cesto fica FECHADO. Depois toca a animação AbrirChao (as duas portas meia-lua do chão giram para baixo)
+   - O chão do cesto fica FECHADO até o balão chegar perto da METADE da rota (CFG.abrirEm=.5; nunca antes de CFG.espera=10 s). Aí toca a animação AbrirChao (as duas portas meia-lua do chão giram para baixo)
      e o botão SALTAR aparece. Quem pisa no buraco (ou toca SALTAR) cai; no fim da rota, quem ainda estiver dentro é solto.
    - Queda livre (rápida) → PARAQUEDAS abre sozinho a CFG.paraAlt m do chão (ou no botão) → pouso sem dano (água = nado).
    COMO MUDAR (sem refazer nada): o tempo de espera, a velocidade, a altura e a rota estão em CFG logo abaixo.
-   Para testar sem editar o arquivo: localStorage 'balao' = '{"espera":30}' (qualquer campo de CFG). Só números/pares de números.
+   Para testar sem editar o arquivo: localStorage 'balao' = '{"espera":30}' ou '{"abrirEm":.3}' (qualquer campo de CFG). Só números/pares de números.
    Modelo: modelos/balao/balao-natalino.glb (do dono; animações Ambiente_Loop, AbrirChao, FecharChao; unidades do modelo ×CFG.escala = metros).
    Lógica pura (sem three.js) em CAOS.balao.{cfg,fase,pos,queda}: testada no node (testes/balao.test.js). O modelo 3D é montado em criar(). */
 (function(){
  const CFG={
-  espera:10,                 // ← SEGUNDOS ATÉ AS PORTAS DO CHÃO ABRIREM (aumente aqui quando quiser)
+  espera:10,                 // ← MÍNIMO de segundos antes de o chão abrir (aumente aqui quando quiser)
+  abrirEm:.5,                // ← ponto da ROTA em que o chão abre (0 = saída, .5 = metade do mapa, 1 = chegada). Abre no maior entre este ponto e `espera`
   abrirDur:2.6,              // duração da animação AbrirChao (s)
   vel:12,                    // velocidade do balão (m/s)
   altura:110,                // altura da base do cesto (m)
@@ -24,8 +25,9 @@
  function cfg(){const c=Object.assign({},CFG);try{const o=JSON.parse(localStorage.getItem('balao')||'null');if(o&&typeof o==='object')for(const k in o){if(k in CFG&&(typeof o[k]==='number'||Array.isArray(o[k])))c[k]=o[k]}}catch(e){}return c}
  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
  function dur(c){return Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1])/c.vel}
+ function abre(c){return Math.max(c.espera,c.abrirEm*dur(c))}   // instante (s) em que o chão começa a abrir
  // fase do balão no instante t (s desde o começo da partida)
- function fase(c,t){return t<c.espera?'espera':t<c.espera+c.abrirDur?'abrindo':t<dur(c)?'aberto':'fim'}
+ function fase(c,t){const a=abre(c);return t<a?'espera':t<a+c.abrirDur?'abrindo':t<dur(c)?'aberto':'fim'}
  // posição e rumo (rad; 0 = +x, anti-horário visto de cima como em atan2(-dz,dx)) no instante t
  function pos(c,t){const L=Math.hypot(c.b[0]-c.a[0],c.b[1]-c.a[1]),f=clamp(t*c.vel/L,0,1),dx=(c.b[0]-c.a[0])/L,dz=(c.b[1]-c.a[1])/L;
   return{x:c.a[0]+(c.b[0]-c.a[0])*f,z:c.a[1]+(c.b[1]-c.a[1])*f,y:c.altura,dx,dz,rumo:Math.atan2(-dz,dx),f}}
@@ -43,6 +45,7 @@
   const R=THREE,c=cfg(),sc=o.sc,gl=o.gltf;
   const g=new R.Group(),mod=gl.scene;mod.scale.setScalar(c.escala);g.add(mod);sc.add(g);
   mod.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=false;n.receiveShadow=false;const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m){m.side=R.DoubleSide}})}});
+  const ces=(mod.getObjectByName&&mod.getObjectByName('Cesto'))||null,V=new R.Vector3();
   const mx=new R.AnimationMixer(mod),cl={};(gl.animations||[]).forEach(a=>{cl[a.name]=a});
   if(cl.Ambiente_Loop)mx.clipAction(cl.Ambiente_Loop).play();
   let ab=null;
@@ -55,8 +58,13 @@
     g.position.set(this.x,this.y,this.z);g.rotation.z=Math.sin(this.t*.7)*.015;
     const f=fase(c,this.t);
     if(f!==this.fase){this.fase=f;if((f==='abrindo')&&cl.AbrirChao){const a=mx.clipAction(cl.AbrirChao);a.reset();a.setLoop(R.LoopOnce,1);a.clampWhenFinished=true;a.play();ab=a}}
-    this.aberto=f==='aberto'||f==='fim';mx.update(dt)},
-   falta(){return Math.max(0,c.espera-this.t)},
+    this.aberto=f==='aberto'||f==='fim';mx.update(dt);g.updateMatrixWorld(true)},
+   falta(){return Math.max(0,abre(c)-this.t)},
+   // ponto (px,pz em unidades do MODELO, relativo ao eixo do cesto) → mundo, seguindo o cesto de verdade (inclui o balanço da animação Ambiente_Loop)
+   ancora(px,pz){if(ces){V.set(px,c.piso,pz);ces.localToWorld(V);if(isFinite(V.x+V.y+V.z))return{x:V.x,y:V.y,z:V.z}}return{x:this.x+px*c.escala,y:this.y+c.piso*c.escala,z:this.z+pz*c.escala}},
+   // vetor do mundo (wx,wz) → eixos do cesto (para o analógico andar "dentro" do balão que gira)
+   paraLocal(wx,wz){const a=g.rotation.y,co=Math.cos(a),si=Math.sin(a);return{x:wx*co-wz*si,z:wx*si+wz*co}},
+   raioU:c.raioCesto-1.3,buracoU:c.raioBuraco,
    dispose(){sc.remove(g);g.traverse(n=>{if(n.isMesh){n.geometry&&n.geometry.dispose();const ms=Array.isArray(n.material)?n.material:[n.material];ms.forEach(m=>{if(m){m.map&&m.map.dispose();m.dispose()}})}});mx.stopAllAction()}};
   B.atualizar(0);g.rotation.y=B.rumo;
   return B}
@@ -67,7 +75,7 @@
   const ln=new R.LineSegments(new R.BufferGeometry(),new R.LineBasicMaterial({color:0xeeeeee}));const pts=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2;pts.push(Math.cos(a)*2.2,3.4,Math.sin(a)*2.2,0,1.5,0)}
   ln.geometry.setAttribute('position',new R.Float32BufferAttribute(pts,3));g.add(ln);g.visible=false;sc.add(g);
   return{g,mostrar(v,x,y,z){g.visible=v;g.position.set(x,y,z)},dispose(){sc.remove(g);g.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material)n.material.dispose()})}}}
- const API={CFG,cfg,dur,fase,pos,queda,criar,paraquedas};
+ const API={CFG,cfg,dur,abre,fase,pos,queda,criar,paraquedas};
  if(typeof CAOS!=='undefined')CAOS.balao=API;
  if(typeof module!=='undefined')module.exports=API;
 })();
