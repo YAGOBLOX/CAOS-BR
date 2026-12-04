@@ -1,4 +1,4 @@
-/* CAOS BR FPS · PARAQUEDAS em GLB (v70). Modelos em modelos/paraquedas/<id>.glb, lista em js/sistemas/paraquedas-dados.js, escolha em localStorage `pq`.
+/* CAOS BR FPS · PARAQUEDAS em GLB (v70). Modelos em modelos/paraquedas/<id>.glb, lista em js/dados/paraquedas-dados.js, escolha em localStorage `pq`.
    - CAOS.paraq.carregar(id) → Promise<gltf|null> (null se falhar: a partida usa o paraquedas simples de balao.js).
    - CAOS.paraq.criar(sc,gltf) → {g,mostrar(v,x,y,z,a,dt),dispose}: mesma interface do paraquedas simples. (x,y,z) = PÉS do boneco, a = direção do boneco.
      O arreio fica preso ao boneco: AJ.s = escala do modelo (o dossel tem ~1,5 m de raio) e AJ.y = altura da origem do modelo acima dos pés

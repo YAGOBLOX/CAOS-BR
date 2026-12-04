@@ -1,5 +1,5 @@
 // Teste da lógica pura do balão: fases/tempo de espera, rota e queda com paraquedas. Rodar na pasta jogo:  node testes/balao.test.js
-const B=require('../js/mapa/balao.js');const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exit(1)}};
+const B=require('../js/veiculos/balao.js');const ok=(c,m)=>{if(!c){console.error('FALHOU:',m);process.exit(1)}};
 const c=B.cfg();
 ok(c.espera===10,'espera padrão = 10 s');
 const ab=B.abre(c);ok(Math.abs(ab-B.dur(c)/2)<.01,'abre na metade da rota ('+ab.toFixed(1)+' s de '+B.dur(c).toFixed(1)+')');

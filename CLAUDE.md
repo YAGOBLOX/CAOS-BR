@@ -15,10 +15,17 @@ caos-br-fps.png   capa do jogo
 jogo/             o jogo completo (tem o próprio index.html, css/ e js/)
   README.md       estrutura interna do jogo (mapas, modos, o que carrega e quando)
   img/armas/             ícones das armas (menu ARMAS, slots e HUD)
-  js/personagens/armas-3d.js   malhas 3D das armas novas (GUNMESH)
-  js/sistemas/armas-dados.js   lista de armas (WP): números, preço, ícone, modelo
-  js/sistemas/utils.js   função fit(): tamanho/escala da tela do jogo (VER REGRAS ABAIXO)
+  js/armas/armas-3d.js   malhas 3D das armas novas (GUNMESH)
+  js/dados/armas-dados.js   lista de armas (WP): números, preço, ícone, modelo
+  js/nucleo/utils.js   função fit(): tamanho/escala da tela do jogo (VER REGRAS ABAIXO)
 ```
+
+## FLUXO DE PUBLICAÇÃO (regra do dono, v72) — leia antes de publicar
+- **Padrão**: o dono pede a alteração → a IA testa, faz commit e publica em `main` (GitHub Pages) como sempre.
+- **Só quando o dono disser "quero ver primeiro" / "me dá uma prévia" / "quero testar antes de publicar"** (ou algo equivalente): NÃO publicar em `main`. Fazer o trabalho num branch `previa` (`git checkout -b previa`), NÃO dar `git push origin HEAD:main`, e entregar ao dono uma versão jogável SEM publicar o site: publicar o jogo (`jogo/` inteira, com `index.html` do jogo como página e o resto em `files`) como **Artifact privado** (limites do Artifact: 16 MB por arquivo; `modelos/mapas/ranqueado.glb` tem ~15,6 MiB — conferir; se o Artifact recusar o arquivo grande ou o jogo não rodar lá, dizer ao dono com honestidade e oferecer outra forma, sem publicar em `main`).
+- Se o dono **aprovar**: aplicar o branch em `main` (`git checkout main && git merge previa` ou cherry-pick), conferir cache `?v=`, `git push origin HEAD:main`. Se pedir ajustes: continuar no branch `previa` e atualizar a prévia (mesmo Artifact, mesma URL). Se reprovar: descartar o branch.
+- A prévia nunca altera `main` nem o site publicado. Nunca publicar em `main` algo que o dono pediu para ver antes.
+- Futuro (NÃO fazer agora, o dono pediu para esperar): sistema de login no site e esconder/proteger código e dados no servidor contra hack. Quando chegar a hora, o dono fará perguntas sobre como funciona.
 
 ## Como o jogo entra no site
 - O botão **▶ JOGAR** (`openGame()` no `index.html`) abre uma tela cheia (`#game-screen`) e cria um `<iframe src="jogo/index.html">` dentro de `#game-play-area`.
@@ -27,9 +34,9 @@ jogo/             o jogo completo (tem o próprio index.html, css/ e js/)
 - No celular, ao abrir, o site tenta tela cheia e travar na horizontal.
 
 ## REGRAS QUE NÃO PODEM QUEBRAR
-1. **O jogo é DEITADO (paisagem), palco lógico 800×450.** Em celular em pé, o próprio jogo gira o palco 90° (`rot` em `jogo/js/sistemas/utils.js`). Mantenha isso.
+1. **O jogo é DEITADO (paisagem), palco lógico 800×450.** Em celular em pé, o próprio jogo gira o palco 90° (`rot` em `jogo/js/nucleo/utils.js`). Mantenha isso.
 2. **A TELA DO JOGO É ESTICADA E PREENCHE A TELA INTEIRA, sem faixas/espaços nas laterais.**
-   - `fit()` em `jogo/js/sistemas/utils.js` usa `scale(sx, sy)` com valores **diferentes** em cada eixo (largura da tela ÷ 800, altura da tela ÷ 450).
+   - `fit()` em `jogo/js/nucleo/utils.js` usa `scale(sx, sy)` com valores **diferentes** em cada eixo (largura da tela ÷ 800, altura da tela ÷ 450).
    - **NÃO** volte para escala uniforme (`Math.min(...)`), **NÃO** adicione `letterbox`/barras/`object-fit: contain` no palco.
    - Os toques usam `getBoundingClientRect()` (`jogo/js/sistemas/entrada.js`), então funcionam com a escala esticada. Se criar novo código de toque/mira, **converta coordenadas pelo retângulo do elemento**, nunca assumindo escala uniforme.
 3. **O iframe do jogo ocupa 100% da área disponível** (`#game-play-area iframe`, `position:absolute; inset:0`). Sem margens, sem bordas, sem `max-width`.
@@ -44,15 +51,15 @@ jogo/             o jogo completo (tem o próprio index.html, css/ e js/)
 4. Se mudar o nome ou o caminho de `jogo/index.html`, atualize `GAME_URL` no script do `index.html` do site.
 
 ## Como adicionar uma ARMA
-1. **Dados**: em `jogo/js/sistemas/armas-dados.js`, adicione uma linha no FIM da lista `WP` (antes do PUNHO não importa; nunca reordene nem apague as existentes, porque o jogador salva as armas pela posição). Campos explicados no topo do arquivo. O **preço é o campo `pr`** (é só mudar ali).
+1. **Dados**: em `jogo/js/dados/armas-dados.js`, adicione uma linha no FIM da lista `WP` (antes do PUNHO não importa; nunca reordene nem apague as existentes, porque o jogador salva as armas pela posição). Campos explicados no topo do arquivo. O **preço é o campo `pr`** (é só mudar ali).
 2. **Ícone**: `jogo/img/armas/<id>.png` (PNG com fundo transparente, ~256x96, arma de lado com o cano para a direita, cor clara). Campo `ic`.
-3. **Modelo 3D**: em `jogo/js/personagens/armas-3d.js`, adicione `<id>:{v:[...],i:[...]}` ao `GUNMESH` (v = vértices x,y,z multiplicados por 20 e arredondados; i = índices dos triângulos; eixo +x = cano, origem = mão). Campo `m` = `<id>`. Sem modelo, a arma funciona mas fica invisível na mão.
+3. **Modelo 3D**: em `jogo/js/armas/armas-3d.js`, adicione `<id>:{v:[...],i:[...]}` ao `GUNMESH` (v = vértices x,y,z multiplicados por 20 e arredondados; i = índices dos triângulos; eixo +x = cano, origem = mão). Campo `m` = `<id>`. Sem modelo, a arma funciona mas fica invisível na mão.
 4. Pronto: ela aparece sozinha no menu ARMAS (comprar/equipar). Não precisa mexer em loja, slots ou HUD.
 
 Como o jogo trata armas:
 - No menu **ARMAS** o jogador compra e **EQUIPA uma arma só**. Na partida ele tem **2 slots: a arma equipada + PUNHO** (tocar na arma que já está na mão **recarrega**; tocar na outra puxa).
 - As 6 primeiras entradas de `WP` (PISTOLA, FUZIL, SHOTGUN, SMG, SNIPER, REVÓLVER) são antigas e estão com `hide:1`: não aparecem no menu nem na partida; só ficam porque os bots usam o modelo do FUZIL e os saves usam a posição. Armas com `st:1` são as iniciais (M1911, REMINGTON 870, M4A1).
-- **Todas as janelas (cards) têm botão ✕ fixo no topo**, e fecham também tocando fora ou com Esc (`open()` em `jogo/js/sistemas/overlay.js`). Na partida, o botão **⬅ LOBBY** (`#quit`) volta ao lobby. Não remova.
+- **Todas as janelas (cards) têm botão ✕ fixo no topo**, e fecham também tocando fora ou com Esc (`open()` em `jogo/js/nucleo/overlay.js`). Na partida, o botão **⬅ LOBBY** (`#quit`) volta ao lobby. Não remova.
 - O jogador **equipa até 3 armas** no menu ARMAS (`eqs` em `economia.js`, salvo em `sv.q`). Na partida: um slot por arma equipada + PUNHO. **Tocar na arma que já está na mão recarrega; tocar em outra troca.**
 - Botões do jogo usam **ícones SVG** (sprite no começo do `#game` em `jogo/index.html`: boneco pulando/agachado/deitado, mira, recarga, tiro, lobby...). Não volte para emoji (ficam cinza/quebrados em alguns aparelhos). Estilo em `jogo/css/jogo.css` (bloco "BOTÕES DO JOGO"). O minimapa é desenhado em `hud.js`.
 - **CACHE:** a cada atualização, mude a versão `?v=` em 3 lugares: `GAME_URL` no `index.html` da raiz, as tags `<script>/<link>` do `jogo/index.html` e `ver` em `jogo/js/carregamento/manifesto.js`. Sem isso o navegador pode mostrar arquivos velhos.
@@ -81,7 +88,7 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 
 ## Bala e cores das armas
 - Cada arma em `WP` tem `bv` (velocidade da bala), `rg` (alcance), `bn`/`bt` (comprimento/espessura do traço). A bala é um traço fino alinhado à direção (`render3d.js`) e anda em sub-passos de ~8px (`loop.js`) para não atravessar parede/inimigo.
-- As cores das armas 3D são por região em `colr()` dentro de `jogo/js/personagens/modelos-armas.js` (uma regra por arma, com o campo `m`). Arma nova sem regra usa as 3 cores padrão.
+- As cores das armas 3D são por região em `colr()` dentro de `jogo/js/armas/modelos-armas.js` (uma regra por arma, com o campo `m`). Arma nova sem regra usa as 3 cores padrão.
 
 ## Personagem 3D
 - `jogo/js/personagens/modelos.js` (humanoide com quadril/joelho/ombro/cotovelo encaixados) e `animacoes.js` (pose + IK de 2 ossos: as mãos seguram a arma; punho = guarda de boxe).
@@ -139,12 +146,12 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - Os ids e `data-p` NÃO mudam (lobby.js depende deles). Do pacote NÃO foram adicionados Luck Royale, Passe, Missões e número de squad (o jogo não tem essas funções). Os estilos antigos `.top/.me/.menu/.mode/.go` ficam no CSS sem uso.
 
 ## Gráficos e painel de configurações (v31)
-- `jogo/js/sistemas/graficos.js` cria `CAOS.gfx` (salvo em `localStorage` `gfx`, `gv:2`). **Padrão ao entrar = MÍNIMA** (predefinições: minima, baixa, media, alta). Campos (maior = melhor): `sh` sombras 0–3, `res` resolução 0–3, `tx` texturas 0–3, `aa` suavização, `fps` 30/45/60, `lb` lobby (0 = 2D, 1 = leve, 2 = completo), `cd` distância da câmera (0 normal, 1 longa x1.3, 2 muito longa x1.6; multiplica `dd` em `camRay()`), `fl` mostrar FPS.
+- `jogo/js/nucleo/graficos.js` cria `CAOS.gfx` (salvo em `localStorage` `gfx`, `gv:2`). **Padrão ao entrar = MÍNIMA** (predefinições: minima, baixa, media, alta). Campos (maior = melhor): `sh` sombras 0–3, `res` resolução 0–3, `tx` texturas 0–3, `aa` suavização, `fps` 30/45/60, `lb` lobby (0 = 2D, 1 = leve, 2 = completo), `cd` distância da câmera (0 normal, 1 longa x1.3, 2 muito longa x1.6; multiplica `dd` em `camRay()`), `fl` mostrar FPS.
 - **Textura NUNCA muda de tamanho** (sem pixelar/tremer). `CAOS.texLite(canvas)` deixa a MESMA textura mais leve: `tx=2` 35% de cor média, `tx=1` 65%, `tx=0` lisa em degradê suave (senoide periódica, sem emenda). Aplicado no chão/paredes (`render3d.js`) e nos painéis do lobby (`heroi3d.js`). Resolução nunca abaixo de 1; suavização fica ligada em todas as predefinições; sombras usam PCF com `bias`/`normalBias`.
 - `jogo/js/sistemas/painel-config.js`: painel de CONFIGURAÇÕES em tela cheia (estilo menu de jogo: abas à esquerda Gráficos/Controles/HUD/Conta, linhas com ◀ valor ▶). `openCfg()` (config.js) chama `openPanel()`. CSS no fim de `css/overlay.css` com prefixo `cp` (NÃO usar `.pt/.ph/.pr...`: já existem no lobby). Ao criar nova opção, adicione uma linha em `render()`.
 
 ## Armas em GLB, mapa Torre do Relógio e limpeza (v32)
-- **6 armas agora são GLB** (pacote do dono): AK-47, M4A1, MP5, SCAR, REMINGTON 870 e M1911, em `jogo/modelos/armas/<id>.glb`. Código em `js/personagens/armas-glb.js` (`GUNGLB` = caixa antiga + giro `ry` + `cut` de peças soltas; `CAOS.gunGlb(id)` carrega SOB DEMANDA quando a arma aparece na mão, via `g.userData.need()` chamado em `poseX`/`poseM`). O GLB é girado/escalado/centralizado para ocupar a mesma caixa do modelo antigo (+x = cano, origem = mão) e usa material Lambert (textura sem conversão de cor). As malhas antigas dessas 6 armas foram APAGADAS de `armas-3d.js` e as regras de cor de `modelos-armas.js`. As outras armas (peacemaker, espingarda, m249, awm, dragunov, rpg7) continuam em `GUNMESH`. Ícones `img/armas/<id>.png` das 6 foram refeitos a partir dos GLB novos.
+- **6 armas agora são GLB** (pacote do dono): AK-47, M4A1, MP5, SCAR, REMINGTON 870 e M1911, em `jogo/modelos/armas/<id>.glb`. Código em `js/armas/armas-glb.js` (`GUNGLB` = caixa antiga + giro `ry` + `cut` de peças soltas; `CAOS.gunGlb(id)` carrega SOB DEMANDA quando a arma aparece na mão, via `g.userData.need()` chamado em `poseX`/`poseM`). O GLB é girado/escalado/centralizado para ocupar a mesma caixa do modelo antigo (+x = cano, origem = mão) e usa material Lambert (textura sem conversão de cor). As malhas antigas dessas 6 armas foram APAGADAS de `armas-3d.js` e as regras de cor de `modelos-armas.js`. As outras armas (peacemaker, espingarda, m249, awm, dragunov, rpg7) continuam em `GUNMESH`. Ícones `img/armas/<id>.png` das 6 foram refeitos a partir dos GLB novos.
 - **Arma nova em GLB**: ponha `modelos/armas/<id>.glb` (frente = +Z, y = cima), adicione `<id>:{b:[xmin,xmax,ymin,ymax],ry}` em `GUNGLB` (a caixa decide tamanho/posição na mão) e a linha em `WP` com `m:'<id>'`.
 - **Mapa `clocktower` (TORRE DO RELÓGIO)**: `js/mapas/clocktower/mapa.js` + `modelos/mapas/clocktower.glb` (7 MB, baixado só ao escolher o mapa: o mapa tem `preload()` que o carregador (`CAOS.load`) espera). Mapa plano: só o nível principal (anel ao redor do platô central) é andável; platô/casas/bordas = paredes INVISÍVEIS geradas do modelo (campos de mapa novos: `hideWalls`, `noFloor`, `waterY`; `size` 1416x2400). Spawns/kits foram escolhidos em áreas livres. Para andar nos outros andares seria preciso suporte a altura no motor (não existe).
 - Minimapa agora limita a altura (mapas altos não cobrem a tela).
@@ -180,11 +187,11 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - Guarda do punho: alvos das mãos em coordenadas do corpo (`m.g.localToWorld`).
 
 ## v63: correções do mapa e da partida (leia antes de mexer no ranqueado)
-- **Estado real**: a partida é `jogo/js/lobby/ranqueado.js` (o motor antigo `loop.js/hud.js...` citado acima NÃO existe mais). Código do mapa em `jogo/js/mapa/` (carregado só ao apertar DECOLAR por `CAOS.loadMapa()` em `carregador.js`, lista em `manifesto.js` → `manifest.mapa`).
+- **Estado real**: a partida é `jogo/js/partida/ranqueado.js` (o motor antigo `loop.js/hud.js...` citado acima NÃO existe mais). Código do mapa em `jogo/js/mapa/` (carregado só ao apertar DECOLAR por `CAOS.loadMapa()` em `carregador.js`, lista em `manifesto.js` → `manifest.mapa`).
 - `js/mapa/fisica.js`: grade **CBM2** (`modelos/mapas/ranqueado.bin`, células de 0,5 m: altura + bloqueio). Corpo = cilindro, colide por 9 sondas, degraus/rampas por inclinação (`DECL`), gravidade sem quicar, **natação** (fundo < -0,9 m), limite do mundo ±316 m, `camera()` encurta o recuo em parede/chão.
 - `js/mapa/ambiente.js`: céu (domo + sol + nuvens), água com profundidade (fundo do mar tingido + piso de oceano), neve/névoa de altitude, luzes piscando + estrela da árvore de Natal (dados no nó `natal` do GLB).
-- `js/mapa/barco.js`: barco procedural nos nós `spawn_veiculo_barco`; botão EMBARCAR/SAIR; só navega em água funda.
-- `js/mapa/combate.js`: mira antiga (bolinha; bala sai da boca do cano para o ponto mirado), atira andando, recarga. `js/mapa/pvp.js`: alcance de tiro 150 m, jogadores só desenhados até 170 m, relevo até 430 m (mude só lá).
+- `js/veiculos/barco.js`: barco procedural nos nós `spawn_veiculo_barco`; botão EMBARCAR/SAIR; só navega em água funda.
+- `js/combate/combate.js`: mira antiga (bolinha; bala sai da boca do cano para o ponto mirado), atira andando, recarga. `js/combate/pvp.js`: alcance de tiro 150 m, jogadores só desenhados até 170 m, relevo até 430 m (mude só lá).
 - Morte é individual: `CAOS.partida.dano(n)`; ao morrer só quem morreu sai (card "VOLTAR AO LOBBY"). ⚙ pequena embaixo abre as configurações com o botão pequeno **VOLTAR AO LOBBY**.
 - HUD estilo Free Fire = `CAOS.controles.criar(el,{ff:true,...})` (só na partida; Mundo Plano continua igual). O site esconde a barra com o nome por `postMessage({caos:'partida',on})` do iframe.
 - **Ferramentas**: `ferramentas/corrigir_mapa.py entrada.glb saida.glb saida.bin` (usa `glbio.py`; corrige árvore, pedras+neve, estradas nas casas, presentes, barcos e GERA o .bin). Rode no GLB ORIGINAL do dono, não repetidamente no já corrigido (a árvore escalaria de novo). Testes: `node jogo/testes/fisica.test.js` (e `barco`, `combate`).
@@ -210,7 +217,7 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 
 ## v66: mapa limpo (contêineres, casa do morro, pontas de estrada) + BALÃO de transporte
 - `ferramentas/corrigir_mapa.py` (rode sempre no GLB ORIGINAL `git show 7aac342:jogo/modelos/mapas/ranqueado.glb`; precisa de numpy, scipy e scikit-image): remove TODOS os contêineres (`m_cont_*`, 7 grupos; a colisão some junto porque o .bin sai da malha); tira casa metida em encosta (relevo > 2 m sob a base) para o terreno plano mais perto (a casa azul em ~(281,-66) foi para ~(288,-67); se houver 1 árvore no lugar, ela sai com a copa); afila as pontas soltas das estradas (esqueleto da máscara → bico elíptico de `L_PONTA`=7 m, cor esmaece para a do chão) e cola TODAS as estradas no relevo (+5 a +9 cm; antes flutuavam até 40 cm). Pontas que terminam numa casa não são afiladas (o corte na parede é o acabamento).
-- **Balão** (`js/mapa/balao.js`, carregado no DECOLAR junto do mapa; modelo `modelos/balao/balao-natalino.glb` com animações Ambiente_Loop/AbrirChao/FecharChao; falhar o GLB não derruba a partida: começa em terra). **Só 1 balão.** A partida começa com o jogador DENTRO do cesto; o balão voa de `CFG.a` a `CFG.b` (de uma ponta da ilha à outra, ~39 s a 12 m/s, altura 110 m).
+- **Balão** (`js/veiculos/balao.js`, carregado no DECOLAR junto do mapa; modelo `modelos/balao/balao-natalino.glb` com animações Ambiente_Loop/AbrirChao/FecharChao; falhar o GLB não derruba a partida: começa em terra). **Só 1 balão.** A partida começa com o jogador DENTRO do cesto; o balão voa de `CFG.a` a `CFG.b` (de uma ponta da ilha à outra, ~39 s a 12 m/s, altura 110 m).
 - **Tempo de espera = `CFG.espera` (10 s) no topo de `balao.js`** (ou `localStorage.balao='{"espera":30}'` para testar). Depois dele toca AbrirChao (portas meia-lua do chão giram para baixo), aparece **SALTAR** (usa o botão de veículo `data-ed="veiculo"`, editável) e quem pisa no buraco cai; no fim da rota quem ficou é solto. Queda livre (máx. 42 m/s) → paraquedas abre sozinho a 45 m do chão ou no botão PARAQUEDAS → pouso sem dano (água = nado). Escala `CFG.escala`=.36 (cesto ~10 m, ~32 m² de piso em volta do buraco ≈ 1 m²/pessoa para 30 jogadores).
 - Integração em `ranqueado.js`: estado `voo` (`'balao'|'queda'|null`) + `voar()`/`pula()`; enquanto `voo` não dá para atirar/pular/agachar; aviso `.bl-info` (CSS no fim de `partida.css`). Teste da lógica: `node testes/balao.test.js` (rode dentro de `jogo/`).
 - Não verificado em WebGL real (sem rede/three aqui): aparência do balão, animação das portas e a pose do boneco em queda precisam de olho humano.
@@ -235,8 +242,8 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - Cache anterior: v68.
 
 ## v69: ROUPAS no Yago (Cofre) + parede do balão
-- **30 peças do dono** (10 calças, 10 tênis, 10 camisas): `modelos/roupas/<id>.bin|.jpg` + `roupas.json` (índice), miniaturas `img/roupas/<id>.jpg`, lista em `js/sistemas/roupas-dados.js` (`CAOS.ROUPAS` = [slot,id,nome,raridade]). Geradas por `ferramentas/preparar_roupas.py ORIGEM_YAGO.glb modelos/roupas PASTA_GLB...` (usa `pesos_pele()` de `preparar_personagem.py`; o corpo gerado continua IDÊNTICO: `yago.bin` não mudou).
-- **Como encaixa** (`js/personagens/roupas.js`): cada peça é um `SkinnedMesh` com os MESMOS pesos de pele do corpo, ligado ao MESMO esqueleto (`m.yago.skeleton`): dobra com quadril/joelho/ombro/tronco, sem ficar dura. O .bin traz também os triângulos do CORPO que a peça cobre (short, pele da barriga/braços/pernas, tênis do corpo): ao vestir, o índice do corpo (cópia por boneco `m.rpGeo`, atributos compartilhados) perde esses triângulos. Sem roupa = corpo inteiro (short e tênis do corpo voltam). Slot novo (chapéu, luva...): prefixo em `SLOTS` de `preparar_roupas.py` + `TEX` + linhas em `roupas-dados.js` + categoria já existente do Cofre.
+- **30 peças do dono** (10 calças, 10 tênis, 10 camisas): `modelos/roupas/<id>.bin|.jpg` + `roupas.json` (índice), miniaturas `img/roupas/<id>.jpg`, lista em `js/dados/roupas-dados.js` (`CAOS.ROUPAS` = [slot,id,nome,raridade]). Geradas por `ferramentas/preparar_roupas.py ORIGEM_YAGO.glb modelos/roupas PASTA_GLB...` (usa `pesos_pele()` de `preparar_personagem.py`; o corpo gerado continua IDÊNTICO: `yago.bin` não mudou).
+- **Como encaixa** (`js/roupas/roupas.js`): cada peça é um `SkinnedMesh` com os MESMOS pesos de pele do corpo, ligado ao MESMO esqueleto (`m.yago.skeleton`): dobra com quadril/joelho/ombro/tronco, sem ficar dura. O .bin traz também os triângulos do CORPO que a peça cobre (short, pele da barriga/braços/pernas, tênis do corpo): ao vestir, o índice do corpo (cópia por boneco `m.rpGeo`, atributos compartilhados) perde esses triângulos. Sem roupa = corpo inteiro (short e tênis do corpo voltam). Slot novo (chapéu, luva...): prefixo em `SLOTS` de `preparar_roupas.py` + `TEX` + linhas em `roupas-dados.js` + categoria já existente do Cofre.
 - **Bordas coladas** (z-fighting/atravessar): o script afasta 1,2 cm a barra da calça (sobre o tênis/bota) e 1 cm a barra da camisa (sobre a calça). Textura com "sangria" (padding) para não vazar branco do atlas nas bordas. Textura: calças 512², camisas/tênis 1024².
 - **Escolha**: Cofre > CAMISAS / CALÇAS / CALÇADOS (botão EQUIPAR vira REMOVER; sem nada equipado fica o short e o tênis do corpo). Salvo em `localStorage` `rp` = `{calcas:id,calcados:id,camisas:id}`; `CAOS.roupa.atualizar()` reaplica em todos os bonecos vivos (lobby, cofre, partida). Falha ao baixar uma peça = boneco continua sem ela.
 - **Balão — parede que empurra**: o nó `Barreira_Empurra` do GLB é um anel (r externo 12,1→9,8 u) que só era desenhado. Agora `CAOS.balao.empurra()` (`balao.js`, usada em `voar()` de `ranqueado.js`) prende o jogador DENTRO do anel enquanto ele fecha (nunca atravessa) e, com o chão aberto, empurra para o buraco (sem animação) até cair (`r < buraco-1`): ninguém fica parado na borda/centro. Constantes `MURO`/`MURO_FIM`/`MURO_FOLGA` copiadas das chaves da animação AbrirChao. Teste: `node testes/balao.test.js`.
@@ -245,8 +252,8 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 
 ## v70: PRÉVIA de roupas, aba PARAQUEDAS, paraquedas GLB e pose de queda
 - **Prévia no Cofre**: clicar numa roupa mostra ela no boneco do Cofre SEM gravar (`m.rpPrev={slot:id}` lido em `CAOS.roupa.aplicar`, só nesse boneco). Só **EQUIPAR** grava em `rp`. Trocar de aba, escolher outra peça ou fechar volta ao equipado (`previa()`/`limpaPrevia()` em `cofre.js`).
-- **Paraquedas**: aba PARAQUEDAS no Cofre. Lista em `js/sistemas/paraquedas-dados.js` (`CAOS.PARAQUEDAS=[id,nome,raridade]`); modelo `modelos/paraquedas/<id>.glb` (hoje `classico`); escolha em `localStorage` `pq` (EQUIPAR). Clicar mostra o paraquedas no palco (no lugar do boneco, gira ao arrastar). Para novo modelo: GLB + 1 linha na lista (miniatura opcional em `img/paraquedas/<id>.jpg`).
-- `js/personagens/paraquedas.js` (`CAOS.paraq`): carrega o GLB (cache), cria a instância com a mesma interface do paraquedas simples de `balao.js` (`mostrar(v,x,y,z,a,dt)`), toca `Balanco_Loop`, abre crescendo em 0,6 s. **Encaixe no boneco = `CAOS.paraq.AJ`** (`s`=.28 escala, `y`=.88 m altura da origem acima dos pés) — NÃO verificado visualmente: se estiver torto, ajuste só `AJ` (frente do modelo = +z, `rotation.y=π/2-a`). Se o GLB falhar, a partida usa o paraquedas simples.
+- **Paraquedas**: aba PARAQUEDAS no Cofre. Lista em `js/dados/paraquedas-dados.js` (`CAOS.PARAQUEDAS=[id,nome,raridade]`); modelo `modelos/paraquedas/<id>.glb` (hoje `classico`); escolha em `localStorage` `pq` (EQUIPAR). Clicar mostra o paraquedas no palco (no lugar do boneco, gira ao arrastar). Para novo modelo: GLB + 1 linha na lista (miniatura opcional em `img/paraquedas/<id>.jpg`).
+- `js/paraquedas/paraquedas.js` (`CAOS.paraq`): carrega o GLB (cache), cria a instância com a mesma interface do paraquedas simples de `balao.js` (`mostrar(v,x,y,z,a,dt)`), toca `Balanco_Loop`, abre crescendo em 0,6 s. **Encaixe no boneco = `CAOS.paraq.AJ`** (`s`=.28 escala, `y`=.88 m altura da origem acima dos pés) — NÃO verificado visualmente: se estiver torto, ajuste só `AJ` (frente do modelo = +z, `rotation.y=π/2-a`). Se o GLB falhar, a partida usa o paraquedas simples.
 - **Pose de queda** (por código, em `sobrepor()` de `animador.js`; `ctrl.queda` = 0 nada · 1 queda livre · 2 pendurado, ligado em `voar()` de `ranqueado.js`): queda livre = de bruços, braços/pernas abertos, cabeça erguida; paraquedas aberto = braços nas fitas e pernas balançando. A arma some durante a queda. Nenhum clipe de `rifle.json` foi mexido; velocidade não mudou.
 - Teste: `node testes/paraquedas.test.js` (dentro de `jogo/`). Não verificado em WebGL real: encaixe do paraquedas, poses de queda e prévia das roupas precisam de olho humano.
 - Cache anterior: v70.
@@ -256,4 +263,16 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - **Paraquedas menor**: `CAOS.paraq.AJ={s:.2,y:1.12}` (dossel ~1,5 m de raio; mochila nas costas; fitas logo acima dos ombros, mãos do boneco nelas). Continua NÃO verificado visualmente.
 - **Queda mais demorada** (`CFG` em `balao.js`): `altura` 110→135 m, `quedaMax` 42→30 m/s, `paraVel` 6→4,5 m/s, `paraAlt` 45→50 m (queda livre ~3,5 s, descida com paraquedas ~11 s).
 - **Miniatura** do paraquedas no Cofre: `img/paraquedas/<id>.jpg` (campo `img` já é preenchido pelo Cofre com esse caminho); a de `classico` foi gerada renderizando o GLB por software.
-- Cache atual: **v71**.
+- Cache anterior: v71.
+
+## v72: reorganização dos arquivos (SÓ mover, código igual) + ajustes da queda
+- **Nada de código mudou na reorganização**: só arquivos de lugar e caminhos atualizados (`jogo/index.html`, `manifesto.js`, testes, comentários e docs). A ordem de carregamento é a mesma. Mapa de pastas de `jogo/js/` (onde achar cada coisa):
+  - `nucleo/` utilitários, tela esticada `fit()` (`utils.js`), janelas (`overlay.js`), gráficos, economia/save, música · `carregamento/` manifesto e carregador sob demanda · `lib/` GLTFLoader (three r128)
+  - `dados/` listas editáveis: `armas-dados.js` (WP), `roupas-dados.js`, `paraquedas-dados.js`
+  - `lobby/` telas do lobby: `lobby.js`, `selecao.js` (modos/mapas), `config.js`, `cofre.js`, `heroi3d.js` (cena 3D), `transicao.js` + `partida.js` (tela de carregamento)
+  - `partida/` a partida: `ranqueado.js` (DECOLAR + cena da partida), `controles.js` (HUD/botões de tiro), `testes.js` (aba TESTES + Mundo Plano)
+  - `mapa/` `fisica.js` (grade de colisão/movimento) e `ambiente.js` (céu, água, dia/noite) · `veiculos/` `barco.js`, `balao.js` (balão + queda/paraquedas simples) · `combate/` `combate.js`, `pvp.js`
+  - `personagens/` `yago.js`, `modelos.js`, `animacoes.js` (poseN), `animador.js` (clipes + poses de queda) · `armas/` `armas-3d.js`, `armas-glb.js`, `modelos-armas.js` · `roupas/roupas.js` · `paraquedas/paraquedas.js`
+  - As seções antigas deste arquivo (v20–v69) citam caminhos antigos já corrigidos para os novos pelo mesmo script de substituição; se algum nome parecer não existir, procure pelo mapa acima.
+- **Ajustes da queda v72**: queda livre = mergulho com os braços COLADOS ao corpo (apontam para trás); pendurado = mãos nas alças como numa mochila (braço levemente à frente, antebraço dobrado até o peito). Paraquedas menor: `CAOS.paraq.AJ={s:.15,y:1.17,z:-.08}`. Descida mais lenta: `paraVel` 3,5 m/s e abre a `paraAlt` 60 m (altura do balão NÃO mudou: 135). Miniatura do Cofre agora `img/paraquedas/<id>.png` com fundo transparente.
+- Cache atual: **v72**.

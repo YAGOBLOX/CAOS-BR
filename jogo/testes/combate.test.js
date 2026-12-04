@@ -1,4 +1,4 @@
-const fs=require('fs'),F=require('../js/mapa/fisica.js'),C=require('../js/mapa/combate.js'),P=require('../js/mapa/pvp.js');
+const fs=require('fs'),F=require('../js/mapa/fisica.js'),C=require('../js/combate/combate.js'),P=require('../js/combate/pvp.js');
 const G=F.ler(fs.readFileSync(process.argv[2]||'modelos/mapas/ranqueado.bin'));let f=0;const ok=(c,m)=>{if(!c){f++;console.log('FALHOU:',m)}};
 const y=G.altura(6,36);
 // tiro reto em campo aberto não acerta nada em 100 m (ou bate no chão longe)

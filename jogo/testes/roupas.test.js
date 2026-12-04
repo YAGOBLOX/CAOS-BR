@@ -12,7 +12,7 @@ for(const id of ids){const p=ix.pecas[id],b=fs.readFileSync('modelos/roupas/'+id
  assert(I.every(v=>v<n),id+': índice fora da malha');
  const oc=new Uint16Array(b.buffer.slice(b.byteOffset+o+n*8+p.nt*6,b.byteOffset+b.length));assert(oc.every(v=>v<yj.nt),id+': triângulo do corpo inválido');
  assert(fs.existsSync('modelos/roupas/'+id+'.jpg')&&fs.existsSync('img/roupas/'+id+'.jpg'),id+': falta textura/miniatura');tot+=b.length}
-global.THREE=undefined;eval(fs.readFileSync('js/sistemas/roupas-dados.js','utf8'));
+global.THREE=undefined;eval(fs.readFileSync('js/dados/roupas-dados.js','utf8'));
 assert.strictEqual(CAOS.ROUPAS.length,ids.length);for(const r of CAOS.ROUPAS)assert(ix.pecas[r[1]]&&ix.pecas[r[1]].slot===r[0],r[1]+': slot diferente entre roupas-dados.js e roupas.json');
 console.log('arquivos OK:',ids.length,'peças,',Math.round(tot/1024),'KB de malhas');
 // ---- lógica de vestir com THREE falso ----
@@ -24,7 +24,7 @@ global.THREE={BufferAttribute:BA,BufferGeometry:BG,SkinnedMesh:Sk,Matrix4:class{
  TextureLoader:class{load(u,ok){const t={};setTimeout(()=>ok(t),0);return t}}};
 global.fetch=async u=>{const f=u.split('?')[0];if(f.endsWith('.json'))return{ok:true,json:async()=>ix};const b=fs.readFileSync(f);return{ok:true,arrayBuffer:async()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}};
 const store={};global.localStorage={getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v}};
-eval(fs.readFileSync('js/personagens/roupas.js','utf8'));
+eval(fs.readFileSync('js/roupas/roupas.js','utf8'));
 const idx=new Uint16Array(yj.nt*3).map((_,i)=>i%1000),body=new Sk(new BG(),{});body.geometry.setAttribute('position',new BA(new Float32Array(9),3));body.geometry.setIndex(new BA(idx,1));body.skeleton={};
 CAOS.yago={ok:true,dados:yj,geo:body.geometry};
 const m={yago:body,g:new Obj(),M:[]};

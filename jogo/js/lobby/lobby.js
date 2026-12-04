@@ -7,7 +7,7 @@ try{if(typeof coins==='number')$('#coins').textContent=coins}catch(e){}
 const soon=nome=>open('<h2>'+nome+'</h2>Em breve. Este botão já está no lobby, mas a função dele chega numa próxima etapa.');
 document.querySelectorAll('#ui [data-p]').forEach(b=>b.addEventListener('click',()=>b.dataset.p==='Configurações'?CAOS.abrirConfig():b.dataset.p==='Cofre'?CAOS.abrirCofre():soon(b.dataset.p)));
 $('#bModos').onclick=()=>CAOS.abrirSelecao();   // MODOS: abre a seleção de mapas e modos (js/lobby/selecao.js)
-$('#go').onclick=()=>CAOS.decolar();   // DECOLAR: plaquinha + contagem de 5 s + partida (js/lobby/ranqueado.js)
+$('#go').onclick=()=>CAOS.decolar();   // DECOLAR: plaquinha + contagem de 5 s + partida (js/partida/ranqueado.js)
 // selo vermelho do botão de cartas: escondido por padrão. Quando existir sistema de mensagens, chame CAOS.avisoCartas(qtd) (0 = esconde).
 CAOS.avisoCartas=n=>{const b=$('#bdgMail');n=+n||0;b.hidden=n<=0;b.textContent=n>9?'9+':n>0?n:''};
 CAOS.musica.iniciar();   // a música do lobby já começa quando o jogo abre (volume e faixa em CONFIGURAÇÕES)

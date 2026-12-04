@@ -1,5 +1,5 @@
 /* CAOS BR FPS · painel de CONFIGURAÇÕES (v49), aberto pela engrenagem do lobby. Abas à esquerda; por enquanto só "Configurações Gerais".
-   Opções: MÚSICA DO LOBBY (faixa) e VOLUME DA MÚSICA (0–100%; 0 desliga de vez). Dados e áudio em js/sistemas/musica.js.
+   Opções: MÚSICA DO LOBBY (faixa) e VOLUME DA MÚSICA (0–100%; 0 desliga de vez). Dados e áudio em js/nucleo/musica.js.
    Nova opção = uma linha .cf-row em render(). Nova aba = um botão em .cf-tabs. Estilo: css/config.css. */
 CAOS.abrirConfig=function(){
  const st=document.getElementById('stage');if(!st||document.getElementById('cfg'))return;
@@ -25,7 +25,7 @@ CAOS.abrirConfig=function(){
   const r=list.querySelector('input'),o=list.querySelector('output'),s=list.querySelector('.cf-st');
   r.oninput=()=>{const n=+r.value;r.style.setProperty('--p',n+'%');o.textContent=n+'%';s.textContent=n<=0?'Desligada: o áudio fica totalmente parado.':'Ajuste de 0% a 100%.';M.setVolume(n)};
  }
- // abas: GERAIS (render acima, inalterada) e TESTES (opções em CAOS.testes.opcoes, js/lobby/testes.js)
+ // abas: GERAIS (render acima, inalterada) e TESTES (opções em CAOS.testes.opcoes, js/partida/testes.js)
  const h3=el.querySelector('h3');
  function renderTestes(){
   const T=(CAOS.testes&&CAOS.testes.opcoes)||[];

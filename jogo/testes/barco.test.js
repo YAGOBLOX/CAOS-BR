@@ -1,4 +1,4 @@
-const fs=require('fs'),F=require('../js/mapa/fisica.js'),B=require('../js/mapa/barco.js');
+const fs=require('fs'),F=require('../js/mapa/fisica.js'),B=require('../js/veiculos/barco.js');
 const G=F.ler(fs.readFileSync(process.argv[2]||'modelos/mapas/ranqueado.bin'));let f=0;const ok=(c,m)=>{if(!c){f++;console.log('FALHOU:',m)}};
 // spawn do barco leste (movido p/ água funda): tem que estar em água funda e livre
 const spawns=[[168.5,-52.8,0],[-54.8,154.5,-1.5708],[214.5,-62.7,3.1416],[-40.8,219.6,1.5708]];

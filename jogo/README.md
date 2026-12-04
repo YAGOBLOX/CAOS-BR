@@ -28,7 +28,7 @@ Só o **lobby** e o **boneco principal** (o primeiro modelo simples do jogo). No
 - **Só a interface por enquanto** (listas vazias). Para adicionar no futuro: `CAOS.selecao.modos.push({id,nome,desc})`, `CAOS.selecao.mapas.push({id,nome,img,modos:[ids]})` e `CAOS.selecao.aoConfirmar=({modo,mapa})=>{...}`.
 
 ## Aba TESTES e MUNDO PLANO (v55)
-- Engrenagem → **CONFIGURAÇÕES** → aba **TESTES** (abaixo de "Configurações gerais"). Opções em `CAOS.testes.opcoes` (`js/lobby/testes.js`; estilo em `css/testes.css`); nova opção de teste = um `push`.
+- Engrenagem → **CONFIGURAÇÕES** → aba **TESTES** (abaixo de "Configurações gerais"). Opções em `CAOS.testes.opcoes` (`js/partida/testes.js`; estilo em `css/testes.css`); nova opção de teste = um `push`.
 - **Mundo Plano**: chão cinza liso com grade (1 quadrado ≈ 1 m, linha grossa a cada 8), sem construções nem obstáculos; o boneco do lobby anda nele (WASD/setas, SHIFT corre, arrastar gira a câmera, roda do mouse dá zoom; no celular: analógico + botões de tiro, ver Controles de tiro). ✕/Esc volta às configurações; o lobby 3D fica pausado enquanto aberto.
 - **Pronto para animações** (ainda nenhuma): `CAOS.testes.mundoPlano` expõe `estado`, `boneco`, `cena`, `camera`, `pose` (troque por outra função para animar) e `ganchos` (funções chamadas a cada quadro). Detalhes no topo de `testes.js`.
 
@@ -59,12 +59,12 @@ Só o **lobby** e o **boneco principal** (o primeiro modelo simples do jogo). No
   | sem clipe (o cérebro devolve `{ok:false,motivo}` e mantém a animação atual) | — | atirar/recarregar andando ou ajoelhado, impacto em pé ou deitado, pular deitado |
 
   Regras: ação em curso (pular, recarregar, sacar...) não é interrompida por outra; só `dano`/`morrer`/`reviver` interrompem. Caído, o personagem ignora tudo até reviver. Testes do cérebro: situações × clipes (87 verificações, tempo simulado).
-- **Controles de tiro** (`js/lobby/controles.js` + fim de `css/testes.css`, usados no Mundo Plano; reaproveitáveis em outra tela): analógico de andar à esquerda; **ATIRAR** grande à direita (base + bolinha que segue o dedo; segurar atira; arrastar gira a câmera sem parar de atirar); em arco: PULAR, RECARREGAR, AGACHAR, DEITAR, SACAR; CORRER ao lado do analógico. **RESET · MORRER** fica separado, no canto superior direito, junto de TOMAR TIRO (1º toque mata; o botão vira REVIVER). Posições em px do palco 800x450 (conversão de toque por `toStage`, que respeita o palco esticado/girado).
+- **Controles de tiro** (`js/partida/controles.js` + fim de `css/testes.css`, usados no Mundo Plano; reaproveitáveis em outra tela): analógico de andar à esquerda; **ATIRAR** grande à direita (base + bolinha que segue o dedo; segurar atira; arrastar gira a câmera sem parar de atirar); em arco: PULAR, RECARREGAR, AGACHAR, DEITAR, SACAR; CORRER ao lado do analógico. **RESET · MORRER** fica separado, no canto superior direito, junto de TOMAR TIRO (1º toque mata; o botão vira REVIVER). Posições em px do palco 800x450 (conversão de toque por `toStage`, que respeita o palco esticado/girado).
 - **Lobby** (`heroi3d.js`): parado com o rifle; a cada 12–24 s uma espera aleatória (`sacar` ou `recarregar`) e volta sozinho ao parado. Sem os dados (ou se falharem) segue com o `poseN`.
 - Novo pacote de animações: rode `fbx_para_json.py` com os FBX novos e adicione a linha em `CLIPS` (id, nome, laço, lobby, grupo).
 
 ## Modo/mapa RANQUEADO, DECOLAR e partida (v60–v61)
-- **Seleção**: `js/lobby/ranqueado.js` registra o modo `ranqueado` e o mapa `ranqueado` (capa `img/mapas/ranqueado.png`, brilho animado quando selecionado, CSS no fim de `selecao.css`). Tocar no mapa seleciona na hora (sem botão CONFIRMAR) e volta ao lobby; a escolha fica em `localStorage` `selp`.
+- **Seleção**: `js/partida/ranqueado.js` registra o modo `ranqueado` e o mapa `ranqueado` (capa `img/mapas/ranqueado.png`, brilho animado quando selecionado, CSS no fim de `selecao.css`). Tocar no mapa seleciona na hora (sem botão CONFIRMAR) e volta ao lobby; a escolha fica em `localStorage` `selp`.
 - **DECOLAR** (`CAOS.decolar()`): sem escolha, avisa para usar MODOS. Com escolha: a **plaquinha** (`img/ui/placa.png`, recortada da imagem do dono; `css/partida.css`) desce, conta **5…1 (1 s por número, ~5,9 s no total)** e sobe; o mapa começa a baixar no clique e, se não terminou, aparece a tela de carregamento. Depois abre a partida.
 - **Mapa**: `modelos/mapas/ranqueado.glb` (16 MB, o `mapa_visual_jogo.glb` do dono, ±320 m, chunks por distância como no `mapa_loader.js`) e `ranqueado.bin` (grade CBM2 de 0,5 m: altura + bloqueio + altura do bloqueio, gerada por `ferramentas/corrigir_mapa.py` junto com o `ranqueado.glb`; troncos/paredes/pedras bloqueiam, píeres sobre a água são chão, água funda e inclinação > 48° bloqueiam). Só baixa ao escolher/decolar; é descartado ao sair.
 - **Proporção**: o boneco tem ~58,8 unidades = **1,8 m** (`K` em `ranqueado.js`). Andar 2,3 m/s, correr 3,8 m/s. Para ajustar o tamanho do boneco no mapa, mude só `K`; a câmera fica a 4,4 m (`dist`).
@@ -72,10 +72,10 @@ Só o **lobby** e o **boneco principal** (o primeiro modelo simples do jogo). No
 - Limites: a colisão é por grade (sem andares dentro das casas nem escadas); sombras desligadas no mapa; as luzes do GLB foram trocadas por luzes do jogo.
 
 ## Música e configurações (v49)
-- `audio/espirito-natalino.mp3` toca no lobby assim que o jogo abre (`CAOS.musica.iniciar()` em `lobby.js`), em **loop sem pausa** (`js/sistemas/musica.js`, Web Audio: o silêncio das pontas é cortado do loop e há um limitador contra estouro). Se o navegador bloquear o som, começa no 1º toque.
+- `audio/espirito-natalino.mp3` toca no lobby assim que o jogo abre (`CAOS.musica.iniciar()` em `lobby.js`), em **loop sem pausa** (`js/nucleo/musica.js`, Web Audio: o silêncio das pontas é cortado do loop e há um limitador contra estouro). Se o navegador bloquear o som, começa no 1º toque.
 - Engrenagem do lobby → painel **CONFIGURAÇÕES** (`js/lobby/config.js`, `css/config.css`; abas à esquerda, aba "Configurações Gerais"): **Música do lobby** (faixa "Espírito Natalino") e **Volume da música** 0–100%. Em **0%** a música para e o áudio é liberado da memória. Salvo em `localStorage` `mus`.
 - Ao fim da aba há o botão **Sair do jogo / VOLTAR AO SITE** (chama `closeGame()` do site, que remove o iframe). O botão VOLTAR antigo da barra do site foi removido.
-- Segurar o dedo não abre menu do navegador/sistema: `user-select:none`, `-webkit-touch-callout:none` (`css/base.css`) e `contextmenu/selectstart/dragstart` bloqueados (`js/sistemas/utils.js`).
+- Segurar o dedo não abre menu do navegador/sistema: `user-select:none`, `-webkit-touch-callout:none` (`css/base.css`) e `contextmenu/selectstart/dragstart` bloqueados (`js/nucleo/utils.js`).
 - Nova faixa: MP3 em `audio/` + uma linha em `FAIXAS` (musica.js).
 
 ## Tela de carregamento (v44/v45)
@@ -88,13 +88,18 @@ Só o **lobby** e o **boneco principal** (o primeiro modelo simples do jogo). No
 index.html              lobby
 css/                    base, lobby, overlay (janela de aviso)
 js/
-  carregamento/         manifesto.js (arquivos do boneco) + carregador.js (carrega three.js e o boneco em 2º plano)
-  lobby/                lobby.js (perfil e DECOLAR) + heroi3d.js (cena 3D) + transicao.js (carregamento) + partida.js (tarefas)
-  sistemas/             utils (fit() esticado — NÃO MEXER), overlay, graficos (valores fixos),
-                        armas-dados (lista WP), economia (moedas e arma equipada, só leitura)
-  personagens/          modelos.js (boneco simples), animacoes.js (poseN), modelos-armas.js,
-                        armas-3d.js, armas-glb.js
-  lib/GLTFLoader.js     carrega as armas em GLB
+  nucleo/               utils (fit() esticado — NÃO MEXER), overlay, graficos, economia (moedas/saves), musica
+  carregamento/         manifesto.js (versão + lista de arquivos) + carregador.js (carrega three.js, boneco e mapa sob demanda)
+  lib/                  GLTFLoader.js (three r128)
+  dados/                listas editáveis: armas-dados (WP), roupas-dados, paraquedas-dados
+  lobby/                lobby, selecao (modos/mapas), config, cofre, heroi3d (cena 3D), transicao + partida (tela de carregamento)
+  partida/              ranqueado (DECOLAR + partida), controles (HUD/botões de tiro), testes (aba TESTES + Mundo Plano)
+  mapa/                 fisica (colisão/movimento), ambiente (céu, água, dia/noite)
+  veiculos/             barco, balao (balão + queda/paraquedas simples)
+  combate/              combate, pvp
+  personagens/          yago, modelos (boneco simples), animacoes (poseN), animador (clipes + poses de queda)
+  armas/                armas-3d, armas-glb, modelos-armas
+  roupas/               roupas.js (veste o Yago)        paraquedas/   paraquedas.js (GLB do paraquedas)
 modelos/armas/          armas em GLB   ·   img/armas/   ícones das armas   ·   img/lobby/fundo.jpg   textura do lobby
 ```
 
@@ -111,5 +116,5 @@ Para recuperar qualquer parte, procure o commit anterior à "Limpa o jogo" no hi
 2. Só depois, criar os mapas (e o motor da partida volta junto com eles).
 
 ## Regras que continuam valendo
-- O jogo é **deitado (800×450)** e a tela é **esticada** para preencher tudo (`fit()` em `js/sistemas/utils.js`, escala `sx` ≠ `sy`). Não volte para escala uniforme.
+- O jogo é **deitado (800×450)** e a tela é **esticada** para preencher tudo (`fit()` em `js/nucleo/utils.js`, escala `sx` ≠ `sy`). Não volte para escala uniforme.
 - Cache: ao atualizar, mude o `?v=` do `index.html` e o `ver` em `js/carregamento/manifesto.js`.
