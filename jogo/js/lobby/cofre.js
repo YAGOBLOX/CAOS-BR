@@ -40,7 +40,7 @@
  C.itens.conjuntos.push({id:'principal',nome:'PERSONAGEM PRINCIPAL',raro:0,boneco:true});C.equipados.conjuntos='principal';
  // v69: roupas do dono (CAOS.ROUPAS, js/sistemas/roupas-dados.js). O que está vestido fica em localStorage `rp`; CAOS.roupa (personagens/roupas.js) aplica no boneco.
  (CAOS.ROUPAS||[]).forEach(r=>{if(C.itens[r[0]])C.itens[r[0]].push({id:r[1],nome:r[2],raro:r[3],img:'img/roupas/'+r[1]+'.jpg',roupa:true})});
- (CAOS.PARAQUEDAS||[]).forEach(r=>{C.itens.paraquedas.push({id:r[0],nome:r[1],raro:r[2],img:'img/paraquedas/'+r[0]+'.jpg',paraq:true})});if(CAOS.paraq&&CAOS.paraq.sel())C.equipados.paraquedas=CAOS.paraq.sel();
+ (CAOS.PARAQUEDAS||[]).forEach(r=>{C.itens.paraquedas.push({id:r[0],nome:r[1],raro:r[2],img:'img/paraquedas/'+r[0]+'.png',paraq:true})});if(CAOS.paraq&&CAOS.paraq.sel())C.equipados.paraquedas=CAOS.paraq.sel();
  try{const rp=JSON.parse(localStorage.getItem('rp'))||{};for(const k in rp)if(C.itens[k]&&C.itens[k].some(x=>x.id===rp[k]))C.equipados[k]=rp[k]}catch(e){}
  const vestir=(cat,id)=>{const ok=C.itens[cat]&&C.itens[cat].some(x=>x.roupa);if(!ok)return;let o={};try{o=JSON.parse(localStorage.getItem('rp'))||{}}catch(e){}if(id)o[cat]=id;else delete o[cat];try{localStorage.setItem('rp',JSON.stringify(o))}catch(e){}if(CAOS.roupa)CAOS.roupa.atualizar()};
  const svg=(id,cl)=>'<svg class="'+(cl||'')+'" viewBox="0 0 24 24">'+ICO[id]+'</svg>';
@@ -76,7 +76,7 @@
   // v70: mostra um paraquedas (GLB) no palco no lugar do boneco; id vazio volta ao boneco
   parar.paraq=id=>{pqId=id||null;if(!sc||!mm)return;if(pqI){pqI.dispose();sc.remove(pqW);pqI=pqW=null}mm.g.visible=!id;if(!id||!CAOS.paraq)return;
    CAOS.paraq.carregar(id).then(gl=>{if(!vivo||pqId!==id||!gl)return;const i=CAOS.paraq.criar(null,gl);if(!i)return;if(pqI){pqI.dispose();sc.remove(pqW)}
-    const w=new THREE.Group();w.scale.setScalar(12);w.position.y=-2;w.add(i.g);sc.add(w);pqW=w;pqI=i})};
+    const w=new THREE.Group();w.scale.setScalar(16);w.position.y=-2;w.add(i.g);sc.add(w);pqW=w;pqI=i})};
   parar.reaplica=()=>{if(mm&&CAOS.roupa)CAOS.roupa.aplicar(mm)};
   return parar;
  }

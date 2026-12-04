@@ -19,8 +19,8 @@
   escala:.36,                // modelo → metros: cesto ~10 m de diâmetro (cabem 30 pessoas), balão ~27 m de altura
   piso:2.2,                  // altura do piso do cesto no modelo (u)
   raioCesto:13.7,raioBuraco:8.6,   // medidas do modelo (u): cesto e buraco do chão
-  paraAlt:50,                // o paraquedas abre sozinho a esta altura do chão (m)
-  quedaMax:30,paraVel:4.5,gravQ:26 // velocidade máxima de queda livre, de descida com paraquedas (m/s) e aceleração
+  paraAlt:60,                // o paraquedas abre sozinho a esta altura do chão (m)
+  quedaMax:30,paraVel:3.5,gravQ:26 // velocidade máxima de queda livre, de descida com paraquedas (m/s) e aceleração
  };
  function cfg(){const c=Object.assign({},CFG);try{const o=JSON.parse(localStorage.getItem('balao')||'null');if(o&&typeof o==='object')for(const k in o){if(k in CFG&&(typeof o[k]==='number'||Array.isArray(o[k])))c[k]=o[k]}}catch(e){}return c}
  const clamp=(v,a,b)=>v<a?a:v>b?b:v;

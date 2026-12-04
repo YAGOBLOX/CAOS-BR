@@ -213,14 +213,14 @@
     const ap=C.apose||(C.apose=amostra(L.atirar,L.atirar.dur)),w=M.m,tr=C.p===0?[1,2,7,8,9,10]:[7,8,9,10];
     for(const i of tr)pose.q[i]=nl(pose.q[i],ap.q[i],w);for(let i=0;i<3;i++)pose.gu[i]+=(ap.gu[i]-pose.gu[i])*w}
    if(M.q1>.01||M.q2>.01){for(let i=0;i<11;i++)pose.q[i]=nl(pose.q[i],[0,0,0,1],Math.min(1,M.q1+M.q2))}   // v70: queda/paraquedas partem do corpo reto (braços e pernas retos), não da pose de fuzil
-   if(M.q1>.01){   // v70 MERGULHO: de cabeça para a frente e para baixo, braços esticados juntos acima da cabeça, pernas juntas e retas
+   if(M.q1>.01){   // v70/v72 MERGULHO: de cabeça para a frente e para baixo, braços COLADOS ao corpo (apontam para trás), pernas juntas e retas
     const w=M.q1;
-    for(const i of[7,8,9,10])gira(pose,i,2,w*178);                 // braços retos para cima (no mergulho apontam à frente), um ao lado do outro
-    gira(pose,2,2,w*-18);                                            // cabeça entre os braços, olhando um pouco à frente
+    gira(pose,2,2,w*-18);                                            // cabeça levemente erguida, olhando à frente
     for(let i=0;i<11;i++)gira(pose,i,2,-w*122)}                      // corpo todo inclina: cabeça para frente/baixo
-   if(M.q2>.01){   // v70 PENDURADO NO PARAQUEDAS: de pé, braços retos para cima nas fitas, pernas soltas balançando de leve
+   if(M.q2>.01){   // v72 PENDURADO: de pé, mãos nas alças do arreio (como quem segura as alças de uma mochila), cotovelos dobrados; pernas soltas balançando de leve
     const w=M.q2,s=Math.sin(C.t*1.6)*w;
-    gira(pose,7,0,w*168);gira(pose,8,0,w*168);gira(pose,9,0,-w*168);gira(pose,10,0,-w*168);
+    for(const i of[7,9])gira(pose,i,2,w*14);for(const i of[8,10])gira(pose,i,2,w*138);   // braço um pouco à frente, antebraço sobe até o peito
+    gira(pose,7,0,w*6);gira(pose,8,0,w*6);gira(pose,9,0,-w*6);gira(pose,10,0,-w*6);
     gira(pose,3,2,w*(6+s*3));gira(pose,5,2,w*(3-s*3));gira(pose,4,2,-w*(12+s*3));gira(pose,6,2,-w*(8-s*3))}
    if(M.f>.01){   // morto deitado: braços abertos e cabeça caída de lado
     const w=M.f;gira(pose,7,1,w*32);gira(pose,8,1,w*40);gira(pose,9,1,-w*32);gira(pose,10,1,-w*40);gira(pose,2,1,w*28);gira(pose,2,2,-w*12)}
