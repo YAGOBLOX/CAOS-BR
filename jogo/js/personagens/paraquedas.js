@@ -1,10 +1,10 @@
 /* CAOS BR FPS · PARAQUEDAS em GLB (v70). Modelos em modelos/paraquedas/<id>.glb, lista em js/sistemas/paraquedas-dados.js, escolha em localStorage `pq`.
    - CAOS.paraq.carregar(id) → Promise<gltf|null> (null se falhar: a partida usa o paraquedas simples de balao.js).
    - CAOS.paraq.criar(sc,gltf) → {g,mostrar(v,x,y,z,a,dt),dispose}: mesma interface do paraquedas simples. (x,y,z) = PÉS do boneco, a = direção do boneco.
-     O arreio fica preso ao boneco: AJ.s = escala do modelo (o dossel tem ~2,1 m de raio) e AJ.y = altura da origem do modelo acima dos pés
-     (fitas dos ombros ~1,45 m, arreio da cintura para cima). Se o encaixe parecer torto com outro modelo, ajuste só AJ.
+     O arreio fica preso ao boneco: AJ.s = escala do modelo (o dossel tem ~1,5 m de raio) e AJ.y = altura da origem do modelo acima dos pés
+     (mochila do arreio nas costas, fitas logo acima dos ombros, mãos do boneco nelas). Se o encaixe parecer torto com outro modelo, ajuste só AJ.
    - Anima "Balanco_Loop" (se existir) e abre crescendo em ~0,6 s. O modelo é compartilhado (cache): dispose não apaga geometria/material. */
-CAOS.paraq={cache:{},AJ:{s:.28,y:.88},
+CAOS.paraq={cache:{},AJ:{s:.2,y:1.12},
  sel(){const l=CAOS.PARAQUEDAS||[];try{const v=localStorage.getItem('pq');if(v&&l.some(x=>x[0]===v))return v}catch(e){}return l[0]?l[0][0]:null},
  definir(id){try{localStorage.setItem('pq',id)}catch(e){}},
  carregar(id){

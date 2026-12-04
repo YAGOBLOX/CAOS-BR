@@ -249,4 +249,11 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - `js/personagens/paraquedas.js` (`CAOS.paraq`): carrega o GLB (cache), cria a instância com a mesma interface do paraquedas simples de `balao.js` (`mostrar(v,x,y,z,a,dt)`), toca `Balanco_Loop`, abre crescendo em 0,6 s. **Encaixe no boneco = `CAOS.paraq.AJ`** (`s`=.28 escala, `y`=.88 m altura da origem acima dos pés) — NÃO verificado visualmente: se estiver torto, ajuste só `AJ` (frente do modelo = +z, `rotation.y=π/2-a`). Se o GLB falhar, a partida usa o paraquedas simples.
 - **Pose de queda** (por código, em `sobrepor()` de `animador.js`; `ctrl.queda` = 0 nada · 1 queda livre · 2 pendurado, ligado em `voar()` de `ranqueado.js`): queda livre = de bruços, braços/pernas abertos, cabeça erguida; paraquedas aberto = braços nas fitas e pernas balançando. A arma some durante a queda. Nenhum clipe de `rifle.json` foi mexido; velocidade não mudou.
 - Teste: `node testes/paraquedas.test.js` (dentro de `jogo/`). Não verificado em WebGL real: encaixe do paraquedas, poses de queda e prévia das roupas precisam de olho humano.
-- Cache atual: **v70**.
+- Cache anterior: v70.
+
+## v71: ajustes da queda (mergulho, paraquedas menor, queda mais demorada, miniatura)
+- **Mergulho** (`sobrepor()` em `animador.js`, `ctrl.queda=1`): em vez de abrir braços, a queda livre parte do corpo RETO (todas as peças misturadas com a rotação identidade, não com a pose de fuzil — era isso que deixava os braços tortos) e faz: braços esticados juntos acima da cabeça, pernas juntas, corpo inclinado 122° (cabeça para frente/baixo). Paraquedas aberto (`queda=2`): de pé, braços retos para cima (168°) nas fitas, pernas soltas balançando de leve.
+- **Paraquedas menor**: `CAOS.paraq.AJ={s:.2,y:1.12}` (dossel ~1,5 m de raio; mochila nas costas; fitas logo acima dos ombros, mãos do boneco nelas). Continua NÃO verificado visualmente.
+- **Queda mais demorada** (`CFG` em `balao.js`): `altura` 110→135 m, `quedaMax` 42→30 m/s, `paraVel` 6→4,5 m/s, `paraAlt` 45→50 m (queda livre ~3,5 s, descida com paraquedas ~11 s).
+- **Miniatura** do paraquedas no Cofre: `img/paraquedas/<id>.jpg` (campo `img` já é preenchido pelo Cofre com esse caminho); a de `classico` foi gerada renderizando o GLB por software.
+- Cache atual: **v71**.
