@@ -23,8 +23,9 @@
   c.prom=c.pronto=CAOS.loadMapa().then(()=>Promise.all([
    new Promise((ok,fail)=>new THREE.GLTFLoader().load('modelos/mapas/ranqueado.glb?v='+CAOS.ver,ok,ev=>{if(ev&&ev.total)c.p=Math.min(.97,ev.loaded/ev.total)},fail)),
    fetch('modelos/mapas/ranqueado.bin?v='+CAOS.ver).then(r=>{if(!r.ok)throw new Error('ranqueado.bin '+r.status);return r.arrayBuffer()}),
-   new Promise(ok=>new THREE.GLTFLoader().load('modelos/balao/balao-natalino.glb?v='+CAOS.ver,ok,undefined,err=>{console.warn('balão não carregou; a partida começa em terra',err);ok(null)}))   // o balão falhar não derruba o mapa
-  ])).then(([g,b,bal])=>{c.gltf=g;c.balao=bal;c.grade=CAOS.fisica.ler(b);c.ok=true;c.fim=true;c.p=1;return c}).catch(e=>{c.erro=e;c.fim=true;console.error('mapa ranqueado: falhou o carregamento',e);throw e});
+   new Promise(ok=>new THREE.GLTFLoader().load('modelos/balao/balao-natalino.glb?v='+CAOS.ver,ok,undefined,err=>{console.warn('balão não carregou; a partida começa em terra',err);ok(null)})),   // o balão falhar não derruba o mapa
+   CAOS.paraq?CAOS.paraq.carregar(CAOS.paraq.sel()):null   // v70: paraquedas escolhido no Cofre (null = usa o simples)
+  ])).then(([g,b,bal,par])=>{c.gltf=g;c.balao=bal;c.paraq=par;c.grade=CAOS.fisica.ler(b);c.ok=true;c.fim=true;c.p=1;return c}).catch(e=>{c.erro=e;c.fim=true;console.error('mapa ranqueado: falhou o carregamento',e);throw e});
   return c.pronto;
  }
  // avisa o site (a página que contém o jogo) para esconder a barra com o nome durante a partida
@@ -96,7 +97,7 @@
   // jogador: boneco do lobby dentro de um grupo em escala K (metros); leva as armas equipadas + punho
   const m=humanoid(slotsWP);m.relax=1;const wr=new R.Group();wr.scale.setScalar(K);wr.add(m.g);sc.add(wr);
   let bl=null,pq=null,voo=null,qs=null,lx=0,lz=0,abrirP=false,txtInfo='';
-  try{if(M.balao&&CAOS.balao){bl=CAOS.balao.criar({sc,gltf:M.balao});pq=CAOS.balao.paraquedas(sc);voo='balao'}}catch(err){console.warn('balão falhou; a partida começa em terra',err);bl=null;voo=null}
+  try{if(M.balao&&CAOS.balao){bl=CAOS.balao.criar({sc,gltf:M.balao});pq=(CAOS.paraq&&M.paraq&&CAOS.paraq.criar(sc,M.paraq))||CAOS.balao.paraquedas(sc);voo='balao'}}catch(err){console.warn('balão falhou; a partida começa em terra',err);bl=null;voo=null}
   const sp=SPAWNS[0],c=F.novo(G,sp.x,sp.z),e={x:sp.x/K,y:sp.z/K,z:0,hp:200,st:0,fl:0,w:slotsWP[0],vx:0,vy:0,vel:0,correndo:0,andando:0,a:Math.atan2(46-sp.z,0-sp.x)};
   if(bl){lx=bl.raioU*.85;lz=0;{const a=bl.ancora(lx,lz);c.x=a.x;c.z=a.z;c.y=a.y}c.vy=0;c.chao=true;c.queda=0}   // lx/lz = posição no cesto em unidades do modelo (o jogador fica preso ao cesto, não ao mundo)   // a partida começa DENTRO do cesto do balão
   let ys=c.y;e.z=ys/K;
@@ -139,15 +140,15 @@
    if(voo==='balao'){   // anda dentro do cesto (preso ao raio do piso); o cesto leva o jogador junto
     const w=bl.paraLocal(wx,wz),sp=ANDA*K/bl.c.escala;lx+=w.x*sp*dt;lz+=w.z*sp*dt;const d=Math.hypot(lx,lz);if(d>bl.raioU){lx*=bl.raioU/d;lz*=bl.raioU/d}
     if(!morto){const q=CAOS.balao.empurra(bl.c,lx,lz,bl.desdeAbrir(),dt,sp*1.6+4);lx=q[0];lz=q[1]}   // v69: a parede (anel) empurra para o centro ao abrir e ninguém fica sobre a borda do buraco
-    {const a=bl.ancora(lx,lz);c.x=a.x;c.z=a.z;c.y=a.y}c.vy=0;c.chao=true;c.nada=false;c.queda=0;e.vel=Math.hypot(wx,wz)*ANDA;e.andando=e.vel>8?1:0;e.correndo=0;
+    {const a=bl.ancora(lx,lz);c.x=a.x;c.z=a.z;c.y=a.y}c.vy=0;c.chao=true;c.nada=false;c.queda=0;if(ctrl)ctrl.queda=0;e.vel=Math.hypot(wx,wz)*ANDA;e.andando=e.vel>8?1:0;e.correndo=0;
     if(e.andando&&!morto){let q=Math.atan2(wz,wx)-e.a;q=Math.atan2(Math.sin(q),Math.cos(q));e.a+=q*(1-Math.exp(-dt*12))}
     if(!morto&&bl.aberto&&(bl.fase==='fim'||Math.hypot(lx,lz)<bl.buracoU-1))pula();   // pisou no buraco aberto (ou a rota acabou): cai
    }else{
     const fim=CAOS.balao.queda(bl.c,qs,morto?0:wx,morto?0:wz,dt,(x,z)=>Math.max(G.altura(x,z),F.NIVEL_NADO),abrirP&&!morto);abrirP=false;
     c.x=qs.x;c.z=qs.z;c.y=qs.y;c.vy=qs.vy;c.chao=false;c.queda=0;e.vel=0;e.andando=e.correndo=0;
     const hv=Math.hypot(qs.vx,qs.vz);if(hv>3){let q=Math.atan2(qs.vz,qs.vx)-e.a;q=Math.atan2(Math.sin(q),Math.cos(q));e.a+=q*(1-Math.exp(-dt*6))}
-    pq.mostrar(qs.para,c.x,c.y,c.z);
-    if(fim==='pousou'){voo=null;qs=null;pq.mostrar(false,0,0,0);c.vy=0;c.chao=true;c.queda=0;F.mover(G,c,0,0,dt)}   // pouso sem dano; se caiu em parede/água o motor ajusta
+    pq.mostrar(qs.para,c.x,c.y,c.z,e.a,dt);if(ctrl)ctrl.queda=qs.para?2:1;   // v70: pose de queda livre / pendurado
+    if(fim==='pousou'){voo=null;qs=null;pq.mostrar(false,0,0,0);if(ctrl)ctrl.queda=0;c.vy=0;c.chao=true;c.queda=0;F.mover(G,c,0,0,dt)}   // pouso sem dano; se caiu em parede/água o motor ajusta
    }
    ys=voo==='balao'?c.y:ys+(c.y-ys)*(1-Math.exp(-dt*40));e.x=c.x/K;e.y=c.z/K;e.z=ys/K;   // posição do corpo ANTES do animador (mesmo quadro do balão e da câmera)
    if(ctrl){ctrl.guiar(e.vel,0,0);ctrl.atualizar(dt,e,e.a)}else poseN(e,m,e.a,performance.now()/1000)}

@@ -17,6 +17,7 @@
   chapeus:'<path d="M5 15a7 7 0 0 1 14 0"/><path d="M3 15h18v2.500H3z"/><path d="M12 8V6"/>',
   mascaras:'<path d="M12 3c4.500 0 8 2.500 8 7 0 5-3 10-8 11-5-1-8-6-8-11 0-4.500 3.500-7 8-7z"/><path d="M8 10.500l2.500 1M16 10.500l-2.500 1M9 16h6"/>',
   luvas:'<path d="M7 11V6.500a1.500 1.500 0 0 1 3 0V10m0-1V5.500a1.500 1.500 0 0 1 3 0V10m0-1V6a1.500 1.500 0 0 1 3 0v6c0 4-2 7-6 7s-5-2.500-5-5l-1-3a1.500 1.500 0 0 1 2.500-1l1 1.500"/>',
+  paraquedas:'<path d="M3 11a9 8 0 0 1 18 0z"/><path d="M3 11l9 9 9-9M8 11l4 9 4-9"/><circle cx="12" cy="21" r=".8"/>',
   acessorios:'<path d="M3 10h18"/><path d="M5 10v4a3 3 0 0 0 6 0v-4M13 10v4a3 3 0 0 0 6 0v-4"/>'
  };
  const CAT=[
@@ -30,6 +31,7 @@
   {id:'chapeus',n:'CHAPÉUS',g:'p',d:'Bonés, gorros e capacetes.'},
   {id:'mascaras',n:'MÁSCARAS',g:'p',d:'Máscaras e proteções de rosto.'},
   {id:'luvas',n:'LUVAS',g:'p',d:'Luvas e proteções de mão.'},
+  {id:'paraquedas',n:'PARAQUEDAS',g:'p',d:'Escolha o paraquedas que abre na sua queda.'},
   {id:'acessorios',n:'ACESSÓRIOS',g:'p',d:'Óculos, mochilas e detalhes extras.'}
  ];
  const C=CAOS.cofre={categorias:CAT,itens:{},sel:{cat:'conjuntos',item:null},equipados:{},aoEquipar:null};
@@ -38,37 +40,44 @@
  C.itens.conjuntos.push({id:'principal',nome:'PERSONAGEM PRINCIPAL',raro:0,boneco:true});C.equipados.conjuntos='principal';
  // v69: roupas do dono (CAOS.ROUPAS, js/sistemas/roupas-dados.js). O que está vestido fica em localStorage `rp`; CAOS.roupa (personagens/roupas.js) aplica no boneco.
  (CAOS.ROUPAS||[]).forEach(r=>{if(C.itens[r[0]])C.itens[r[0]].push({id:r[1],nome:r[2],raro:r[3],img:'img/roupas/'+r[1]+'.jpg',roupa:true})});
+ (CAOS.PARAQUEDAS||[]).forEach(r=>{C.itens.paraquedas.push({id:r[0],nome:r[1],raro:r[2],paraq:true})});if(CAOS.paraq&&CAOS.paraq.sel())C.equipados.paraquedas=CAOS.paraq.sel();
  try{const rp=JSON.parse(localStorage.getItem('rp'))||{};for(const k in rp)if(C.itens[k]&&C.itens[k].some(x=>x.id===rp[k]))C.equipados[k]=rp[k]}catch(e){}
  const vestir=(cat,id)=>{const ok=C.itens[cat]&&C.itens[cat].some(x=>x.roupa);if(!ok)return;let o={};try{o=JSON.parse(localStorage.getItem('rp'))||{}}catch(e){}if(id)o[cat]=id;else delete o[cat];try{localStorage.setItem('rp',JSON.stringify(o))}catch(e){}if(CAOS.roupa)CAOS.roupa.atualizar()};
  const svg=(id,cl)=>'<svg class="'+(cl||'')+'" viewBox="0 0 24 24">'+ICO[id]+'</svg>';
  const RAR=['#9aa3b0','#3fa0ff','#b45cff','#ffb81f'];
  // Mostra no palco o MESMO boneco do lobby (humanoid + poseN, com a arma equipada). Renderer próprio, só enquanto o cofre está aberto.
  // Arrastar gira o boneco. onFoto(url) recebe uma foto dele para a miniatura do item. Se o 3D não carregar, fica a silhueta tracejada.
- function montaBoneco(box,onFoto){
-  let vivo=true,raf=0,r=null,mm=null;
+ function montaBoneco(box,onFoto,prev){
+  let vivo=true,raf=0,r=null,mm=null,sc=null,pqW=null,pqI=null,pqId=null;
   const parar=()=>{vivo=false;if(mm)mm.rpOff=1;cancelAnimationFrame(raf);if(r){try{r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(e){}r=null}};
   CAOS.loadChars().then(()=>{
    if(!vivo||!window.THREE)return;
    const R=THREE,W0=eqs[0],W=224,H=430;
    r=new R.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(1);r.setSize(W,H,false);r.setClearColor(0,0);
    const cv=r.domElement;cv.className='cv-3d';box.appendChild(cv);
-   const sc=new R.Scene(),cam=new R.PerspectiveCamera(32,W/H,1,600);cam.position.set(0,33,138);cam.lookAt(0,30,0);
+   sc=new R.Scene();const cam=new R.PerspectiveCamera(32,W/H,1,600);cam.position.set(0,33,138);cam.lookAt(0,30,0);
    sc.add(new R.HemisphereLight(0xb4c2ff,0x8a6a44,.9));
    const key=new R.DirectionalLight(0xffe0b4,.95);key.position.set(-70,130,95);sc.add(key);
    const rim=new R.PointLight(0xff9a3c,.9,380,1);rim.position.set(110,55,-70);sc.add(rim);
    const cool=new R.DirectionalLight(0x7fa4ff,.5);cool.position.set(-60,70,-230);sc.add(cool);
-   const m=humanoid([W0]);mm=m;sc.add(m.g);m.relax=1;
+   const m=humanoid([W0]);mm=m;sc.add(m.g);m.relax=1;m.rpPrev=prev;if(CAOS.roupa)CAOS.roupa.aplicar(m);
+   if(pqId)parar.paraq(pqId);
    const e={x:0,y:0,z:0,hp:200,st:0,fl:0,w:W0};
    let spin=0,drag=null,t0=performance.now(),foto=false;
    box.addEventListener('pointerdown',ev=>{drag=ev.clientX;try{box.setPointerCapture(ev.pointerId)}catch(_){}});
    box.addEventListener('pointermove',ev=>{if(drag===null)return;spin-=(ev.clientX-drag)*.012;drag=ev.clientX});
    const up=()=>{drag=null};box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
    (function loop(){raf=requestAnimationFrame(loop);if(!vivo||document.hidden)return;
-    const t=(performance.now()-t0)/1000;poseN(e,m,.95+spin+(drag===null?Math.sin(t*.5)*.1:0),t);m.g.position.set(0,0,0);
+    const t=(performance.now()-t0)/1000;const gi=.95+spin+(drag===null?Math.sin(t*.5)*.1:0);poseN(e,m,gi,t);m.g.position.set(0,0,0);if(pqI){pqW.rotation.y=gi;pqI.mostrar(true,0,0,0,undefined,1/60)}
     r.render(sc,cam);box.classList.add('pronto');
     if(!foto&&t>1.6){foto=true;try{onFoto&&onFoto(cv.toDataURL('image/png'))}catch(_){}}
    })();
   }).catch(()=>{});
+  // v70: mostra um paraquedas (GLB) no palco no lugar do boneco; id vazio volta ao boneco
+  parar.paraq=id=>{pqId=id||null;if(!sc||!mm)return;if(pqI){pqI.dispose();sc.remove(pqW);pqI=pqW=null}mm.g.visible=!id;if(!id||!CAOS.paraq)return;
+   CAOS.paraq.carregar(id).then(gl=>{if(!vivo||pqId!==id||!gl)return;const i=CAOS.paraq.criar(null,gl);if(!i)return;if(pqI){pqI.dispose();sc.remove(pqW)}
+    const w=new THREE.Group();w.scale.setScalar(14);w.position.y=2;w.add(i.g);sc.add(w);pqW=w;pqI=i})};
+  parar.reaplica=()=>{if(mm&&CAOS.roupa)CAOS.roupa.aplicar(mm)};
   return parar;
  }
 
@@ -92,6 +101,12 @@
      '<div class="cv-ct"><div class="cv-sps">'+grupo('s')+'</div><header class="cv-ch"><span class="cv-ci"></span><div><b class="cv-cn"></b><small class="cv-cd"></small></div><em class="cv-cc"></em></header><div class="cv-grid"></div>'+
       '<footer class="cv-ft"><span>SELECIONADO<b class="cv-sv">—</b></span><button class="cv-eq" disabled>EQUIPAR</button></footer></div></section></div>';
   const $=s=>el.querySelector(s);
+  // v70: PRÉVIA. Clicar numa peça mostra ela no boneco (ou o paraquedas no palco) SEM gravar nada; só EQUIPAR grava. Trocar de aba, fechar ou escolher outra volta ao equipado.
+  const prev={};let parar=null;
+  function previa(cat,id){const it=(C.itens[cat]||[]).find(x=>x.id===id);if(!it)return;
+   if(it.roupa){prev[cat]=id;parar&&parar.reaplica()}
+   else if(it.paraq){parar&&parar.paraq(id)}}
+  function limpaPrevia(){let t=0;for(const k in prev){delete prev[k];t=1}if(t&&parar)parar.reaplica();if(parar)parar.paraq(null)}
   function render(){
    const cat=CAT.find(c=>c.id===C.sel.cat)||CAT[0],L=C.itens[cat.id]||[];
    el.querySelectorAll('.cv-tab').forEach(b=>b.classList.toggle('on',b.dataset.c===cat.id));
@@ -100,19 +115,19 @@
    if(L.length){
     g.className='cv-grid in';
     g.innerHTML=L.map(it=>'<button class="cv-it'+(C.sel.item===it.id?' on':'')+(C.equipados[cat.id]===it.id?' eq':'')+'" data-id="'+it.id+'" style="--rc:'+RAR[it.raro|0]+'"><span class="im" style="background-image:url('+(it.img||'')+')">'+(it.img?'':svg(cat.id,'ph'))+'</span><b>'+it.nome+'</b>'+(C.equipados[cat.id]===it.id?'<u>EQUIPADO</u>':'')+'</button>').join('');
-    g.querySelectorAll('.cv-it').forEach(b=>b.onclick=()=>{C.sel.item=b.dataset.id;render()});
+    g.querySelectorAll('.cv-it').forEach(b=>b.onclick=()=>{C.sel.item=b.dataset.id;previa(cat.id,b.dataset.id);render()});
    }else{
     g.className='cv-grid vazio in';
     g.innerHTML='<div class="cv-ghost">'+'<i></i>'.repeat(10)+'</div><div class="cv-empty"><span class="ring">'+svg(cat.id)+'</span><b>Nada por aqui ainda</b><small>Os itens de '+cat.n.toLowerCase()+' aparecerão aqui.</small></div>';
    }
    const it=L.find(x=>x.id===C.sel.item);$('.cv-sv').textContent=it?it.nome:'—';
-   const jaEq=!!it&&C.equipados[cat.id]===it.id,eq=$('.cv-eq'),tira=jaEq&&!!it.roupa;eq.disabled=!it||(jaEq&&!tira);eq.textContent=tira?'REMOVER':jaEq?'EQUIPADO':'EQUIPAR';eq.onclick=()=>{if(!it)return;if(tira){delete C.equipados[cat.id];vestir(cat.id,null)}else{C.equipados[cat.id]=it.id;vestir(cat.id,it.id);C.aoEquipar&&C.aoEquipar(cat.id,it)}render();placa()};
+   const jaEq=!!it&&C.equipados[cat.id]===it.id,eq=$('.cv-eq'),tira=jaEq&&!!it.roupa;eq.disabled=!it||(jaEq&&!tira);eq.textContent=tira?'REMOVER':jaEq?'EQUIPADO':'EQUIPAR';eq.onclick=()=>{if(!it)return;if(tira){delete C.equipados[cat.id];vestir(cat.id,null)}else{C.equipados[cat.id]=it.id;delete prev[cat.id];vestir(cat.id,it.id);if(it.paraq&&CAOS.paraq)CAOS.paraq.definir(it.id);C.aoEquipar&&C.aoEquipar(cat.id,it)}render();placa()};
   }
   // plaquinha do palco: mostra o conjunto equipado
   function placa(){const q=C.equipados.conjuntos,it=q&&C.itens.conjuntos.find(x=>x.id===q);$('.cv-plate small').textContent=it?'CONJUNTO: '+it.nome:'NENHUM ITEM EQUIPADO'}
-  el.querySelectorAll('.cv-tab').forEach(b=>b.onclick=()=>{C.sel.cat=b.dataset.c;C.sel.item=null;render()});
+  el.querySelectorAll('.cv-tab').forEach(b=>b.onclick=()=>{limpaPrevia();C.sel.cat=b.dataset.c;C.sel.item=null;if(C.sel.cat==='paraquedas'&&C.equipados.paraquedas){C.sel.item=C.equipados.paraquedas;previa('paraquedas',C.sel.item)}render()});
   render();placa();
-  const parar=montaBoneco($('#cofrePersonagem'),(url)=>{const it=C.itens.conjuntos[0];if(it&&!it.img){it.img=url;const im=el.querySelector('.cv-it[data-id="principal"] .im');if(im){im.style.backgroundImage='url('+url+')';im.innerHTML=''}}});
+  parar=montaBoneco($('#cofrePersonagem'),(url)=>{const it=C.itens.conjuntos[0];if(it&&!it.img){it.img=url;const im=el.querySelector('.cv-it[data-id="principal"] .im');if(im){im.style.backgroundImage='url('+url+')';im.innerHTML=''}}},prev);
   const fecha=()=>{parar();removeEventListener('keydown',tecla);el.remove();if(CAOS.lobby)CAOS.lobby.paused=wasPaused},tecla=e=>{if(e.key==='Escape')fecha()};
   $('.cv-x').onclick=fecha;addEventListener('keydown',tecla);
   st.appendChild(el);

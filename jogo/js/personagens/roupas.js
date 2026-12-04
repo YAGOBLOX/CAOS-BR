@@ -24,11 +24,11 @@ CAOS.roupa={cache:{},vivos:[],indice:null,
    g.setAttribute('skinIndex',new R.BufferAttribute(si,4));g.setAttribute('skinWeight',new R.BufferAttribute(sw,4,true));g.setIndex(new R.BufferAttribute(ix16,1));
    return{g,tex,oc,slot:p.slot}})
   .catch(e=>{delete C[id];throw e})},
- // veste (ou despe) o boneco m com o que está salvo em `rp`
+ // veste (ou despe) o boneco m com o que está salvo em `rp`; m.rpPrev = {slot:id} (v70) é a PRÉVIA do Cofre: vale só para esse boneco, sem gravar nada (id vazio = tira a peça)
  async aplicar(m){
   const Y=CAOS.yago;if(!m||!m.yago||!Y||!Y.ok||!window.THREE)return;
   if(!this.vivos.includes(m))this.vivos.push(m);
-  const R=THREE,tok=m.rpTok=(m.rpTok||0)+1,s=this.sel();let L=[];
+  const R=THREE,tok=m.rpTok=(m.rpTok||0)+1,s=Object.assign({},this.sel(),m.rpPrev||{});let L=[];
   try{L=await Promise.all(Object.keys(s).filter(k=>s[k]).map(k=>this.baixar(s[k]).catch(e=>{console.warn('roupa não carregou',s[k],e);return null})))}catch(e){}
   L=L.filter(Boolean);if(tok!==m.rpTok)return;   // outra troca chegou depois
   (m.rpMesh||[]).forEach(x=>{m.g.remove(x);x.material.dispose();const i=m.M.indexOf(x.material);if(i>=0)m.M.splice(i,1)});m.rpMesh=[];

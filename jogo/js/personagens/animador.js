@@ -191,12 +191,12 @@
   // CAMADAS PROCEDURAIS (provisórias): os 13 FBX enviados não têm rastejar nem andar agachado. Enquanto não houver o clipe real ("rastejar" /
   //   "andar_agachado" em rifle.json, que o guiar passa a usar sozinho), o corpo recebe rotações extras em cima da pose: deitado+andando = pernas
   //   alternadas e ondulação do tronco · ajoelhado+andando = andar em posição baixa (quadril/joelhos dobrados, tronco inclinado) · deitado morto = membros soltos.
-  C.am={r:0,a:0,f:0,m:0};C.mAte=-9;C.ph=0;
+  C.am={r:0,a:0,f:0,m:0,q1:0,q2:0};C.queda=0;C.mAte=-9;C.ph=0;
   const eixo=(ax,g)=>{const h=g*Math.PI/360,s=Math.sin(h);return ax===0?[s,0,0,Math.cos(h)]:ax===1?[0,s,0,Math.cos(h)]:[0,0,s,Math.cos(h)]};
   const gira=(pose,i,ax,g)=>{if(Math.abs(g)>.01)pose.q[i]=qm(eixo(ax,g),pose.q[i])};
   function sobrepor(pose,dt){
    const cu=C.cur,k=Math.min(1,dt*8),L=A.clipes;
-   const al={r:(!C.morto&&C.p===2&&C.vel>=8&&cu&&cu.id==='deitado_atirar')?1:0,a:(!C.morto&&C.p===1&&C.vel>=8&&cu&&cu.id==='agachar'&&!L.andar_agachado)?1:0,m:(!C.morto&&C.p!==2&&C.mAte>C.t&&!C.acao)?1:0,f:C.flacido?1:0};
+   const al={r:(!C.morto&&C.p===2&&C.vel>=8&&cu&&cu.id==='deitado_atirar')?1:0,a:(!C.morto&&C.p===1&&C.vel>=8&&cu&&cu.id==='agachar'&&!L.andar_agachado)?1:0,m:(!C.morto&&C.p!==2&&C.mAte>C.t&&!C.acao)?1:0,f:C.flacido?1:0,q1:C.queda===1?1:0,q2:C.queda===2?1:0};
    for(const n in al)C.am[n]+=(al[n]-C.am[n])*k;
    const M=C.am;
    if(M.r>.01){   // rastejar: ciclo de ~1 passo/s à velocidade de teste
@@ -212,6 +212,17 @@
    if(M.m>.01){   // atirar andando: braços e tronco assumem a pose de mira do clipe "atirar" (último quadro) sobre o andar/correr
     const ap=C.apose||(C.apose=amostra(L.atirar,L.atirar.dur)),w=M.m,tr=C.p===0?[1,2,7,8,9,10]:[7,8,9,10];
     for(const i of tr)pose.q[i]=nl(pose.q[i],ap.q[i],w);for(let i=0;i<3;i++)pose.gu[i]+=(ap.gu[i]-pose.gu[i])*w}
+   if(M.q1>.01){   // v70 QUEDA LIVRE (por código, sem clipe): de bruços, braços e pernas abertos, cabeça levantada
+    const w=M.q1,s=Math.sin(C.t*7)*w;
+    gira(pose,7,0,w*(92+s*4));gira(pose,8,0,w*(92+s*4));gira(pose,9,0,-w*(92-s*4));gira(pose,10,0,-w*(92-s*4));   // braços abertos (eixo da frente: lado)
+    gira(pose,8,2,w*-22);gira(pose,10,2,w*-22);                                                                      // cotovelos levemente dobrados
+    gira(pose,3,0,w*16);gira(pose,5,0,-w*16);gira(pose,4,2,-w*34);gira(pose,6,2,-w*34);                               // pernas abertas e joelhos dobrados
+    gira(pose,1,2,w*10);gira(pose,2,2,w*52);                                                                           // peito arqueado, cabeça olhando à frente
+    for(let i=0;i<11;i++)gira(pose,i,2,-w*82)}                                                                         // o corpo todo deita (peito para baixo)
+   if(M.q2>.01){   // v70 PENDURADO NO PARAQUEDAS: braços para cima nas fitas, pernas soltas e balançando de leve
+    const w=M.q2,s=Math.sin(C.t*1.6)*w;
+    gira(pose,7,0,w*158);gira(pose,8,0,w*158);gira(pose,9,0,-w*158);gira(pose,10,0,-w*158);gira(pose,7,2,w*8);gira(pose,9,2,w*8);
+    gira(pose,3,2,w*(16+s*6));gira(pose,5,2,w*(10-s*6));gira(pose,4,2,-w*(24+s*5));gira(pose,6,2,-w*(18-s*5));gira(pose,1,2,w*(-4+s*2))}
    if(M.f>.01){   // morto deitado: braços abertos e cabeça caída de lado
     const w=M.f;gira(pose,7,1,w*32);gira(pose,8,1,w*40);gira(pose,9,1,-w*32);gira(pose,10,1,-w*40);gira(pose,2,1,w*28);gira(pose,2,2,-w*12)}
   }
@@ -237,7 +248,7 @@
    const zz=crs(fw,up),gq=qBase(fw,up,zz),gp=sub(rh,add(add(sc(fw,1),sc(up,.4)),sc(zz,1.2)));
    if(m.gn.parent!==m.g)m.g.add(m.gn);
    m.gn.position.set(gp[0],gp[1],gp[2]);m.gn.quaternion.set(gq[0],gq[1],gq[2],gq[3]);
-   const wi=e.w;m.gn.gs.forEach((x,i)=>{if(x){x.visible=i===wi;if(i===wi&&x.userData.need)x.userData.need()}});
+   const wi=e.w;const sem=C.am.q1+C.am.q2>.5;m.gn.gs.forEach((x,i)=>{if(x){x.visible=i===wi&&!sem;if(i===wi&&x.userData.need)x.userData.need()}});
    for(const mt of m.M)mt.emissive.setHex(e.fl>0?0xffffff:0);
    // fim de um clipe (uma vez): chama fim(); se ele bloqueava o cérebro (acao): libera (libera:1, o clipe fica congelado), segura (hold:1) ou volta ao normal
    if(cu.fimOk&&!cu.fimDisp){cu.fimDisp=true;if(cu.fim)cu.fim();if(C.cur===cu&&cu.acao){if(cu.libera)C.acao=false;else if(!cu.hold)C.parou()}}
