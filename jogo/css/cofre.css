@@ -57,7 +57,7 @@
 .cv-cn{display:block;font-size:20px;font-weight:800;letter-spacing:1.4px;line-height:1}
 .cv-cd{display:block;font-size:11px;font-weight:500;letter-spacing:.3px;color:#a39e94;margin-top:4px;line-height:1.1}
 .cv-cc{font-style:normal;flex:none;font-size:11px;font-weight:700;letter-spacing:1.2px;color:#ffc21a;padding:4px 9px;border:1px solid rgba(233,174,28,.45);background:rgba(233,174,28,.08);line-height:1}
-.cv-grid{flex:1;min-height:0;position:relative;margin-top:10px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;align-content:start;padding:2px 4px 8px 2px}
+.cv-grid{flex:1;min-height:0;position:relative;margin-top:10px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px;align-content:start;grid-auto-rows:max-content;padding:2px 4px 8px 2px}
 .cv-grid.in{animation:cvg .22s ease-out}
 @keyframes cvg{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 .cv-grid.vazio{display:block;overflow:hidden}

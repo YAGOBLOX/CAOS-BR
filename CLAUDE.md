@@ -275,4 +275,12 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
   - `personagens/` `yago.js`, `modelos.js`, `animacoes.js` (poseN), `animador.js` (clipes + poses de queda) · `armas/` `armas-3d.js`, `armas-glb.js`, `modelos-armas.js` · `roupas/roupas.js` · `paraquedas/paraquedas.js`
   - As seções antigas deste arquivo (v20–v69) citam caminhos antigos já corrigidos para os novos pelo mesmo script de substituição; se algum nome parecer não existir, procure pelo mapa acima.
 - **Ajustes da queda v72**: queda livre = mergulho com os braços COLADOS ao corpo (apontam para trás); pendurado = mãos nas alças como numa mochila (braço levemente à frente, antebraço dobrado até o peito). Paraquedas menor: `CAOS.paraq.AJ={s:.15,y:1.17,z:-.08}`. Descida mais lenta: `paraVel` 3,5 m/s e abre a `paraAlt` 60 m (altura do balão NÃO mudou: 135). Miniatura do Cofre agora `img/paraquedas/<id>.png` com fundo transparente.
-- Cache atual: **v72**.
+- Cache anterior: v72.
+
+## v73: 100 MÁSCARAS no Cofre (aba MÁSCARAS)
+- Pacote do dono (`mascaras_100_glb.zip`: GLB estático sem textura, COR POR VÉRTICE `COLOR_0`, vários primitivos com metálico/rugosidade, já no referencial do Yago). Gerado por `python3 ferramentas/preparar_mascaras.py ferramentas/origem/yagoyago_leve_20k.glb modelos/roupas PASTA_COM_OS_GLB` (reutiliza `pesos_pele` e `cobertos` de `preparar_roupas.py`; ACRESCENTA ao `modelos/roupas/roupas.json` sem apagar as roupas). Saída: `modelos/roupas/mascara_<nnn>_<nome>.bin` (mesmo formato das roupas + `cor u8[n*3]` no fim; sem `.jpg`). No índice: `cor:1`, `m` (metálico médio) e `r` (rugosidade média) → brilho do material (`js/roupas/roupas.js`, Phong com `vertexColors`).
+- Funciona igual às roupas: acompanham a cabeça pelo mesmo esqueleto/pesos, esconde os triângulos do rosto que cobrem, prévia ao clicar, só EQUIPAR grava (`localStorage` `rp.mascaras`), reaplica no lobby/cofre/partida. Teste: `node testes/roupas.test.js` (130 peças).
+- Lista: 100 linhas em `js/dados/roupas-dados.js` (slot `mascaras`; **5º campo = caminho da miniatura**, `img/mascaras/<id>.png`, 128x128 com FUNDO TRANSPARENTE, renderizadas do próprio modelo). Todas `raro:0` por enquanto. **Preço: ainda NÃO existe** (o dono vai deixar as máscaras pagas depois; hoje todas são grátis para equipar).
+- Cofre: `.cv-grid` ganhou `grid-auto-rows:max-content` (com 100 itens as linhas encolhiam e os itens ficavam achatados; agora a grade rola).
+- Não verificado em WebGL real: aparência do material (brilho dos metais) e a alça elástica atrás da cabeça atravessando o cabelo; só render de teste por software (de frente/lado/3-4).
+- Cache atual: **v73**.
