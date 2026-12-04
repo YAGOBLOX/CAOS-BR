@@ -4,8 +4,7 @@
 Uso:  python3 preparar_mascaras.py origem_yago.glb pasta_saida pasta_com_glbs [mais pastas...]
       (origem_yago.glb = o mesmo yagoyago_leve_20k.glb usado em preparar_personagem.py / preparar_roupas.py)
 Acrescenta em pasta_saida/roupas.json (índice das roupas; as peças que já existem ficam) e grava <id>.bin de cada máscara (id = 'mascara_' + nome do arquivo).
-Mesmo esquema das roupas (veja preparar_roupas.py): pesos de pele do corpo (a máscara acompanha a cabeça/pescoço) e lista dos triângulos do CORPO que ela cobre
-(o jogo os esconde ao vestir, para a pele do rosto não vazar por baixo). Diferenças: não há .jpg; as cores vêm de COLOR_0 e os primitivos (várias
+Mesmo esquema das roupas (veja preparar_roupas.py): pesos de pele do corpo (a máscara acompanha a cabeça/pescoço) e (v74) NENHUM triângulo do corpo é escondido. Diferenças: não há .jpg; as cores vêm de COLOR_0 e os primitivos (várias
 tintas/metais) são juntados numa malha só; 'm' (metálico médio) e 'r' (rugosidade média) do índice viram o brilho do material no jogo.
 Formato do .bin (n vértices, nt triângulos, nh triângulos do corpo ocultos), little-endian:
   pos f32[n*3] · nor i8[n*4] · uv f32[n*2] (zeros) · pele u8[n*4] · peso u8[n*4] · indices u16[nt*3] · oculta u16[nh] · cor u8[n*3]"""
@@ -46,10 +45,9 @@ def main(origem, saida, pastas):
             P, N, C, I, met, rug, nome = ler(f)
             top, Wt = pp.pesos_pele(P, I)
             q = np.round(Wt * 255).astype(int); q[np.arange(len(q)), np.argmax(q, 1)] += 255 - q.sum(1)
-            lo, hi = P.min(0) - .06, P.max(0) + .06                              # só os vértices do corpo perto da máscara (acelera)
-            perto = np.nonzero(((BP > lo) & (BP < hi)).all(1))[0]; cob = np.zeros(len(BP), bool)
-            if len(perto): cob[perto] = pr.cobertos(BP[perto], pr.amostras(P, I))
-            oculta = np.nonzero(cob[BT].all(1))[0]
+            # v74: NÃO esconde triângulos do rosto. Antes escondia os que a máscara cobre, mas máscaras têm vãos (olhos, bordas, detalhes) e por eles
+            # aparecia o INTERIOR da cabeça / um pedaço do rosto sumia. Agora o rosto fica inteiro por baixo (aparece normalmente pelos vãos).
+            oculta = np.zeros(0, int)
             Vh = pp.h(P); Nh = np.stack([N[:, 2], N[:, 1], -N[:, 0]], 1); Nh /= np.maximum(np.linalg.norm(Nh, axis=1, keepdims=True), 1e-9)
             n8 = np.zeros((len(P), 4), np.int8); n8[:, :3] = np.round(Nh * 127)
             blob = b''.join([Vh.astype('<f4').tobytes(), n8.tobytes(), np.zeros((len(P), 2), '<f4').tobytes(), top.astype(np.uint8).tobytes(), q.astype(np.uint8).tobytes(),

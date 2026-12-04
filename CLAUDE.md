@@ -283,4 +283,8 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - Lista: 100 linhas em `js/dados/roupas-dados.js` (slot `mascaras`; **5º campo = caminho da miniatura**, `img/mascaras/<id>.png`, 128x128 com FUNDO TRANSPARENTE, renderizadas do próprio modelo). Todas `raro:0` por enquanto. **Preço: ainda NÃO existe** (o dono vai deixar as máscaras pagas depois; hoje todas são grátis para equipar).
 - Cofre: `.cv-grid` ganhou `grid-auto-rows:max-content` (com 100 itens as linhas encolhiam e os itens ficavam achatados; agora a grade rola).
 - Não verificado em WebGL real: aparência do material (brilho dos metais) e a alça elástica atrás da cabeça atravessando o cabelo; só render de teste por software (de frente/lado/3-4).
-- Cache atual: **v73**.
+- Cache anterior: v73.
+
+## v74: máscaras não escondem mais o rosto
+- Bug: as máscaras escondiam os triângulos do rosto que cobriam (`cobertos()`), mas elas têm vãos (olhos, bordas, detalhes) → faltava um pedaço do rosto e dava para ver o INTERIOR da cabeça. Agora `preparar_mascaras.py` NÃO esconde nada (`nh=0` em todas as máscaras; `modelos/roupas/mascara_*.bin` regerados): o rosto fica inteiro por baixo e aparece normalmente pelos vãos (testado por render de software: olhos e rosto visíveis, sem atravessar a máscara). Roupas (calça/tênis/camisa) continuam escondendo o corpo coberto como antes.
+- Cache atual: **v74**.
