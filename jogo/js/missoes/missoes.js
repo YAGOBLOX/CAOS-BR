@@ -34,9 +34,9 @@ CAOS.missoes=(function(){
  // lista as 3 missões do ciclo com progresso
  function lista(c){const s=ciclos()[c];return CAOS.MISSOES_NIVEIS.map(([n,nome])=>{const m=achar(c,s.ids[n]);
   const q=m.q.map(x=>({m:x.m,n:x.n,v:Math.min(x.n,valor(s.p,x.m))}));const pronta=q.every(x=>x.v>=x.n),resg=!!s.c[m.id];
-  const pct=q.reduce((a,x)=>a+x.v/x.n,0)/q.length;return{id:m.id,nivel:n,nome,t:m.t,r:m.r,q,pronta,resgatada:resg,pct}})}
+  const pct=q.reduce((a,x)=>a+x.v/x.n,0)/q.length;return{id:m.id,nivel:n,nome,t:m.t,r:m.r,d:m.d|0,q,pronta,resgatada:resg,pct}})}
  function resgatar(c,id){const s=ciclos()[c];const L=lista(c).find(x=>x.id===id);if(!L||!L.pronta||L.resgatada||s.c[id])return 0;
-  s.c[id]=true;grava();CAOS.carteira.ganhar('moedas',L.r);return L.r}
+  s.c[id]=true;grava();CAOS.carteira.ganhar('moedas',L.r);if(L.d>0)CAOS.carteira.ganhar('diamantes',L.d);return L.r}
  function mexe(f){const s=ciclos();for(const c of CICLOS)f(s[c].p);sujo=true;if(Date.now()-ult>5000)grava()}
  const API={
   lista,resgatar,

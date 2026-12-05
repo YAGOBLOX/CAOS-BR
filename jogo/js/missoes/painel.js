@@ -21,7 +21,7 @@
    M.lista(cic).forEach(m=>{
     const r=document.createElement('div');r.className='mi-it n-'+m.nivel+(m.resgatada?' ok':m.pronta?' pr':'');
     const barras=m.q.map(x=>{const pc=Math.min(100,Math.floor(100*x.v/x.n));return'<div class="mi-pg"><div style="width:'+pc+'%"></div><span>'+fmt(x.v)+'/'+fmt(x.n)+' '+UN[x.m]+'</span></div>'}).join('');
-    r.innerHTML='<div class="mi-lv">'+m.nome+'</div><div class="mi-mid"><b>'+m.t+'</b>'+barras+'</div><div class="mi-rw"><span><img src="img/ui/moeda.png" alt="">'+fmt(m.r)+'</span></div>';
+    r.innerHTML='<div class="mi-lv">'+m.nome+'</div><div class="mi-mid"><b>'+m.t+'</b>'+barras+'</div><div class="mi-rw"><span><img src="img/ui/moeda.png" alt="">'+fmt(m.r)+'</span>'+(m.d?'<span class="mi-dm"><img src="img/ui/diamante.png" alt="">'+fmt(m.d)+'</span>':'')+'</div>';
     const b=document.createElement('button');b.className='mi-bt';
     if(m.resgatada){b.textContent='RESGATADA ✓';b.disabled=true}
     else if(m.pronta){b.textContent='RESGATAR';b.onclick=()=>{if(M.resgatar(cic,m.id))desenha()}}

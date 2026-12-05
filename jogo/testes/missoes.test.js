@@ -3,11 +3,11 @@ const fs=require('fs'),assert=require('assert');
 global.CAOS={};const store={};global.localStorage={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)}};
 global.addEventListener=()=>{};global.document={addEventListener(){}};
 (0,eval)(fs.readFileSync('js/dados/missoes-dados.js','utf8'));
-let moedas=0;CAOS.carteira={ganhar:(t,n)=>{assert.strictEqual(t,'moedas');moedas+=n;return true}};
+let moedas=0,diam=0;CAOS.carteira={ganhar:(t,n)=>{assert(t==='moedas'||t==='diamantes');if(t==='moedas')moedas+=n;else diam+=n;return true}};
 (0,eval)(fs.readFileSync('js/missoes/missoes.js','utf8'));
 const M=CAOS.missoes,T=M._t;
 // ---- dados: 5 variações por nível e recompensas nas faixas do dono
-const FX={diaria:{facil:[100,300],media:[300,500],dificil:[500,800]},semanal:{facil:[500,1000],media:[1000,1800],dificil:[1800,2500]},mensal:{facil:[1500,2500],media:[2500,4000],dificil:[4000,6000]}};
+const FX={diaria:{facil:[500,1500],media:[1500,2500],dificil:[2500,4000]},semanal:{facil:[2500,5000],media:[5000,9000],dificil:[9000,12500]},mensal:{facil:[7500,12500],media:[12500,20000],dificil:[20000,30000]}};
 const ids=new Set();let somaMax={};
 for(const c in FX)for(const n in FX[c]){const L=CAOS.MISSOES[c][n];assert.strictEqual(L.length,5,c+n);let mx=0;for(const m of L){assert(!ids.has(m.id));ids.add(m.id);assert(m.r>=FX[c][n][0]&&m.r<=FX[c][n][1],m.id+' fora da faixa');mx=Math.max(mx,m.r)}somaMax[c]=(somaMax[c]||0)+mx}
 console.log('teto por ciclo (3 missões, se todas as mais caras): ',somaMax);
@@ -29,7 +29,7 @@ T.reset();assert.strictEqual(JSON.parse(store.ms).diaria.p.kills,9);assert.stric
 // resgate único: força uma missão pronta
 const S=JSON.parse(store.ms);const alvo=CAOS.MISSOES.diaria.facil.find(x=>x.id==='df1');S.diaria.ids.facil='df1';store.ms=JSON.stringify(S);T.reset();
 let L=M.lista('diaria').find(x=>x.id==='df1');assert(L.pronta&&!L.resgatada);
-assert.strictEqual(M.resgatar('diaria','df1'),150);assert.strictEqual(M.resgatar('diaria','df1'),0,'resgate duplo');assert.strictEqual(moedas,150);
+assert.strictEqual(M.resgatar('diaria','df1'),750);assert.strictEqual(M.resgatar('diaria','df1'),0,'resgate duplo');assert.strictEqual(moedas,750);assert.strictEqual(diam,1,'diamante da missão');
 T.reset();assert.strictEqual(M.resgatar('diaria','df1'),0,'resgate duplo após reabrir');
 assert.strictEqual(M.resgatar('diaria','dd1'),0,'missão que não está no ciclo / não cumprida');
 const nr=M.lista('diaria').find(x=>!x.pronta);assert.strictEqual(M.resgatar('diaria',nr.id),0,'não cumprida não resgata');

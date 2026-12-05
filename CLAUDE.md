@@ -314,7 +314,7 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - Cache atual: **v77**.
 
 ## v78: contas, servidor, raridade no Cofre, amigos e grupos
-- **Arquitetura**: o navegador NUNCA escreve dados. `firestore.rules` só deixa ler o próprio `jogadores/{uid}`. Tudo muda por Cloud Functions (`functions/index.js` → `functions/logica.js`, região `southamerica-east1`), com token Google verificado. Guia de deploy/segurança: `LEIA-ME-SEGURANCA.md` (nada foi publicado pela IA: o dono precisa fazer o deploy).
+- **Arquitetura**: o navegador NUNCA escreve dados. `firestore.rules` só deixa ler o próprio `jogadores/{uid}`. Tudo mudava por Cloud Functions (removidas na v80; `functions/index.js` → `functions/logica.js`, região `southamerica-east1`), com token Google verificado. Guia de deploy/segurança: `LEIA-ME-SEGURANCA.md` (nada foi publicado pela IA: o dono precisa fazer o deploy).
 - Cliente: `jogo/js/conta/conta.js` (`CAOS.api(nome,dados)`, login Google, criar jogador = nome único UMA vez + idade), `jogo/js/conta/social.js` (Perfil com ID de 9 dígitos, Amigos, Correio, Grupo até 4), CSS `css/conta.css` (prefixo `ct`). `carteira.js`/`inventario.js` só exibem o que o servidor mandou; `missoes.js` só repassa eventos da partida; `loja.js` chama `abrirCaixa`. NÃO volte a guardar saldo/itens em `localStorage`.
 - Dados do jogo usados pelo servidor (raridades, caixa, máscaras, missões) são GERADOS: após mudar `caixas-dados.js`/`roupas-dados.js`/`missoes-dados.js` rode `node functions/gerar-dados.js` (o teste confere se estão sincronizados).
 - Cofre: máscara tem cor e nome da raridade próprios; lista ordenada da mais rara para a menos rara (`sincMascaras` em `cofre.js`).
@@ -325,7 +325,11 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - O jogo NÃO tem mais tela de login nem usa Firebase. `carteira.js`, `inventario.js`, `loja.js`, `missoes.js`, `painel.js` e `lobby.js` voltaram à versão v77 (tudo em `localStorage`: `sv`, `mk`, `ms`, `nick`). Moedas e diamantes iniciais = **0**; na 1ª abertura da v79 cada aparelho é zerado uma vez (`sv.z=79`: apaga moedas, diamantes, máscaras ganhas e missões antigas).
 - Mantido da v78: cores/ordem de raridade das máscaras no Cofre (`sincMascaras` em `cofre.js`).
 - LIMITE: como é tudo no aparelho, quem editar o armazenamento do Chrome consegue mudar moedas/diamantes/itens, não há ID 1, amigos nem grupos, e o ID/1 bilhão do desenvolvedor não existe. Segurança real só com servidor.
-- O código de servidor NÃO foi apagado, só ficou parado para o futuro: `functions/`, `firestore.rules`, `firebase.json`, `LEIA-ME-SEGURANCA.md` e o cliente das telas (login, perfil, amigos, grupo) em `servidor-firebase/cliente/` (`conta.js`, `social.js`, `conta.css`; precisam ser religados em `jogo/index.html` e nos arquivos da v78 `carteira/inventario/loja/missoes/painel/lobby`, que estão no git no commit d847ed4).
-- Cache atual: **v79**.
+- v80: TODA a configuração/código Firebase foi REMOVIDA do repositório (functions/, regras, firebase.json, cliente de login). Continua no histórico do git (commit d847ed4) se um dia for preciso religar.
+- Cache anterior: v79.
 - v79b: o botão ENTRAR COM GOOGLE e todo o código Firebase foram REMOVIDOS também do `index.html` do site (nada no site ou no jogo usa login/e-mail). O Firebase só existe no console do dono e no código parado do repositório.
 
+
+## v80: missões ×5 + diamantes
+- Recompensas em moedas das missões multiplicadas por 5 (`r`) e novo campo `d` = DIAMANTES (diária 1/2/3 · semanal 3/5/8 · mensal 8/12/20) em `missoes-dados.js`; resgate paga os dois (`missoes.js`), painel mostra os dois (`.mi-dm`). Teste: `node testes/missoes.test.js`.
+- Cache atual: **v80**.
