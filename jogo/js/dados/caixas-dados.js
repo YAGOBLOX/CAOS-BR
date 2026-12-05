@@ -5,7 +5,7 @@
    Valem para TODAS as caixas. Não existe garantia, pity, bônus por histórico nem chance progressiva: cada abertura é independente.
 
  CAIXAS: lista de caixas. Campos:
-   id, nome, desc, cor (tema da caixa, hex), pr (preço em DIAMANTES; 0 = abertura livre — enquanto não houver compra de diamantes de verdade),
+   id, nome, desc, cor (tema da caixa, hex), preco = {moedas:500, diamantes:5} (preço de CADA giro; o jogador escolhe com qual moeda abrir),
    itens = { comum:[...], incomum:[...], raro:[...], epico:[...], lendario:[...], mitico:[...], secreto:[...] } — cada item: {id, nome, img?, tipo?, ref?, temp?}
    v76: os itens da CAIXA ECLIPSE são as 100 máscaras (CAOS.RANK_MASCARAS). Para trocar/adicionar itens, mude os
    arrays de `itens` (cada raridade precisa de pelo menos 1 item; todos os itens de uma raridade têm a mesma chance entre si). `img` = miniatura (ex.: 'img/roupas/x.jpg').
@@ -28,7 +28,7 @@ CAOS.mascaraItens=function(){
  const o={};for(const k in CAOS.RANK_MASCARAS)o[k]=CAOS.RANK_MASCARAS[k].map(n=>por[n]).filter(Boolean);return o;
 };
 CAOS.CAIXAS=[
- {id:'eclipse',nome:'CAIXA ECLIPSE',desc:'Máscaras exclusivas: de comuns a secretas.',cor:'#e9ae1c',pr:0,itens:CAOS.mascaraItens()}
+ {id:'eclipse',nome:'CAIXA ECLIPSE',desc:'Máscaras exclusivas: de comuns a secretas.',cor:'#e9ae1c',preco:{moedas:500,diamantes:5},itens:CAOS.mascaraItens()}
 ];
 CAOS.PACOTES={
  diamantes:[{id:'d1',qtd:100,preco:null},{id:'d2',qtd:500,preco:null},{id:'d3',qtd:1200,preco:null},{id:'d4',qtd:2500,preco:null},{id:'d5',qtd:6500,preco:null}],

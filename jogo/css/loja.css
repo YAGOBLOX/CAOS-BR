@@ -75,3 +75,19 @@
 .lj-pc .lj-bl.im{width:62px;height:62px}.lj-bl.im.big{width:150px;height:150px;border-radius:14px}
 .lj-it{width:50px}
 .lj-rs small.ok{color:#4cd964;font-weight:700;letter-spacing:.8px}
+
+.lj-card em u{text-decoration:none;display:block;line-height:1.15}
+.lj-dl{width:196px}
+.lj-pr{width:100%;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.lj-pr>small{font-size:10px!important;letter-spacing:1.4px;color:#a39e94;margin:0 0 2px!important}
+.lj-pb{display:grid!important;grid-template-columns:22px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:7px;padding:6px 10px!important;text-align:left!important;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02))!important;border:1px solid rgba(233,174,28,.6)!important;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);transition:filter .15s,transform .15s}
+.lj-pb.diamantes{border-color:rgba(63,208,255,.65)!important}
+.lj-pb:active{transform:scale(.97)}.lj-pb:hover{filter:brightness(1.2)}
+.lj-pb img{grid-row:1/3;width:22px;height:auto}
+.lj-pb b{font-size:20px;font-weight:800;line-height:1;letter-spacing:.5px}
+.lj-pb span{position:absolute;right:12px;top:6px;font-size:10px;font-weight:700;letter-spacing:1.2px;color:#ffc21a}
+.lj-pb.diamantes span{color:#3fd0ff}
+.lj-pb i{font-style:normal;font-size:9.5px;letter-spacing:.9px;color:#a39e94;line-height:1.1}
+.lj-pb{position:relative}
+.lj-pb.off{filter:grayscale(.85) brightness(.7);cursor:not-allowed}.lj-pb.off i{color:#ff6b6b}
+.lj-pr.again{width:300px;flex-direction:row;flex-wrap:wrap;justify-content:center}.lj-pr.again>small{width:100%;text-align:center}.lj-pr.again .lj-pb{flex:1;min-width:140px}

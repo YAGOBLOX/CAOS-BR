@@ -111,6 +111,7 @@
    const d=document.createElement('div');d.className='mp-morte';d.innerHTML='<b>VOCÊ FOI ELIMINADO</b><i>A partida continua para os outros jogadores</i><button type="button">VOLTAR AO LOBBY</button>';el.appendChild(d);
    d.querySelector('button').addEventListener('pointerdown',ev=>ev.stopPropagation());d.querySelector('button').onclick=sai};
   CAOS.partida={dano,get vida(){return vida},get morto(){return morto}};
+  if(CAOS.missoes)CAOS.missoes.partidaIniciou();   // v77: missões contam a partir daqui
   // ---- entrada ----
   const toStage=(cx,cy)=>{const b=st.getBoundingClientRect(),px=cx-(b.left+b.width/2),py=cy-(b.top+b.height/2);
    if(rot){const sx=b.height/800,sy=b.width/450;return{x:py/sx+400,y:-px/sy+225}}return{x:px/(b.width/800)+400,y:py/(b.height/450)+225}};
@@ -164,6 +165,7 @@
    try{const cf=document.getElementById('cfg');if(cf)cf.remove()}catch(_){}
    try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose();bl&&bl.dispose();pq&&pq.dispose()}catch(_){}
    try{raiz.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(x=>{if(x){x.map&&x.map.dispose();x.dispose()}})}});m.M.forEach(x=>x.dispose());r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(_){}
+   if(CAOS.missoes)CAOS.missoes.partidaFim();
    delete CAOS.partida;carga=null;el.remove();st.classList.remove('em-partida');avisaSite(false);if(CAOS.lobby)CAOS.lobby.paused=wasPaused};
   const tKey=ev=>{if(document.getElementById('ce'))return;   // editor de controles aberto: ele cuida das teclas
    if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();const cf=document.getElementById('cfg');if(cf){cf.remove();return}hud.el.querySelector('.cb-gear').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return}
@@ -181,7 +183,7 @@
   const ANDA=75,CORRE=125,AGACHA=55,DEITA=22,ACEL=9,NADA=1;let lt=0,shown=false;
   setTimeout(()=>{if(vivo)el.classList.add('pronto')},80);   // nunca fica invisível por esperar o 1º quadro
   (function loop(ts){if(!vivo)return;raf=requestAnimationFrame(loop);try{quadro(ts)}catch(err){console.error('partida: erro no quadro',err);sai();erroCard('Erro na partida',err)}})(0);
-  function quadro(ts){if(ts-lt<GX.iv()*.6)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;const agora=ts/1000;
+  function quadro(ts){if(ts-lt<GX.iv()*.6)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;const agora=ts/1000;if(CAOS.missoes&&!morto)CAOS.missoes.tempo(dt);
    let ix=jx+((Ky.KeyD||Ky.ArrowRight)?1:0)-((Ky.KeyA||Ky.ArrowLeft)?1:0),iy=jy+((Ky.KeyW||Ky.ArrowUp)?1:0)-((Ky.KeyS||Ky.ArrowDown)?1:0);
    if(morto){ix=iy=0}
    const mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}

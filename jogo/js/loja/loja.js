@@ -11,8 +11,7 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
  const pct=p=>(p/100).toLocaleString('pt-BR',{minimumFractionDigits:p%100?(p%10?2:1):0,maximumFractionDigits:2})+'%';
  const E=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
  const bola=(it,rar,cl)=>`<span class="lj-bl ${it.img?'im ':''}${cl||''}" style="--rc:${rar.cor}">${it.img?`<img src="${it.img}" alt="" draggable="false">`:''}</span>`;
- const moedas=()=>{const c=document.getElementById('coins');return c?c.textContent:'0'};
- const diams=()=>{const d=document.querySelector('[data-p="Diamantes"] b');return d?d.textContent:'0'};
+ const moedas=()=>CAOS.carteira.fmt(CAOS.carteira.moedas()),diams=()=>CAOS.carteira.fmt(CAOS.carteira.diamantes());
 
  CAOS.abrirLoja=function(aba){
   if(document.getElementById('loja'))return;
@@ -20,7 +19,7 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
   const wasPaused=CAOS.lobby?CAOS.lobby.paused:false;if(CAOS.lobby)CAOS.lobby.paused=true;
   const el=E('div','cv lj');el.id='loja';
   el.innerHTML='<div class="cv-bg"></div><div class="cv-top"><div class="cv-tt"><img src="img/ui/loja.png" alt=""><div><b>LOJA</b><small>CAIXAS · DIAMANTES · MOEDAS</small></div></div>'+
-   '<div class="lj-cur"><span><img src="img/ui/moeda.png" alt="">'+moedas()+'</span><span><img src="img/ui/diamante.png" alt="">'+diams()+'</span></div><button class="cv-x" aria-label="Fechar">✕</button></div>'+
+   '<div class="lj-cur"><span><img src="img/ui/moeda.png" alt=""><b id="lj-cm">'+moedas()+'</b></span><span><img src="img/ui/diamante.png" alt=""><b id="lj-cd">'+diams()+'</b></span></div><button class="cv-x" aria-label="Fechar">✕</button></div>'+
    '<div class="lj-body"><nav class="lj-tabs"></nav><main class="lj-main"></main></div>';
   document.getElementById('stage').appendChild(el);
   const tabs=el.querySelector('.lj-tabs'),main=el.querySelector('.lj-main');let atual=null,roleta=null;
@@ -39,7 +38,7 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
    const g=E('div','lj-grid');
    CAOS.CAIXAS.forEach(c=>{
     const b=E('button','lj-card');b.style.setProperty('--cc',c.cor);
-    b.innerHTML='<span class="lj-box"><i></i><i></i><i></i></span><b>'+c.nome+'</b><small>'+c.desc+'</small><em>'+(c.pr?c.pr+' ◆':'ABRIR CAIXA')+'</em>';
+    b.innerHTML='<span class="lj-box"><i></i><i></i><i></i></span><b>'+c.nome+'</b><small>'+c.desc+'</small><em>'+'<u>'+c.preco.moedas+' moedas</u><u>'+c.preco.diamantes+' ◆</u>'+'</em>';
     b.onclick=()=>detalhe(c);g.appendChild(b)});
    main.appendChild(g);
   }
@@ -48,7 +47,7 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
    main.scrollTop=0;main.innerHTML='';
    const d=E('div','lj-det');
    const esq=E('div','lj-dl','<button class="lj-back">‹ VOLTAR</button><span class="lj-box big" style="--cc:'+c.cor+'"><i></i><i></i><i></i></span><b>'+c.nome+'</b><small>'+c.desc+'</small>');
-   const ab=E('button','lj-open',c.pr?'ABRIR · '+c.pr+' ◆':'ABRIR');esq.appendChild(ab);
+   esq.appendChild(precos(c,v=>abrir(c,v)));
    const dir=E('div','lj-dr','<h4>POSSÍVEIS RECOMPENSAS</h4>');
    CAOS.RARIDADES.forEach(r=>{
     const L=c.itens[r.id]||[],row=E('div','lj-rr');row.style.setProperty('--rc',r.cor);
@@ -56,11 +55,22 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
     dir.appendChild(row)});
    dir.appendChild(E('p','lj-nota','As chances são fixas e iguais em toda abertura: nenhuma garantia, nenhum bônus por tentativas anteriores. Máscara repetida não conta de novo.'));
    d.append(esq,dir);main.appendChild(d);
-   esq.querySelector('.lj-back').onclick=()=>vai('caixas');ab.onclick=()=>abrir(c);
+   esq.querySelector('.lj-back').onclick=()=>vai('caixas');
   }
+  // ---- preços do giro: dois botões (moedas / diamantes) com preço e saldo visíveis ANTES de abrir; sem saldo = botão bloqueado
+  const TIPOS=[{v:'moedas',n:'MOEDAS',img:'img/ui/moeda.png'},{v:'diamantes',n:'DIAMANTES',img:'img/ui/diamante.png'}];
+  function chips(){const a=el.querySelector('#lj-cm'),b=el.querySelector('#lj-cd');if(a)a.textContent=moedas();if(b)b.textContent=diams();
+   el.querySelectorAll('.lj-pb').forEach(x=>{const ok=CAOS.carteira.pode(x.dataset.v,+x.dataset.p);x.classList.toggle('off',!ok);x.querySelector('i').textContent=ok?'SALDO '+CAOS.carteira.fmt(CAOS.carteira.saldo(x.dataset.v)):'SALDO INSUFICIENTE'})}
+  function precos(c,fn){
+   const w=E('div','lj-pr','<small>ESCOLHA COMO ABRIR · PREÇO POR GIRO</small>');
+   TIPOS.forEach(t=>{const p=c.preco[t.v],b=E('button','lj-pb '+t.v,'<img src="'+t.img+'" alt=""><b>'+CAOS.carteira.fmt(p)+'</b><span>'+t.n+'</span><i></i>');b.dataset.v=t.v;b.dataset.p=p;b.onclick=()=>fn(t.v);w.appendChild(b)});
+   setTimeout(chips,0);return w}
+  function aviso(t){const x=E('div','lj-toast',t);el.appendChild(x);setTimeout(()=>x.remove(),1800)}
   // ---- roleta
-  function abrir(c){
+  function abrir(c,via){
    if(roleta)return;
+   const p=c.preco[via];if(!(p>0)||!CAOS.carteira.gastar(via,p)){aviso('Saldo insuficiente');chips();return}   // cobra ANTES de sortear; sem saldo não abre
+   chips();
    const res=CAOS.sorteio.abrir(c),ov=E('div','lj-ov'),N=48,ALVO=38;       // resultado definido AQUI, antes de qualquer animação
    const todos=[];CAOS.RARIDADES.forEach(r=>(c.itens[r.id]||[]).forEach(it=>todos.push({it,r})));
    const fita=[];for(let i=0;i<N;i++){fita.push(i===ALVO?{it:res.item,r:res.raridade}:todos[Math.floor(Math.random()*todos.length)])}   // enfeite visual (não decide nada)
@@ -79,7 +89,7 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
     const st=CAOS.caixas.entregar(res.item,res.raridade,c);
     rs.innerHTML+= st==='nova'?'<small class="ok">NOVA MÁSCARA! Adicionada ao seu Cofre</small>':st==='repetida'?'<small>VOCÊ JÁ TEM ESTA MÁSCARA · não conta de novo</small>':'';
     sk.textContent='FECHAR';sk.onclick=()=>{ov.remove();roleta=null};roleta.pular=()=>{ov.remove();roleta=null};
-    const b2=E('button','lj-again','ABRIR DE NOVO');b2.onclick=()=>{ov.remove();roleta=null;abrir(c)};ov.appendChild(b2);
+    const b2=precos(c,v=>{ov.remove();roleta=null;abrir(c,v)});b2.classList.add('again');ov.appendChild(b2);
    }
    roleta={pular:mostra,parar:()=>{clearTimeout(t)}};
    sk.onclick=mostra;

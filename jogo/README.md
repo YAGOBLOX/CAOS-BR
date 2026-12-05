@@ -120,3 +120,4 @@ Para recuperar qualquer parte, procure o commit anterior à "Limpa o jogo" no hi
 - Cache: ao atualizar, mude o `?v=` do `index.html` e o `ver` em `js/carregamento/manifesto.js`.
 
 - `js/loja/` (v75): `sorteio.js` (sorteio das caixas) e `loja.js` (menu da loja + roleta); dados em `js/dados/caixas-dados.js`.
+- `js/missoes/` (v77): `missoes.js` (lógica/progresso) e `painel.js` (janelinha); dados em `js/dados/missoes-dados.js`. `js/loja/carteira.js` = moedas/diamantes.

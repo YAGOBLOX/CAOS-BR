@@ -29,14 +29,14 @@
    mirar(d0,ignorar){cam.getWorldDirection(dir);const w=arma||{},alc=P.alcance(w)+d0;const r=raio(G,alvos,cam.position.x,cam.position.y,cam.position.z,dir.x,dir.y,dir.z,alc,ignorar);return r},
    // atira da boca (mx,my,mz) para o ponto pt; `agora` em segundos. Devolve true se saiu tiro.
    atirar(mx,my,mz,pt,agora,ignorar){if(!arma||recarga>0||agora<prox)return false;
-    if(arma.fist){prox=agora+arma.cd;const dx=pt.x-mx,dz=pt.z-mz,h=Math.hypot(dx,dz)||1;for(const a of alvos){if(a===ignorar||a.hp<=0)continue;if(Math.hypot(a.x-mx,a.z-mz)<1.7&&C.aoDano)C.aoDano(a,arma.dm,false,arma)}return true}
+    if(arma.fist){prox=agora+arma.cd;const dx=pt.x-mx,dz=pt.z-mz,h=Math.hypot(dx,dz)||1;for(const a of alvos){if(a===ignorar||a.hp<=0)continue;if(Math.hypot(a.x-mx,a.z-mz)<1.7)acerto(a,arma.dm,false,arma)}return true}
     if(mag<=0){C.recarregar(agora);return false}
     mag--;prox=agora+arma.cd;
     let bx=pt.x-mx,by=pt.y-my,bz=pt.z-mz;const bl=Math.hypot(bx,by,bz)||1;bx/=bl;by/=bl;bz/=bl;
     const n=arma.pel||1,ang=(arma.sp||0)*.5;
     for(let i=0;i<n;i++){let dx=bx+(Math.random()-.5)*ang*2,dy=by+(Math.random()-.5)*ang*2,dz=bz+(Math.random()-.5)*ang*2;const l=Math.hypot(dx,dy,dz);dx/=l;dy/=l;dz/=l;
      const r=raio(G,alvos,mx,my,mz,dx,dy,dz,P.alcance(arma),ignorar);
-     if(r.tipo==='alvo'&&C.aoDano)C.aoDano(r.alvo,arma.dm*(r.cabeca?1.5:1),r.cabeca,arma);
+     if(r.tipo==='alvo')acerto(r.alvo,arma.dm*(r.cabeca?1.5:1),r.cabeca,arma);
      traco(mx,my,mz,dx,dy,dz,r);}
     if(mag<=0)C.recarregar(agora);return true},
    recarregar(agora){if(!arma||arma.fist||recarga>0||mag>=arma.mag)return false;recarga=arma.rl||1.2;return true},
@@ -44,6 +44,9 @@
     for(let i=tracos.length-1;i>=0;i--){const t=tracos[i];t.s+=320*dt;if(t.s>=t.d){fim(t);sc.remove(t.m);tracos.splice(i,1);continue}t.m.position.set(t.x+t.dx*t.s,t.y+t.dy*t.s,t.z+t.dz*t.s)}
     for(let i=efeitos.length-1;i>=0;i--){const e=efeitos[i];e.t-=dt;if(e.t<=0){sc.remove(e.m);e.m.material.dispose();efeitos.splice(i,1);continue}e.m.material.opacity=e.t/.35;e.m.scale.setScalar(1+(.35-e.t)*3)}},
    dispose(){for(const t of tracos)sc.remove(t.m);for(const e of efeitos){sc.remove(e.m);e.m.material.dispose()}tracos.length=efeitos.length=0;geo.dispose();mt.dispose();mt2.dispose();gx.dispose();Object.values(efc).forEach(m=>m.dispose())}};
+  // todo golpe em alvo passa por aqui: aplica o dano (C.aoDano) e conta para as MISSÕES só o que realmente tirou vida (dano real) e a eliminação (hp chegou a 0)
+  function acerto(a,dm,cab,w){if(!C.aoDano)return;const hp0=a.hp;C.aoDano(a,dm,cab,w);const M=typeof CAOS!=='undefined'&&CAOS.missoes;if(!M||!(hp0>0))return;
+   const perda=Math.max(0,hp0-Math.max(0,a.hp));if(perda>0)M.dano(perda);if(a.hp<=0)M.abate({cabeca:!!cab,arma:w&&w.id})}
   function traco(x,y,z,dx,dy,dz,r){const len=Math.max(.8,(arma.bn||10)*.12),m=new R.Mesh(geo,mt);m.scale.set(len,.03+(arma.bt||1)*.015,.03+(arma.bt||1)*.015);
    dir.set(dx,dy,dz);q.setFromUnitVectors(X,dir);m.quaternion.copy(q);m.frustumCulled=false;sc.add(m);tracos.push({m,x,y,z,dx,dy,dz,s:0,d:r.d,r})}
   function fim(t){const r=t.r;if(r.tipo==='nada')return;const m=new R.Mesh(gx,efc[r.tipo].clone());m.position.set(r.x,r.y,r.z);sc.add(m);efeitos.push({m,t:.35})}
