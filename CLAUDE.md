@@ -25,7 +25,7 @@ jogo/             o jogo completo (tem o próprio index.html, css/ e js/)
 - **Só quando o dono disser "quero ver primeiro" / "me dá uma prévia" / "quero testar antes de publicar"** (ou algo equivalente): NÃO publicar em `main`. Fazer o trabalho num branch `previa` (`git checkout -b previa`), NÃO dar `git push origin HEAD:main`, e entregar ao dono uma versão jogável SEM publicar o site: publicar o jogo (`jogo/` inteira, com `index.html` do jogo como página e o resto em `files`) como **Artifact privado** (limites do Artifact: 16 MB por arquivo; `modelos/mapas/ranqueado.glb` tem ~15,6 MiB — conferir; se o Artifact recusar o arquivo grande ou o jogo não rodar lá, dizer ao dono com honestidade e oferecer outra forma, sem publicar em `main`).
 - Se o dono **aprovar**: aplicar o branch em `main` (`git checkout main && git merge previa` ou cherry-pick), conferir cache `?v=`, `git push origin HEAD:main`. Se pedir ajustes: continuar no branch `previa` e atualizar a prévia (mesmo Artifact, mesma URL). Se reprovar: descartar o branch.
 - A prévia nunca altera `main` nem o site publicado. Nunca publicar em `main` algo que o dono pediu para ver antes.
-- Futuro (NÃO fazer agora, o dono pediu para esperar): sistema de login no site e esconder/proteger código e dados no servidor contra hack. Quando chegar a hora, o dono fará perguntas sobre como funciona.
+- Login e proteção de dados: FEITO na v78 (ver seção v78 e `LEIA-ME-SEGURANCA.md`).
 
 ## Como o jogo entra no site
 - O botão **▶ JOGAR** (`openGame()` no `index.html`) abre uma tela cheia (`#game-screen`) e cria um `<iframe src="jogo/index.html">` dentro de `#game-play-area`.
@@ -312,3 +312,11 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - **LIMITE ATUAL**: a partida ainda não tem outros jogadores/alvos (`cb.alvos` vazio e `aoDano` não ligado): eliminações, tiros na cabeça e dano só passam a contar quando existirem alvos com `hp`. Tempo e partidas já contam. "15 eliminações em 5 partidas diferentes" foi implementada como 5 partidas com 3+ eliminações cada. "50 eliminações com diferentes armas" = 50 eliminações usando 3 armas diferentes.
 - Tudo é salvo no aparelho (quem editar o armazenamento ou adiantar o relógio burla): só servidor resolve (etapa futura do login/anti-hack, NÃO fazer agora). Teste: `node testes/missoes.test.js`.
 - Cache atual: **v77**.
+
+## v78: contas, servidor, raridade no Cofre, amigos e grupos
+- **Arquitetura**: o navegador NUNCA escreve dados. `firestore.rules` só deixa ler o próprio `jogadores/{uid}`. Tudo muda por Cloud Functions (`functions/index.js` → `functions/logica.js`, região `southamerica-east1`), com token Google verificado. Guia de deploy/segurança: `LEIA-ME-SEGURANCA.md` (nada foi publicado pela IA: o dono precisa fazer o deploy).
+- Cliente: `jogo/js/conta/conta.js` (`CAOS.api(nome,dados)`, login Google, criar jogador = nome único UMA vez + idade), `jogo/js/conta/social.js` (Perfil com ID de 9 dígitos, Amigos, Correio, Grupo até 4), CSS `css/conta.css` (prefixo `ct`). `carteira.js`/`inventario.js` só exibem o que o servidor mandou; `missoes.js` só repassa eventos da partida; `loja.js` chama `abrirCaixa`. NÃO volte a guardar saldo/itens em `localStorage`.
+- Dados do jogo usados pelo servidor (raridades, caixa, máscaras, missões) são GERADOS: após mudar `caixas-dados.js`/`roupas-dados.js`/`missoes-dados.js` rode `node functions/gerar-dados.js` (o teste confere se estão sincronizados).
+- Cofre: máscara tem cor e nome da raridade próprios; lista ordenada da mais rara para a menos rara (`sincMascaras` em `cofre.js`).
+- Testes: `node functions/testes/servidor.test.js` (raiz), `node testes/missoes.test.js` (dentro de `jogo/`). Entrar juntos no mapa NÃO foi implementado (pedido do dono).
+- Cache atual: **v78**.

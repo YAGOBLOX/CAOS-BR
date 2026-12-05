@@ -7,16 +7,17 @@
 <title>Caos BR FPS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=77">
-<link rel="stylesheet" href="css/lobby.css?v=77">
-<link rel="stylesheet" href="css/overlay.css?v=77">
-<link rel="stylesheet" href="css/config.css?v=77">
-<link rel="stylesheet" href="css/selecao.css?v=77">
-<link rel="stylesheet" href="css/cofre.css?v=77">
-<link rel="stylesheet" href="css/loja.css?v=77">
-<link rel="stylesheet" href="css/missoes.css?v=77">
-<link rel="stylesheet" href="css/testes.css?v=77">
-<link rel="stylesheet" href="css/partida.css?v=77">
+<link rel="stylesheet" href="css/base.css?v=78">
+<link rel="stylesheet" href="css/lobby.css?v=78">
+<link rel="stylesheet" href="css/overlay.css?v=78">
+<link rel="stylesheet" href="css/config.css?v=78">
+<link rel="stylesheet" href="css/selecao.css?v=78">
+<link rel="stylesheet" href="css/cofre.css?v=78">
+<link rel="stylesheet" href="css/loja.css?v=78">
+<link rel="stylesheet" href="css/missoes.css?v=78">
+<link rel="stylesheet" href="css/conta.css?v=78">
+<link rel="stylesheet" href="css/testes.css?v=78">
+<link rel="stylesheet" href="css/partida.css?v=78">
 </head>
 <body>
 <div id="wrap"><div id="stage">
@@ -24,9 +25,9 @@
  <div id="hero"></div>
  <div id="ui">
   <div class="utop"></div>
-  <div class="gb prof" data-p="Perfil"><img class="av" src="img/ui/avatar.png" alt=""><div class="pn"><b id="nick">JOGADOR_01</b><i>CAOS BR</i></div></div>
-  <div class="gb cur c1" data-p="Moedas"><img src="img/ui/moeda.png" alt=""><b id="coins">21130</b><i class="plus"></i></div>
-  <div class="gb cur c2" data-p="Diamantes"><img src="img/ui/diamante.png" alt=""><b>100</b><i class="plus"></i></div>
+  <div class="gb prof" data-p="Perfil"><img class="av" src="img/ui/avatar.png" alt=""><div class="pn"><b id="nick">---</b><i>CAOS BR</i></div></div>
+  <div class="gb cur c1" data-p="Moedas"><img src="img/ui/moeda.png" alt=""><b id="coins">--</b><i class="plus"></i></div>
+  <div class="gb cur c2" data-p="Diamantes"><img src="img/ui/diamante.png" alt=""><b>--</b><i class="plus"></i></div>
   <button class="gb ib i1" data-p="Amigos" aria-label="Amigos"><img src="img/ui/amigos2.png" alt=""></button>
   <button class="gb ib i2" data-p="Mensagens" aria-label="Mensagens"><img src="img/ui/mail.png" alt=""><em class="bdg" id="bdgMail" hidden></em></button>
   <button class="gb ib i3" data-p="Configurações" aria-label="Configurações"><img src="img/ui/gear.png" alt=""></button>
@@ -46,33 +47,35 @@
  <div class="ov" id="ov"><div class="card" id="card"></div></div>
 </div></div>
 <!-- Só o essencial do lobby carrega aqui. three.js e o boneco são carregados em segundo plano (carregamento/carregador.js). -->
-<script src="js/nucleo/utils.js?v=77"></script>
-<script src="js/carregamento/manifesto.js?v=77"></script>
-<script src="js/carregamento/carregador.js?v=77"></script>
-<script src="js/nucleo/overlay.js?v=77"></script>
-<script src="js/nucleo/graficos.js?v=77"></script>
-<script src="js/dados/armas-dados.js?v=77"></script>
-<script src="js/nucleo/economia.js?v=77"></script>
-<script src="js/nucleo/musica.js?v=77"></script>
-<script src="js/lobby/transicao.js?v=77"></script>
-<script src="js/lobby/partida.js?v=77"></script>
-<script src="js/lobby/config.js?v=77"></script>
-<script src="js/partida/controles.js?v=77"></script>
-<script src="js/partida/testes.js?v=77"></script>
-<script src="js/lobby/selecao.js?v=77"></script>
-<script src="js/dados/roupas-dados.js?v=77"></script>
-<script src="js/dados/paraquedas-dados.js?v=77"></script>
-<script src="js/loja/inventario.js?v=77"></script>
-<script src="js/lobby/cofre.js?v=77"></script>
-<script src="js/partida/ranqueado.js?v=77"></script>
-<script src="js/dados/caixas-dados.js?v=77"></script>
-<script src="js/loja/carteira.js?v=77"></script>
-<script src="js/loja/sorteio.js?v=77"></script>
-<script src="js/loja/loja.js?v=77"></script>
-<script src="js/dados/missoes-dados.js?v=77"></script>
-<script src="js/missoes/missoes.js?v=77"></script>
-<script src="js/missoes/painel.js?v=77"></script>
-<script src="js/lobby/lobby.js?v=77"></script>
-<script src="js/lobby/heroi3d.js?v=77"></script>
+<script src="js/nucleo/utils.js?v=78"></script>
+<script src="js/carregamento/manifesto.js?v=78"></script>
+<script src="js/carregamento/carregador.js?v=78"></script>
+<script src="js/nucleo/overlay.js?v=78"></script>
+<script src="js/nucleo/graficos.js?v=78"></script>
+<script src="js/dados/armas-dados.js?v=78"></script>
+<script src="js/nucleo/economia.js?v=78"></script>
+<script src="js/nucleo/musica.js?v=78"></script>
+<script src="js/lobby/transicao.js?v=78"></script>
+<script src="js/lobby/partida.js?v=78"></script>
+<script src="js/lobby/config.js?v=78"></script>
+<script src="js/partida/controles.js?v=78"></script>
+<script src="js/partida/testes.js?v=78"></script>
+<script src="js/lobby/selecao.js?v=78"></script>
+<script src="js/dados/roupas-dados.js?v=78"></script>
+<script src="js/dados/paraquedas-dados.js?v=78"></script>
+<script src="js/loja/inventario.js?v=78"></script>
+<script src="js/lobby/cofre.js?v=78"></script>
+<script src="js/partida/ranqueado.js?v=78"></script>
+<script src="js/dados/caixas-dados.js?v=78"></script>
+<script src="js/loja/carteira.js?v=78"></script>
+<script src="js/loja/sorteio.js?v=78"></script>
+<script src="js/loja/loja.js?v=78"></script>
+<script src="js/dados/missoes-dados.js?v=78"></script>
+<script src="js/missoes/missoes.js?v=78"></script>
+<script src="js/missoes/painel.js?v=78"></script>
+<script src="js/conta/conta.js?v=78"></script>
+<script src="js/conta/social.js?v=78"></script>
+<script src="js/lobby/lobby.js?v=78"></script>
+<script src="js/lobby/heroi3d.js?v=78"></script>
 </body>
 </html>

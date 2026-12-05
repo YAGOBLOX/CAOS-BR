@@ -43,7 +43,11 @@
  (CAOS.PARAQUEDAS||[]).forEach(r=>{C.itens.paraquedas.push({id:r[0],nome:r[1],raro:r[2],img:'img/paraquedas/'+r[0]+'.png',paraq:true})});if(CAOS.paraq&&CAOS.paraq.sel())C.equipados.paraquedas=CAOS.paraq.sel();
  try{const rp=JSON.parse(localStorage.getItem('rp'))||{};for(const k in rp)if(C.itens[k]&&C.itens[k].some(x=>x.id===rp[k]))C.equipados[k]=rp[k]}catch(e){}
  // v76: máscaras SÓ as ganhas nas caixas (CAOS.mascaras, js/loja/inventario.js). Sincroniza a lista e tira do boneco a que não for do jogador.
- C.sincMascaras=function(){C.itens.mascaras=(CAOS.ROUPAS||[]).filter(r=>r[0]==='mascaras'&&CAOS.mascaras.tem(r[1])).map(r=>({id:r[1],nome:r[2],raro:r[3],img:r[4],roupa:true}));
+ C.sincMascaras=function(){
+  // v78: cor/nome da raridade de CADA máscara (CAOS.RANK_MASCARAS + CAOS.RARIDADES) e lista ordenada da mais rara (topo) para a menos rara
+  const rk={},RZ=CAOS.RARIDADES||[];if(CAOS.RANK_MASCARAS)for(const k in CAOS.RANK_MASCARAS)CAOS.RANK_MASCARAS[k].forEach((n,j)=>{rk['mascara_'+String(n).padStart(3,'0')]={i:RZ.findIndex(x=>x.id===k),j}});
+  const L=(CAOS.ROUPAS||[]).filter(r=>r[0]==='mascaras'&&CAOS.mascaras.tem(r[1])).map(r=>{const q=rk[Object.keys(rk).find(id=>r[1].indexOf(id)===0)||'']||{i:0,j:0},z=RZ[q.i]||{};return{id:r[1],nome:r[2],raro:q.i,pos:q.j,cor:z.cor,rnome:z.nome,img:r[4],roupa:true}});
+  L.sort((a,b)=>b.raro-a.raro||b.pos-a.pos);C.itens.mascaras=L;
   try{const rp=JSON.parse(localStorage.getItem('rp'))||{};if(rp.mascaras&&!CAOS.mascaras.tem(rp.mascaras)){delete rp.mascaras;localStorage.setItem('rp',JSON.stringify(rp))}if(rp.mascaras)C.equipados.mascaras=rp.mascaras;else delete C.equipados.mascaras}catch(e){}};
  C.sincMascaras();
  const vestir=(cat,id)=>{const ok=C.itens[cat]&&C.itens[cat].some(x=>x.roupa);if(!ok)return;let o={};try{o=JSON.parse(localStorage.getItem('rp'))||{}}catch(e){}if(id)o[cat]=id;else delete o[cat];try{localStorage.setItem('rp',JSON.stringify(o))}catch(e){}if(CAOS.roupa)CAOS.roupa.atualizar()};
@@ -119,7 +123,7 @@
    const g=$('.cv-grid');g.classList.remove('in');void g.offsetWidth;g.classList.add('in');
    if(L.length){
     g.className='cv-grid in';
-    g.innerHTML=L.map(it=>'<button class="cv-it'+(C.sel.item===it.id?' on':'')+(C.equipados[cat.id]===it.id?' eq':'')+'" data-id="'+it.id+'" style="--rc:'+RAR[it.raro|0]+'"><span class="im" style="background-image:url('+(it.img||'')+')">'+(it.img?'':svg(cat.id,'ph'))+'</span><b>'+it.nome+'</b>'+(C.equipados[cat.id]===it.id?'<u>EQUIPADO</u>':'')+'</button>').join('');
+    g.innerHTML=L.map(it=>'<button class="cv-it'+(C.sel.item===it.id?' on':'')+(C.equipados[cat.id]===it.id?' eq':'')+'" data-id="'+it.id+'" style="--rc:'+(it.cor||RAR[it.raro|0])+'"><span class="im" style="background-image:url('+(it.img||'')+')">'+(it.img?'':svg(cat.id,'ph'))+'</span><b>'+it.nome+'</b>'+(it.rnome?'<i class="rn">'+it.rnome+'</i>':'')+(C.equipados[cat.id]===it.id?'<u>EQUIPADO</u>':'')+'</button>').join('');
     g.querySelectorAll('.cv-it').forEach(b=>b.onclick=()=>{C.sel.item=b.dataset.id;previa(cat.id,b.dataset.id);render()});
    }else{
     g.className='cv-grid vazio in';

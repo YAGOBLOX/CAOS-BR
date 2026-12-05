@@ -1,10 +1,9 @@
 /* CAOS BR FPS · LOJA (v75): menu em tela cheia (preto + dourado, igual ao Cofre). Abas: CAIXAS · DIAMANTES · MOEDAS (trilho rolável; nova aba = 1 linha em ABAS + 1 função de desenho).
    CAIXAS: cartões das caixas de CAOS.CAIXAS → tela da caixa (raridades com chance, itens possíveis) → ABRIR → roleta animada.
-   O resultado é sorteado ANTES da animação por CAOS.sorteio.abrir() (js/loja/sorteio.js); a roleta só MOSTRA esse resultado (as peças de enfeite não influenciam nada).
-   Itens são temporários (bolinhas): NADA é entregue nem salvo. Para entregar de verdade no futuro: preencha CAOS.caixas.entregar(item,raridade,caixa).
+   v78: o servidor COBRA, SORTEIA e ENTREGA (CAOS.api('abrirCaixa'), functions/logica.js); a roleta só MOSTRA o resultado que ele devolveu (as peças de enfeite não influenciam nada).
+   js/loja/sorteio.js ficou só como simulador/teste (testes/sorteio.test.js); o jogo não sorteia mais no navegador.
    Dados: js/dados/caixas-dados.js. Estilo: css/loja.css (prefixo lj; reaproveita .cv/.cv-top/.cv-x do cofre.css). */
-// Entrega: máscara nova entra no Cofre (CAOS.mascaras.dar); repetida NÃO conta de novo. Devolve 'nova' | 'repetida' | 'temp'.
-CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.mascaras.dar(item.id)?'nova':'repetida';return 'temp'}};
+CAOS.caixas={};   // v78: quem sorteia, cobra e entrega é o servidor (functions/logica.js abrirCaixa)
 (function(){
  const ABRAS=[{id:'caixas',n:'CAIXAS'},{id:'diamantes',n:'DIAMANTES'},{id:'moedas',n:'MOEDAS'}];
  const RAR={};CAOS.RARIDADES.forEach(r=>RAR[r.id]=r);
@@ -67,11 +66,14 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
    setTimeout(chips,0);return w}
   function aviso(t){const x=E('div','lj-toast',t);el.appendChild(x);setTimeout(()=>x.remove(),1800)}
   // ---- roleta
-  function abrir(c,via){
+  async function abrir(c,via){
    if(roleta)return;
-   const p=c.preco[via];if(!(p>0)||!CAOS.carteira.gastar(via,p)){aviso('Saldo insuficiente');chips();return}   // cobra ANTES de sortear; sem saldo não abre
-   chips();
-   const res=CAOS.sorteio.abrir(c),ov=E('div','lj-ov'),N=48,ALVO=38;       // resultado definido AQUI, antes de qualquer animação
+   const p=c.preco[via];if(!CAOS.carteira.pode(via,p)){aviso('Saldo insuficiente');chips();return}   // checagem só de conforto: quem cobra e sorteia é o SERVIDOR
+   roleta={pular(){},parar(){}};   // trava cliques repetidos enquanto o servidor responde
+   let r;try{r=await CAOS.api('abrirCaixa',{caixa:c.id,via})}catch(e){roleta=null;aviso(e.message||'Não foi possível abrir');if(e.perfilAtualizar)e.perfilAtualizar();chips();return}
+   CAOS.carteira.atualiza(r.perfil);chips();
+   const rr=RAR[r.resultado.raridade],it=Object.values(c.itens).flat().find(x=>x.id===r.resultado.item)||{id:r.resultado.item,nome:r.resultado.nome||'ITEM'};
+   const res={raridade:rr,item:it,nova:r.resultado.nova},ov=E('div','lj-ov'),N=48,ALVO=38;       // resultado vem do servidor ANTES da animação
    const todos=[];CAOS.RARIDADES.forEach(r=>(c.itens[r.id]||[]).forEach(it=>todos.push({it,r})));
    const fita=[];for(let i=0;i<N;i++){fita.push(i===ALVO?{it:res.item,r:res.raridade}:todos[Math.floor(Math.random()*todos.length)])}   // enfeite visual (não decide nada)
    ov.innerHTML='<div class="lj-rt"><b>'+c.nome+'</b><small>ABRINDO...</small></div><div class="lj-vp"><div class="lj-fita">'+
@@ -86,7 +88,7 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
     ov.querySelector('.lj-rt small').textContent='RECOMPENSA';ov.classList.add('fim');
     rs.style.setProperty('--rc',res.raridade.cor);
     rs.innerHTML='<span class="lj-gl"></span>'+bola(res.item,res.raridade,'big')+'<em>'+res.raridade.nome+'</em><b>'+res.item.nome+'</b>'+'';
-    const st=CAOS.caixas.entregar(res.item,res.raridade,c);
+    const st=res.nova?'nova':'repetida';
     rs.innerHTML+= st==='nova'?'<small class="ok">NOVA MÁSCARA! Adicionada ao seu Cofre</small>':st==='repetida'?'<small>VOCÊ JÁ TEM ESTA MÁSCARA · não conta de novo</small>':'';
     sk.textContent='FECHAR';sk.onclick=()=>{ov.remove();roleta=null};roleta.pular=()=>{ov.remove();roleta=null};
     const b2=precos(c,v=>{ov.remove();roleta=null;abrir(c,v)});b2.classList.add('again');ov.appendChild(b2);
