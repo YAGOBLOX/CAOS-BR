@@ -365,6 +365,7 @@ try{if(document.fullscreenElement)document.exitFullscreen().catch(function(){});
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAHxmXx4iuqQjqAF_rZDHAHYWcTrtQX4Ns",
@@ -377,6 +378,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: "select_account" });
 
@@ -433,7 +435,7 @@ document.getElementById("caos-signout").addEventListener("click", async () => {
   }
 });
 
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
   if (user) {
     loginButton.style.display = "none";
     profileButton.style.display = "inline-flex";
@@ -449,6 +451,19 @@ onAuthStateChanged(auth, user => {
       email: user.email || null
     };
     window.dispatchEvent(new CustomEvent("caosbr:auth-state", { detail: { user: window.CAOS_BR_USER } }));
+    try {
+      await setDoc(doc(db, "users", user.uid), {
+        uid: user.uid,
+        displayName: user.displayName || "Jogador",
+        photoURL: user.photoURL || null,
+        email: user.email || null,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      console.info("CAOS BR: perfil sincronizado no Firestore.");
+    } catch (error) {
+      console.error("CAOS BR: falha ao sincronizar perfil:", error);
+      showFeedback("Login realizado, mas o perfil não foi salvo. Verifique as regras do Firestore.");
+    }
   } else {
     loginButton.style.display = "inline-flex";
     profileButton.style.display = "none";
