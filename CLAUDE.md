@@ -327,4 +327,5 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - LIMITE: como é tudo no aparelho, quem editar o armazenamento do Chrome consegue mudar moedas/diamantes/itens, não há ID 1, amigos nem grupos, e o ID/1 bilhão do desenvolvedor não existe. Segurança real só com servidor.
 - O código de servidor NÃO foi apagado, só ficou parado para o futuro: `functions/`, `firestore.rules`, `firebase.json`, `LEIA-ME-SEGURANCA.md` e o cliente das telas (login, perfil, amigos, grupo) em `servidor-firebase/cliente/` (`conta.js`, `social.js`, `conta.css`; precisam ser religados em `jogo/index.html` e nos arquivos da v78 `carteira/inventario/loja/missoes/painel/lobby`, que estão no git no commit d847ed4).
 - Cache atual: **v79**.
+- v79b: o botão ENTRAR COM GOOGLE e todo o código Firebase foram REMOVIDOS também do `index.html` do site (nada no site ou no jogo usa login/e-mail). O Firebase só existe no console do dono e no código parado do repositório.
 
