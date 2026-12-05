@@ -1,3 +1,5 @@
+> **ATENÇÃO (v79): o servidor descrito aqui está DESLIGADO.** O jogo voltou a salvar no aparelho (sem login). Este guia só vale se um dia o servidor for religado (commit d847ed4 + `servidor-firebase/cliente/`).
+
 # CAOS BR — contas, segurança e como publicar o servidor (v78)
 
 ## Como funciona

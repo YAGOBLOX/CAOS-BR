@@ -25,7 +25,7 @@ jogo/             o jogo completo (tem o próprio index.html, css/ e js/)
 - **Só quando o dono disser "quero ver primeiro" / "me dá uma prévia" / "quero testar antes de publicar"** (ou algo equivalente): NÃO publicar em `main`. Fazer o trabalho num branch `previa` (`git checkout -b previa`), NÃO dar `git push origin HEAD:main`, e entregar ao dono uma versão jogável SEM publicar o site: publicar o jogo (`jogo/` inteira, com `index.html` do jogo como página e o resto em `files`) como **Artifact privado** (limites do Artifact: 16 MB por arquivo; `modelos/mapas/ranqueado.glb` tem ~15,6 MiB — conferir; se o Artifact recusar o arquivo grande ou o jogo não rodar lá, dizer ao dono com honestidade e oferecer outra forma, sem publicar em `main`).
 - Se o dono **aprovar**: aplicar o branch em `main` (`git checkout main && git merge previa` ou cherry-pick), conferir cache `?v=`, `git push origin HEAD:main`. Se pedir ajustes: continuar no branch `previa` e atualizar a prévia (mesmo Artifact, mesma URL). Se reprovar: descartar o branch.
 - A prévia nunca altera `main` nem o site publicado. Nunca publicar em `main` algo que o dono pediu para ver antes.
-- Login e proteção de dados: FEITO na v78 (ver seção v78 e `LEIA-ME-SEGURANCA.md`).
+- Login/servidor: a v78 criou, mas a v79 DESLIGOU (ver seção v79).
 
 ## Como o jogo entra no site
 - O botão **▶ JOGAR** (`openGame()` no `index.html`) abre uma tela cheia (`#game-screen`) e cria um `<iframe src="jogo/index.html">` dentro de `#game-play-area`.
@@ -320,3 +320,11 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - Cofre: máscara tem cor e nome da raridade próprios; lista ordenada da mais rara para a menos rara (`sincMascaras` em `cofre.js`).
 - Testes: `node functions/testes/servidor.test.js` (raiz), `node testes/missoes.test.js` (dentro de `jogo/`). Entrar juntos no mapa NÃO foi implementado (pedido do dono).
 - Cache atual: **v78**.
+
+## v79: servidor Firebase DESLIGADO (dono não quis plano Blaze/cartão) — salvamento volta a ser no aparelho
+- O jogo NÃO tem mais tela de login nem usa Firebase. `carteira.js`, `inventario.js`, `loja.js`, `missoes.js`, `painel.js` e `lobby.js` voltaram à versão v77 (tudo em `localStorage`: `sv`, `mk`, `ms`, `nick`). Moedas e diamantes iniciais = **0**; na 1ª abertura da v79 cada aparelho é zerado uma vez (`sv.z=79`: apaga moedas, diamantes, máscaras ganhas e missões antigas).
+- Mantido da v78: cores/ordem de raridade das máscaras no Cofre (`sincMascaras` em `cofre.js`).
+- LIMITE: como é tudo no aparelho, quem editar o armazenamento do Chrome consegue mudar moedas/diamantes/itens, não há ID 1, amigos nem grupos, e o ID/1 bilhão do desenvolvedor não existe. Segurança real só com servidor.
+- O código de servidor NÃO foi apagado, só ficou parado para o futuro: `functions/`, `firestore.rules`, `firebase.json`, `LEIA-ME-SEGURANCA.md` e o cliente das telas (login, perfil, amigos, grupo) em `servidor-firebase/cliente/` (`conta.js`, `social.js`, `conta.css`; precisam ser religados em `jogo/index.html` e nos arquivos da v78 `carteira/inventario/loja/missoes/painel/lobby`, que estão no git no commit d847ed4).
+- Cache atual: **v79**.
+
