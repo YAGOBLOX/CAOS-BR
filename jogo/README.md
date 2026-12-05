@@ -118,3 +118,5 @@ Para recuperar qualquer parte, procure o commit anterior à "Limpa o jogo" no hi
 ## Regras que continuam valendo
 - O jogo é **deitado (800×450)** e a tela é **esticada** para preencher tudo (`fit()` em `js/nucleo/utils.js`, escala `sx` ≠ `sy`). Não volte para escala uniforme.
 - Cache: ao atualizar, mude o `?v=` do `index.html` e o `ver` em `js/carregamento/manifesto.js`.
+
+- `js/loja/` (v75): `sorteio.js` (sorteio das caixas) e `loja.js` (menu da loja + roleta); dados em `js/dados/caixas-dados.js`.

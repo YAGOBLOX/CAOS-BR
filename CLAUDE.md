@@ -287,4 +287,13 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 
 ## v74: máscaras não escondem mais o rosto
 - Bug: as máscaras escondiam os triângulos do rosto que cobriam (`cobertos()`), mas elas têm vãos (olhos, bordas, detalhes) → faltava um pedaço do rosto e dava para ver o INTERIOR da cabeça. Agora `preparar_mascaras.py` NÃO esconde nada (`nh=0` em todas as máscaras; `modelos/roupas/mascara_*.bin` regerados): o rosto fica inteiro por baixo e aparece normalmente pelos vãos (testado por render de software: olhos e rosto visíveis, sem atravessar a máscara). Roupas (calça/tênis/camisa) continuam escondendo o corpo coberto como antes.
-- Cache atual: **v74**.
+- Cache anterior: v74.
+
+## v75: LOJA (CAIXAS · DIAMANTES · MOEDAS) + sistema de caixas com roleta
+- Botões LOJA / moedas / diamantes do lobby abrem `CAOS.abrirLoja(aba)` (`js/loja/loja.js`, `css/loja.css`, prefixo `lj`, reaproveita `.cv` do Cofre). Aba nova = 1 linha em `ABRAS` + 1 função de desenho.
+- **Dados** em `js/dados/caixas-dados.js`: `CAOS.RARIDADES` (`p` em dez-milésimos, soma 10000: comum 55 · incomum 25 · raro 14 · épico 5 · lendário 0,8 · mítico 0,19 · secreto 0,01 %), `CAOS.CAIXAS` (itens por raridade; hoje só "bolinhas" TEMPORÁRIAS `temp:true` — o dono vai definir os itens e a raridade de cada um), `CAOS.PACOTES` (diamantes/moedas, `preco:null` = EM BREVE; ainda não existe pagamento). Trocar/adicionar/remover itens = editar só esse arquivo.
+- **Sorteio** (`js/loja/sorteio.js`, `CAOS.sorteio.abrir(caixa)`): único mecanismo, usado pelo jogo e pelo teste. `crypto.getRandomValues` + rejeição (sem viés), todas as raridades no MESMO sorteio, SEM estado: nada de pity, garantia, chance progressiva ou histórico. O resultado é sorteado ANTES da roleta; a animação só o mostra (peças de enfeite não influenciam).
+- **Nada é entregue nem salvo**: `CAOS.caixas.entregar(item,raridade,caixa)` é um gancho vazio (ligar quando houver itens reais). Preço da caixa = `pr` em diamantes (0 = livre para teste; diamantes ainda são fixos no lobby).
+- Teste: `node testes/sorteio.test.js` (dentro de `jogo/`): 500 aberturas + 1.000.000 (qui-quadrado), independência, viés, e confirma que nada grava em localStorage.
+- Não verificado em aparelho real/WebGL (só Chromium com three simulado).
+- Cache atual: **v75**.
