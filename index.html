@@ -312,8 +312,23 @@ h1{font-size:clamp(44px,7vw,96px);overflow-wrap:anywhere}
   #jogos .game-card:hover { transform: none; }
 }
 
+
+/* Conta CAOS BR — identidade discreta integrada ao cabeçalho */
+header{gap:14px}
+.account-area{position:relative;margin-left:auto;display:flex;align-items:center}
+.account-login,.account-profile{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:8px 13px;border:1px solid #ffffff24;border-radius:10px;background:#111019;color:#f4f4f8;font:800 10px/1 Inter,system-ui,sans-serif;letter-spacing:.7px;cursor:pointer}
+.account-login:hover,.account-profile:hover{border-color:#b78aff;background:#1a1523}
+.google-mark{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#fff;color:#4285f4;font-size:15px;font-weight:900}
+.account-profile img{width:27px;height:27px;border-radius:50%;object-fit:cover;background:#292434}
+.account-profile[hidden],.account-menu[hidden]{display:none}
+.account-menu{position:absolute;right:0;top:calc(100% + 10px);z-index:120;min-width:210px;padding:13px;border:1px solid #ffffff20;border-radius:12px;background:#111019;box-shadow:0 15px 40px #0009}
+.account-menu strong{display:block;max-width:240px;overflow-wrap:anywhere;margin-bottom:12px;color:#aaa4b8;font-size:11px;font-weight:500}
+.account-menu button{width:100%;padding:10px;border:1px solid #ffffff20;border-radius:8px;background:#211827;color:#fff;font-weight:800;font-size:10px;letter-spacing:.8px}
+.account-login:disabled,.account-menu button:disabled{opacity:.55;cursor:wait}
+@media(max-width:520px){header{gap:8px}.account-login{min-height:40px;padding:7px 9px;font-size:9px;letter-spacing:0}.account-profile{padding:6px 8px;font-size:10px}.account-profile span{max-width:75px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.google-mark{width:20px;height:20px}}
+
 </style></head><body>
-<header><a class="logo" href="#inicio"><span class="logo-mark">C</span><span class="logo-text">CAOS <em>BR FPS</em></span></a><button class="menu-btn" aria-label="Abrir menu" onclick="document.getElementById('drawer').classList.toggle('open')">☰</button><nav class="drawer" id="drawer"><a href="#inicio" onclick="closeMenu()">INÍCIO</a><a href="#jogos" onclick="closeMenu()">JOGOS</a><a href="scripts.html">SCRIPTS</a></nav></header>
+<header><a class="logo" href="#inicio"><span class="logo-mark">C</span><span class="logo-text">CAOS <em>BR FPS</em></span></a><div class="account-area" id="account-area"><button class="account-login" id="google-login" type="button"><span class="google-mark">G</span><span>ENTRAR COM GOOGLE</span></button><button class="account-profile" id="account-profile" type="button" aria-label="Perfil do jogador" hidden><img id="account-avatar" alt="" src=""><span id="account-name">Jogador</span></button><div class="account-menu" id="account-menu" hidden><strong id="account-email"></strong><button id="google-logout" type="button">SAIR DA CONTA</button></div></div><button class="menu-btn" aria-label="Abrir menu" onclick="document.getElementById('drawer').classList.toggle('open')">☰</button><nav class="drawer" id="drawer"><a href="#inicio" onclick="closeMenu()">INÍCIO</a><a href="#jogos" onclick="closeMenu()">JOGOS</a><a href="scripts.html">SCRIPTS</a></nav></header>
 <main><section class="hero" id="inicio"><div><div class="developer-credit">Desenvolvido por <span>Yago Emídio</span></div><div class="tagline"><i></i> FPS · ARENA · MULTIPLAYER</div><h1>ENTRE NO<br><span class="gradient">CAOS.</span></h1><p class="desc">Este site foi criado para oferecer um espaço onde você possa jogar, se divertir e aproveitar seu tempo. Ao longo do tempo, queremos trazer novos jogos e atualizações para ampliar cada vez mais essa experiência. <strong class="site-share-highlight">Salve o site e compartilhe com o máximo de pessoas possível para ajudar essa comunidade a crescer!</strong></p><div class="buttons"><a class="btn main" href="#jogos">⌁ &nbsp; VER JOGOS</a></div></div><div class="art"><div class="ring"></div><div class="ring two"></div><div class="art-number">FPS · BETA</div><div class="art-word">C/BR</div><div class="art-caption">AÇÃO • ESTRATÉGIA • ARENA</div></div></section>
 <div class="strip"><span><b>CAOS BR FPS</b> / PROJETO INDEPENDENTE</span><span>DESENVOLVIMENTO CONTÍNUO</span><span>FEITO PARA JOGADORES</span></div>
 <section class="section" id="jogos"><h2>Projetos</h2><article class="game-card"><img class="game-cover" src="caos-br-fps.png?v=2" alt="Capa do jogo CAOS BR FPS"><div class="game-info"><h3>CAOS BR FPS</h3><p>Já dá para jogar direto por aqui. O jogo está em versão beta e recebe novidades o tempo todo.</p><span class="game-status">BETA</span><div class="game-launch"><p class="game-description">Prepare-se para entrar na arena. No celular, o jogo abre na horizontal: gire o aparelho se for preciso.</p><button class="play-button" type="button" onclick="openGame()">▶ &nbsp; JOGAR</button></div></div></article><article class="game-card future-game"><div class="future-cover" aria-label="Espaço reservado para a imagem do próximo jogo"><div class="future-cover-inner">IMAGEM DO JOGO</div></div><div class="game-info"><h3>NOVO JOGO</h3><p>Um novo projeto está sendo preparado e será apresentado em breve.</p><span class="game-status">EM DESENVOLVIMENTO</span><div class="game-launch"><p class="game-description">Este jogo ainda está em desenvolvimento.</p><button class="play-button" type="button" disabled style="opacity:.55;cursor:not-allowed;filter:none;box-shadow:none">▶ &nbsp; JOGAR</button></div></div></article></section><section class="section about"><h2>Sobre o projeto</h2><p>CAOS BR é um projeto independente. O site reúne informações, novidades e futuras publicações em uma interface adaptada para celular e computador.</p></section><div id="game-screen" class="game-screen" aria-hidden="true"><div class="game-screen-header"><span>CAOS BR FPS</span></div><div id="game-play-area" class="game-play-area"></div></div></main><footer class="foot"><span>CAOS BR FPS</span><span>UMA NOVA EXPERIÊNCIA ESTÁ SENDO PREPARADA.</span></footer>
@@ -328,4 +343,53 @@ addEventListener("message",function(e){var d=e.data;if(d&&d.caos==="partida"){va
 function closeGame(){var s=document.getElementById("game-screen"),a=document.getElementById("game-play-area");
 /* remove o jogo da página: para o som, o loop e libera a memória */
 a.innerHTML="";s.classList.remove("open","em-partida");s.setAttribute("aria-hidden","true");document.body.classList.remove("game-open");
-try{if(document.fullscreenElement)document.exitFullscreen().catch(function(){});if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}}</script></body></html>
+try{if(document.fullscreenElement)document.exitFullscreen().catch(function(){});if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch(e){}}
+// A autenticação só é inicializada depois de inserir a configuração pública
+// do app Web copiada do Firebase Console. Não coloque chaves privadas aqui.
+const firebaseConfig = {
+  apiKey: "COLE_AQUI_apiKey",
+  authDomain: "COLE_AQUI_authDomain",
+  projectId: "COLE_AQUI_projectId",
+  appId: "COLE_AQUI_appId"
+};
+const firebaseReady = Object.values(firebaseConfig).every(v => v && !v.startsWith("COLE_AQUI"));
+if (!firebaseReady) {
+  console.info("CAOS BR: falta inserir a configuração do app Web do Firebase.");
+  document.getElementById("google-login")?.addEventListener("click", () => {
+    alert("O visual da conta está preparado. Falta inserir a configuração do Firebase para ativar o login.");
+  });
+} else {
+  import("https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js").then(async appSdk => {
+    const authSdk = await import("https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js");
+    const app = appSdk.initializeApp(firebaseConfig);
+    const auth = authSdk.getAuth(app);
+    await authSdk.setPersistence(auth, authSdk.browserLocalPersistence);
+    const provider = new authSdk.GoogleAuthProvider();
+    const login = document.getElementById("google-login");
+    const profile = document.getElementById("account-profile");
+    const menu = document.getElementById("account-menu");
+    login?.addEventListener("click", async () => {
+      login.disabled = true;
+      try { await authSdk.signInWithPopup(auth, provider); }
+      catch (error) { console.error("Falha no login Google:", error); alert("Não foi possível entrar com Google. Tente novamente."); }
+      finally { login.disabled = false; }
+    });
+    profile?.addEventListener("click", () => { menu.hidden = !menu.hidden; });
+    document.getElementById("google-logout")?.addEventListener("click", async () => {
+      await authSdk.signOut(auth);
+      menu.hidden = true;
+    });
+    authSdk.onAuthStateChanged(auth, user => {
+      login.hidden = !!user;
+      profile.hidden = !user;
+      menu.hidden = true;
+      if (user) {
+        document.getElementById("account-avatar").src = user.photoURL || "";
+        document.getElementById("account-name").textContent = user.displayName || "Jogador";
+        document.getElementById("account-email").textContent = user.email || "";
+      }
+    });
+  }).catch(error => console.error("Firebase não inicializou:", error));
+}
+
+</script></body></html>
