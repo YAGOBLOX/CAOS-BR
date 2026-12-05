@@ -15,12 +15,25 @@
 .lj-card small{font-size:11px;color:#a39e94;line-height:1.15;min-height:26px}
 .lj-card em{font-style:normal;font-weight:800;font-size:14px;letter-spacing:1px;padding:3px 14px;color:#14110a;background:var(--cc);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
 .lj-card img{height:44px;width:auto;filter:drop-shadow(0 0 8px var(--cc))}
-.lj-box{position:relative;display:block;width:64px;height:54px;margin:4px 0 6px;background:linear-gradient(180deg,color-mix(in srgb,var(--cc) 70%,#000),#17120a);border:2px solid var(--cc);box-shadow:0 0 18px color-mix(in srgb,var(--cc) 55%,transparent)}
-.lj-box i:nth-child(1){position:absolute;left:-4px;right:-4px;top:-2px;height:14px;background:var(--cc);opacity:.9}
-.lj-box i:nth-child(2){position:absolute;left:50%;top:0;bottom:0;width:8px;margin-left:-4px;background:rgba(255,255,255,.5)}
-.lj-box i:nth-child(3){position:absolute;left:50%;top:18px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff}
-.lj-box.big{width:110px;height:92px;margin:10px 0}
-.lj-box.big i:nth-child(1){height:24px}.lj-box.big i:nth-child(3){top:34px;width:18px;height:18px;margin-left:-9px}
+.lj-box{position:relative;display:block;width:78px;height:66px;margin:6px 0 8px;animation:ljfl 3s ease-in-out infinite}
+.lj-box::before{content:"";position:absolute;left:-14px;right:-14px;bottom:-14px;height:20px;border-radius:50%;background:radial-gradient(ellipse,color-mix(in srgb,var(--cc) 55%,transparent),transparent 70%);filter:blur(2px)}
+.lj-box::after{content:"";position:absolute;left:50%;top:-26px;width:90px;height:60px;margin-left:-45px;background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--cc) 70%,#fff 10%),transparent 70%);opacity:.55;pointer-events:none}
+.lj-box i{position:absolute;display:block}
+/* corpo: madeira escura com cantoneiras e faixas douradas */
+.lj-box i:nth-child(1){left:0;right:0;top:20px;bottom:0;background:repeating-linear-gradient(90deg,#2b1c10 0 9px,#37240f 9px 10px),linear-gradient(180deg,#3a2614,#1b1008);border:2px solid var(--cc);border-top:0;box-shadow:inset 0 -10px 14px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.08)}
+.lj-box i:nth-child(1)::before,.lj-box i:nth-child(1)::after{content:"";position:absolute;top:0;bottom:0;width:9px;background:linear-gradient(90deg,var(--cc),color-mix(in srgb,var(--cc) 60%,#fff 30%),var(--cc))}
+.lj-box i:nth-child(1)::before{left:8px}.lj-box i:nth-child(1)::after{right:8px}
+/* tampa arredondada, ligeiramente maior */
+.lj-box i:nth-child(2){left:-4px;right:-4px;top:2px;height:24px;border-radius:30px 30px 4px 4px/18px 18px 4px 4px;background:linear-gradient(180deg,color-mix(in srgb,var(--cc) 75%,#fff 25%) 0,var(--cc) 30%,color-mix(in srgb,var(--cc) 60%,#000) 100%);border:2px solid color-mix(in srgb,var(--cc) 70%,#fff);box-shadow:0 0 14px color-mix(in srgb,var(--cc) 60%,transparent),inset 0 2px 3px rgba(255,255,255,.5)}
+.lj-box i:nth-child(2)::after{content:"";position:absolute;left:14%;right:14%;top:3px;height:3px;border-radius:3px;background:rgba(255,255,255,.55)}
+/* fechadura */
+.lj-box i:nth-child(3){left:50%;top:15px;width:16px;height:20px;margin-left:-8px;border-radius:4px;background:linear-gradient(180deg,#fff7d6,var(--cc));border:2px solid #4a3207;box-shadow:0 0 12px var(--cc)}
+.lj-box i:nth-child(3)::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:7px;margin-left:-2px;border-radius:2px;background:#2a1a04}
+.lj-box.big{width:132px;height:112px;margin:16px 0 18px;transform-origin:50% 100%}
+.lj-box.big i:nth-child(1){top:34px}.lj-box.big i:nth-child(1)::before{left:14px;width:14px}.lj-box.big i:nth-child(1)::after{right:14px;width:14px}
+.lj-box.big i:nth-child(2){top:2px;height:42px;left:-7px;right:-7px}
+.lj-box.big i:nth-child(3){top:26px;width:24px;height:30px;margin-left:-12px}.lj-box.big i:nth-child(3)::after{top:9px;width:6px;height:11px;margin-left:-3px}
+@keyframes ljfl{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .lj-det{display:flex;gap:18px;align-items:flex-start}
 .lj-dl{width:170px;flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;position:sticky;top:0}
 .lj-dl b{font-size:22px;font-weight:800;letter-spacing:1px}.lj-dl small{font-size:11.5px;color:#a39e94;margin-bottom:8px}
@@ -57,3 +70,8 @@
 .lj-ov.fim .lj-skip{background:rgba(255,255,255,.1)!important;color:#fff!important;box-shadow:none}
 .lj-skip{font-size:14px;padding:6px 18px!important}
 .lj-ov.fim{flex-direction:column}
+.lj-bl.im{border-radius:8px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--rc) 35%,#000),#0c0a10);box-shadow:0 0 0 1px color-mix(in srgb,var(--rc) 70%,transparent),0 0 10px color-mix(in srgb,var(--rc) 40%,transparent);width:38px;height:38px}
+.lj-bl.im img{object-fit:contain;padding:2px;box-sizing:border-box}
+.lj-pc .lj-bl.im{width:62px;height:62px}.lj-bl.im.big{width:150px;height:150px;border-radius:14px}
+.lj-it{width:50px}
+.lj-rs small.ok{color:#4cd964;font-weight:700;letter-spacing:.8px}

@@ -39,9 +39,13 @@
  // o ÚNICO item existente: o personagem principal que já aparece no lobby (vem equipado). A miniatura é uma foto dele tirada na hora (veja montaBoneco).
  C.itens.conjuntos.push({id:'principal',nome:'PERSONAGEM PRINCIPAL',raro:0,boneco:true});C.equipados.conjuntos='principal';
  // v69: roupas do dono (CAOS.ROUPAS, js/dados/roupas-dados.js). O que está vestido fica em localStorage `rp`; CAOS.roupa (personagens/roupas.js) aplica no boneco.
- (CAOS.ROUPAS||[]).forEach(r=>{if(C.itens[r[0]])C.itens[r[0]].push({id:r[1],nome:r[2],raro:r[3],img:r[4]||'img/roupas/'+r[1]+'.jpg',roupa:true})});
+ (CAOS.ROUPAS||[]).forEach(r=>{if(r[0]!=='mascaras'&&C.itens[r[0]])C.itens[r[0]].push({id:r[1],nome:r[2],raro:r[3],img:r[4]||'img/roupas/'+r[1]+'.jpg',roupa:true})});
  (CAOS.PARAQUEDAS||[]).forEach(r=>{C.itens.paraquedas.push({id:r[0],nome:r[1],raro:r[2],img:'img/paraquedas/'+r[0]+'.png',paraq:true})});if(CAOS.paraq&&CAOS.paraq.sel())C.equipados.paraquedas=CAOS.paraq.sel();
  try{const rp=JSON.parse(localStorage.getItem('rp'))||{};for(const k in rp)if(C.itens[k]&&C.itens[k].some(x=>x.id===rp[k]))C.equipados[k]=rp[k]}catch(e){}
+ // v76: máscaras SÓ as ganhas nas caixas (CAOS.mascaras, js/loja/inventario.js). Sincroniza a lista e tira do boneco a que não for do jogador.
+ C.sincMascaras=function(){C.itens.mascaras=(CAOS.ROUPAS||[]).filter(r=>r[0]==='mascaras'&&CAOS.mascaras.tem(r[1])).map(r=>({id:r[1],nome:r[2],raro:r[3],img:r[4],roupa:true}));
+  try{const rp=JSON.parse(localStorage.getItem('rp'))||{};if(rp.mascaras&&!CAOS.mascaras.tem(rp.mascaras)){delete rp.mascaras;localStorage.setItem('rp',JSON.stringify(rp))}if(rp.mascaras)C.equipados.mascaras=rp.mascaras;else delete C.equipados.mascaras}catch(e){}};
+ C.sincMascaras();
  const vestir=(cat,id)=>{const ok=C.itens[cat]&&C.itens[cat].some(x=>x.roupa);if(!ok)return;let o={};try{o=JSON.parse(localStorage.getItem('rp'))||{}}catch(e){}if(id)o[cat]=id;else delete o[cat];try{localStorage.setItem('rp',JSON.stringify(o))}catch(e){}if(CAOS.roupa)CAOS.roupa.atualizar()};
  const svg=(id,cl)=>'<svg class="'+(cl||'')+'" viewBox="0 0 24 24">'+ICO[id]+'</svg>';
  const RAR=['#9aa3b0','#3fa0ff','#b45cff','#ffb81f'];
@@ -82,6 +86,7 @@
  }
 
  CAOS.abrirCofre=function(){
+  C.sincMascaras();
   const st=document.getElementById('stage');if(!st||document.getElementById('cofre'))return;
   const el=document.createElement('div');el.id='cofre';el.className='cv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Cofre');
   const wasPaused=CAOS.lobby?CAOS.lobby.paused:false;if(CAOS.lobby)CAOS.lobby.paused=true;

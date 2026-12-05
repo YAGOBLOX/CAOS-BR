@@ -7,7 +7,7 @@
  CAIXAS: lista de caixas. Campos:
    id, nome, desc, cor (tema da caixa, hex), pr (preço em DIAMANTES; 0 = abertura livre — enquanto não houver compra de diamantes de verdade),
    itens = { comum:[...], incomum:[...], raro:[...], epico:[...], lendario:[...], mitico:[...], secreto:[...] } — cada item: {id, nome, img?, tipo?, ref?, temp?}
-   TEMPORÁRIOS: hoje cada raridade tem só "bolinhas" (temp:true) para a roleta funcionar. NÃO são itens do jogo. Para colocar os itens definitivos, troque os
+   v76: os itens da CAIXA ECLIPSE são as 100 máscaras (CAOS.RANK_MASCARAS). Para trocar/adicionar itens, mude os
    arrays de `itens` (cada raridade precisa de pelo menos 1 item; todos os itens de uma raridade têm a mesma chance entre si). `img` = miniatura (ex.: 'img/roupas/x.jpg').
    Quando existir item real, ligue a entrega em CAOS.caixas.entregar(item) (js/loja/loja.js) — por enquanto NADA é entregue/salvo (itens são temporários).
  PACOTES de diamantes/moedas: placeholders de estrutura (qtd e rótulo); `preco:null` = botão EM BREVE (ainda não existe pagamento). */
@@ -20,11 +20,15 @@ CAOS.RARIDADES=[
  {id:'mitico',  nome:'MÍTICO',   p:19,   cor:'#ff3d5a'},
  {id:'secreto', nome:'SECRETO',  p:1,    cor:'#2ee6d6'}
 ];
-CAOS.bolinhas=(rar,n)=>Array.from({length:n},(_,i)=>({id:rar+'_t'+(i+1),nome:'ITEM TEMPORÁRIO '+(i+1),temp:true}));
+// v76: MÁSCARAS nas raridades (ordem dentro de cada raridade: da menos bonita para a mais bonita). Número = posição em CAOS.ROUPAS (mascara_NNN).
+// Para mover uma máscara de raridade, troque o número de lista. Todas as máscaras de uma raridade têm a MESMA chance entre si (chance da raridade ÷ quantidade).
+CAOS.RANK_MASCARAS={'comum':[98,99,91,97,96,95,94,92,90,88,83,82,81,80,74,73,72,70],'incomum':[89,85,84,79,77,76,75,65,63,62,61,56,55,54,49,45,29,28],'raro':[87,86,69,68,67,66,64,57,53,50,48,41,33,27,26,20,19,13,8,3],'epico':[100,60,46,44,42,34,32,30,21,18,17,15,14,12,10,9,6,4],'lendario':[52,5,59,47,58,43,25,40,39,38,37,16],'mitico':[11,1,7,2,31,22,24,23],'secreto':[35,36,51,71,78,93]};
+CAOS.mascaraItens=function(){
+ const por={};(CAOS.ROUPAS||[]).forEach(r=>{if(r[0]==='mascaras')por[parseInt(r[1].slice(8,11),10)]={id:r[1],nome:r[2],img:r[4],tipo:'mascara'}});
+ const o={};for(const k in CAOS.RANK_MASCARAS)o[k]=CAOS.RANK_MASCARAS[k].map(n=>por[n]).filter(Boolean);return o;
+};
 CAOS.CAIXAS=[
- {id:'caixa1',nome:'CAIXA CAOS',desc:'Caixa de teste da roleta. Itens temporários.',cor:'#e9ae1c',pr:0,
-  itens:{comum:CAOS.bolinhas('comum',3),incomum:CAOS.bolinhas('incomum',3),raro:CAOS.bolinhas('raro',3),epico:CAOS.bolinhas('epico',2),
-         lendario:CAOS.bolinhas('lendario',2),mitico:CAOS.bolinhas('mitico',1),secreto:CAOS.bolinhas('secreto',1)}}
+ {id:'eclipse',nome:'CAIXA ECLIPSE',desc:'Máscaras exclusivas: de comuns a secretas.',cor:'#e9ae1c',pr:0,itens:CAOS.mascaraItens()}
 ];
 CAOS.PACOTES={
  diamantes:[{id:'d1',qtd:100,preco:null},{id:'d2',qtd:500,preco:null},{id:'d3',qtd:1200,preco:null},{id:'d4',qtd:2500,preco:null},{id:'d5',qtd:6500,preco:null}],

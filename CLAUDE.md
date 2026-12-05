@@ -296,4 +296,10 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - **Nada é entregue nem salvo**: `CAOS.caixas.entregar(item,raridade,caixa)` é um gancho vazio (ligar quando houver itens reais). Preço da caixa = `pr` em diamantes (0 = livre para teste; diamantes ainda são fixos no lobby).
 - Teste: `node testes/sorteio.test.js` (dentro de `jogo/`): 500 aberturas + 1.000.000 (qui-quadrado), independência, viés, e confirma que nada grava em localStorage.
 - Não verificado em aparelho real/WebGL (só Chromium com three simulado).
-- Cache atual: **v75**.
+- Cache anterior: v75.
+
+## v76: caixa ECLIPSE com as 100 MÁSCARAS (só saem de caixa)
+- `CAOS.CAIXAS` agora tem 1 caixa: **CAIXA ECLIPSE** (visual 3D em CSS, `.lj-box`), itens = as 100 máscaras. Raridade de cada máscara = `CAOS.RANK_MASCARAS` em `js/dados/caixas-dados.js` (números `mascara_NNN`, ordem dentro da raridade = da menos bonita para a mais bonita; secreto 6 · mítico 8 · lendário 12 · épico 18 · raro 20 · incomum 18 · comum 18). Secretas pedidas pelo dono: LED EQUALIZER, ZÍPER PUNK, VÉU NINJA, RENDA PRETA (+ NEON CYBERPUNK e SIMBIONTE SOMBRIO, escolha minha). O dono vai revisar. Chance de cada máscara = chance da raridade ÷ nº de máscaras dela.
+- **Máscaras só vêm da caixa**: `js/loja/inventario.js` (`CAOS.mascaras`, `localStorage` `mk` = ids ganhos). O Cofre mostra só as ganhas (`C.sincMascaras()` em `cofre.js`, chamada ao abrir) e tira do boneco a máscara equipada que não for do jogador. **Repetida não conta**: `CAOS.caixas.entregar` devolve `'repetida'` e nada muda (a roleta avisa).
+- O teste `sorteio.test.js` simula 1.000.000 de aberturas por máscara (só em memória, nada é salvo) e grava a tabela em `/tmp/mascaras_1M.txt` (ou `SAIDA=`).
+- Cache atual: **v76**.

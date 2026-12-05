@@ -3,7 +3,7 @@
 const fs=require('fs'),assert=require('assert');
 global.CAOS={};
 global.localStorage={_n:0,getItem(){return null},setItem(){this._n++},removeItem(){this._n++}};
-for(const f of['js/dados/caixas-dados.js','js/loja/sorteio.js'])(0,eval)(fs.readFileSync(f,'utf8'));
+for(const f of['js/dados/roupas-dados.js','js/dados/caixas-dados.js','js/loja/sorteio.js','js/loja/inventario.js','js/loja/loja.js'].filter(f=>!f.endsWith('loja.js')))(0,eval)(fs.readFileSync(f,'utf8'));
 const R=CAOS.RARIDADES,cx=CAOS.CAIXAS[0];
 assert(CAOS.sorteio.confere(),'soma das raridades != 10000');
 const esperado={comum:55,incomum:25,raro:14,epico:5,lendario:.8,mitico:.19,secreto:.01};
@@ -29,5 +29,18 @@ assert(Math.abs(pa/a-.55)<.03&&Math.abs(pb/b-.55)<.01);
 // inteiro sem viés
 const h=new Array(7).fill(0);for(let i=0;i<700000;i++)h[CAOS.sorteio.inteiro(7)]++;h.forEach(x=>assert(Math.abs(x/100000-1)<.03));
 assert.strictEqual(localStorage._n,before,'o sorteio não pode gravar nada');
+// as 100 máscaras: cada uma em exatamente 1 raridade
+const todas=[];for(const r of R)cx.itens[r.id].forEach(i=>todas.push(i.id));
+assert.strictEqual(todas.length,100);assert.strictEqual(new Set(todas).size,100);
+// 1.000.000 de aberturas: contagem POR MÁSCARA (inventário só em memória; nada é gravado)
+const nome={},rar={},cont={};for(const r of R)for(const i of cx.itens[r.id]){nome[i.id]=i.nome;rar[i.id]=r;cont[i.id]=0}
+const tenho=new Set();let rep=0;
+for(let i=0;i<1e6;i++){const o=CAOS.sorteio.abrir(cx);cont[o.item.id]++;if(tenho.has(o.item.id))rep++;else tenho.add(o.item.id)}
+assert.strictEqual(localStorage._n,before,'simulação não pode gravar');
+let out='RARIDADE | MÁSCARA | VEZES | ESPERADO\n';
+for(const r of R)for(const i of cx.itens[r.id])out+=r.nome+' | '+i.nome+' | '+cont[i.id]+' | '+(1e6*r.p/10000/cx.itens[r.id].length).toFixed(1)+'\n';
+require('fs').writeFileSync(process.env.SAIDA||'/tmp/mascaras_1M.txt',out);
+console.log('máscaras diferentes ganhas: '+tenho.size+'/100 · repetidas (não contam): '+rep);
+console.log('tabela completa em '+(process.env.SAIDA||'/tmp/mascaras_1M.txt'));
 console.log('\nP(>=1 Secreto em 10.000 aberturas) = '+(100*(1-Math.pow(.9999,10000))).toFixed(1)+'% (não é garantia)');
 console.log('OK sorteio');
