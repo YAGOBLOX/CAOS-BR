@@ -18,6 +18,12 @@
 6. Recomendado depois: **App Check** (reCAPTCHA) e alerta de orçamento no Google Cloud.
 7. Teste: entrar pelo site com o Google, criar o jogador, abrir uma caixa.
 
+## Conta do desenvolvedor (ID 1)
+- O ID `000000001` é reservado: só o e-mail Google verificado em `ADMIN_EMAILS` consegue pegá-lo, e só essa conta começa com 1 bilhão de moedas e 1 bilhão de diamantes. Qualquer outra conta começa com ID a partir de 2 e com 0 moedas / 0 diamantes.
+- Vale para contas NOVAS: se a sua conta já tinha sido criada antes desta versão, apague o documento dela em `jogadores/` (e `ids/`, `contadores/`) no console do Firestore antes de entrar de novo.
+- Depois de mudar o código, publique de novo: `firebase deploy --only functions`.
+- Se o jogo mostrar "Erro no servidor": veja a causa real com `firebase functions:log` (causas comuns: Firestore não criado, plano Blaze não ativado, ADMIN_EMAILS não definido no deploy).
+
 ## Vulnerabilidades encontradas (antes) e correções
 | Problema | Situação |
 |---|---|

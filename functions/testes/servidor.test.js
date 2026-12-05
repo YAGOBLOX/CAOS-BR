@@ -13,7 +13,7 @@ let t=Date.UTC(2026,11,5,15,0);const S=()=>{const db=new Banco();return{db,s:cri
  await T('sem login / e-mail não verificado / outro provedor = negado',async()=>{const {s}=S();await nega(s.entrar(null),'unauthenticated');await nega(s.entrar({uid:'x',email:'a@b.c',email_verified:false,provider:'google.com'}),'permission-denied');await nega(s.entrar({uid:'x',email:'a@b.c',email_verified:true,provider:'password'}),'permission-denied')});
  await T('conta nova: ID exclusivo sequencial, saldos ZERO, sem nome; reentrada mantém o mesmo ID',async()=>{const {s}=S();
   const a=await s.entrar(conta('A')),b=await s.entrar(conta('B')),a2=await s.entrar(conta('A'));
-  assert.strictEqual(a.id,'000000001');assert.strictEqual(b.id,'000000002');assert.strictEqual(a2.id,'000000001');
+  assert.strictEqual(a.id,'000000002');assert.strictEqual(b.id,'000000003');assert.strictEqual(a2.id,'000000002');
   assert.strictEqual(a.moedas,0);assert.strictEqual(a.diamantes,0);assert.deepStrictEqual(a.mascaras,[]);assert.strictEqual(a.configurado,false);assert.strictEqual(a.admin,false)});
  await T('25 contas criadas ao mesmo tempo: IDs todos diferentes',async()=>{const {s}=S();const r=await Promise.all(Array.from({length:25},(_,i)=>s.entrar(conta('U'+i))));assert.strictEqual(new Set(r.map(x=>x.id)).size,25)});
  await T('nome: validação, único (sem diferenciar maiúscula) e só pode ser escolhido uma vez; idade',async()=>{const {s}=S();await s.entrar(conta('A'));await s.entrar(conta('B'));
@@ -42,12 +42,18 @@ let t=Date.UTC(2026,11,5,15,0);const S=()=>{const db=new Banco();return{db,s:cri
   // o falso aplica as escritas no fim da transação; simulamos corrida sequencial rápida
   const r=await Promise.allSettled([s.abrirCaixa(conta('A'),{caixa:'eclipse',via:'moedas'}),s.abrirCaixa(conta('A'),{caixa:'eclipse',via:'moedas'})]);
   const final=(await s.entrar(conta('A'))).moedas;assert(final>=0);assert(r.filter(x=>x.status==='fulfilled').length>=1)});
+ await T('ID 1 e 1 bilhão só do desenvolvedor: quem entrar antes não rouba o ID 1; os outros começam com 0',async()=>{const {s}=S();
+  const x=await s.entrar(conta('X'));assert.strictEqual(x.id,'000000002');assert.strictEqual(x.moedas,0);assert.strictEqual(x.diamantes,0);
+  const d=await s.entrar(conta('dono','dono@gmail.com'));assert.strictEqual(d.id,'000000001');assert.strictEqual(d.moedas,1e9);assert.strictEqual(d.diamantes,1e9);assert.strictEqual(d.admin,true);
+  const y=await s.entrar(conta('Y'));assert.strictEqual(y.id,'000000003');assert.strictEqual(y.moedas,0);
+  const d2=await s.entrar(conta('dono','dono@gmail.com'));assert.strictEqual(d2.id,'000000001');assert.strictEqual(d2.moedas,1e9);
+  const f=await s.entrar(conta('F','dono@gmail.com'));assert.strictEqual(f.moedas,0)});
  await T('admin: só o e-mail verificado do dono; outros recebem negado e nada muda',async()=>{const {s,db}=S();await s.entrar(conta('dono','dono@gmail.com'));await s.configurarPerfil(conta('dono','dono@gmail.com'),{nome:'Dono',idade:30});await s.entrar(conta('X'));await s.configurarPerfil(conta('X'),{nome:'Xis',idade:30});
   assert.strictEqual((await s.entrar(conta('dono','dono@gmail.com'))).admin,true);assert.strictEqual((await s.entrar(conta('X'))).admin,false);
   await nega(s.adminAjustar(conta('X'),{acao:'moedas',n:999}),'permission-denied');await nega(s.adminAjustar({uid:'Y',email:'dono@gmail.com',email_verified:false,provider:'google.com'},{acao:'moedas',n:1}),'permission-denied');
   await nega(s.adminAjustar({uid:'Z',email:'dono@gmail.com',email_verified:true,provider:'password'},{acao:'moedas',n:1}),'permission-denied');
   assert.strictEqual((await s.entrar(conta('X'))).moedas,0);
-  let p=await s.adminAjustar(conta('dono','dono@gmail.com'),{acao:'moedas',n:5000});assert.strictEqual(p.moedas,5000);p=await s.adminAjustar(conta('dono','dono@gmail.com'),{acao:'diamantes',n:50});assert.strictEqual(p.diamantes,50);
+  let p=await s.adminAjustar(conta('dono','dono@gmail.com'),{acao:'moedas',n:5000});assert.strictEqual(p.moedas,1e9+5000);p=await s.adminAjustar(conta('dono','dono@gmail.com'),{acao:'diamantes',n:50});assert.strictEqual(p.diamantes,1e9+50);
   p=await s.adminAjustar(conta('dono','dono@gmail.com'),{acao:'mascara',id:'mascara_093_led-equalizer'});assert(p.mascaras.includes('mascara_093_led-equalizer'));
   await nega(s.adminAjustar(conta('dono','dono@gmail.com'),{acao:'mascara',id:'inventada'}));await nega(s.adminAjustar(conta('dono','dono@gmail.com'),{acao:'moedas',n:1e12}));
   assert(db.d.get('admin_log/auto'+[...db.d.keys()].filter(k=>k.startsWith('admin_log/')).length.toString().replace(/^/,'')) !== undefined||[...db.d.keys()].some(k=>k.startsWith('admin_log/')),'log de admin')});
@@ -57,17 +63,17 @@ let t=Date.UTC(2026,11,5,15,0);const S=()=>{const db=new Banco();return{db,s:cri
   await nega(s.pedirAmizade(conta('A'),{id:(await s.entrar(conta('A'))).id}),'invalid-argument');
   await s.pedirAmizade(conta('A'),{id:b.id});await nega(s.pedirAmizade(conta('A'),{id:b.id}),'already-exists');
   let sb=await s.social(conta('B'));assert.strictEqual(sb.pedidos.length,1);assert.strictEqual(sb.pedidos[0].nome,'Alfa');assert.strictEqual((await s.social(conta('A'))).amigos.length,0);
-  await nega(s.responderPedido(conta('C'),{id:'000000001',aceitar:true}),'not-found');   // C não tem pedido de A
-  await s.responderPedido(conta('B'),{id:'000000001',aceitar:true});
-  const A=await s.social(conta('A')),B=await s.social(conta('B'));assert.deepStrictEqual(A.amigos,[{id:'000000002',nome:'Beta'}]);assert.deepStrictEqual(B.amigos,[{id:'000000001',nome:'Alfa'}]);assert.strictEqual(B.pedidos.length,0);
-  await nega(s.pedirAmizade(conta('B'),{id:'000000001'}),'already-exists');
-  await s.pedirAmizade(conta('C'),{id:'000000001'});await s.responderPedido(conta('A'),{id:'000000003',aceitar:false});assert.strictEqual((await s.social(conta('A'))).amigos.length,1);
-  await s.removerAmigo(conta('A'),{id:'000000002'});assert.strictEqual((await s.social(conta('B'))).amigos.length,0)});
+  await nega(s.responderPedido(conta('C'),{id:'000000002',aceitar:true}),'not-found');   // C não tem pedido de A
+  await s.responderPedido(conta('B'),{id:'000000002',aceitar:true});
+  const A=await s.social(conta('A')),B=await s.social(conta('B'));assert.deepStrictEqual(A.amigos,[{id:'000000003',nome:'Beta'}]);assert.deepStrictEqual(B.amigos,[{id:'000000002',nome:'Alfa'}]);assert.strictEqual(B.pedidos.length,0);
+  await nega(s.pedirAmizade(conta('B'),{id:'000000002'}),'already-exists');
+  await s.pedirAmizade(conta('C'),{id:'000000002'});await s.responderPedido(conta('A'),{id:'000000004',aceitar:false});assert.strictEqual((await s.social(conta('A'))).amigos.length,1);
+  await s.removerAmigo(conta('A'),{id:'000000003'});assert.strictEqual((await s.social(conta('B'))).amigos.length,0)});
  await T('amigos: conta sem perfil configurado não participa; limite de buscas por minuto',async()=>{const {s}=S();await s.entrar(conta('A'));await nega(s.pedirAmizade(conta('A'),{id:'1'}),'failed-precondition');
   await s.configurarPerfil(conta('A'),{nome:'Alfa',idade:20});let bloq=false;for(let i=0;i<25;i++){try{await s.buscar(conta('A'),{q:'x'+i})}catch(e){if(e.codigo==='resource-exhausted')bloq=true}}assert(bloq)});
  await T('grupo: máximo 4 (líder + 3), só amigos, só o líder convida, aceitar/recusar, estado dos convites, sair/desfazer',async()=>{const {s}=S();
   const us=['L','A','B','C','D'];for(const u of us){await s.entrar(conta(u));await s.configurarPerfil(conta(u),{nome:'Jog'+u,idade:20})}
-  const id=u=>('00000000'+(us.indexOf(u)+1)).slice(-9);
+  const id=u=>('00000000'+(us.indexOf(u)+2)).slice(-9);
   for(const u of ['A','B','C','D']){await s.pedirAmizade(conta('L'),{id:id(u)});await s.responderPedido(conta(u),{id:id('L'),aceitar:true})}
   await s.entrar(conta('E')).catch(()=>{});
   await nega(s.convidarGrupo(conta('A'),{id:id('B')}),'permission-denied');   // A não é amigo de B e não é líder
@@ -84,9 +90,9 @@ let t=Date.UTC(2026,11,5,15,0);const S=()=>{const db=new Banco();return{db,s:cri
   await s.sairGrupo(conta('A'));assert.strictEqual((await s.social(conta('L'))).grupo.membros.length,3);
   await s.sairGrupo(conta('L'));assert.strictEqual((await s.social(conta('L'))).grupo,null);assert.strictEqual((await s.social(conta('C'))).grupo,null)});
  await T('grupo: jogador já em grupo não aceita outro; convite pendente some ao desfazer',async()=>{const {s}=S();const us=['L1','L2','A'];for(const u of us){await s.entrar(conta(u));await s.configurarPerfil(conta(u),{nome:'Jog'+u,idade:20})}
-  for(const l of ['L1','L2']){await s.pedirAmizade(conta(l),{id:'000000003'});await s.responderPedido(conta('A'),{id:l==='L1'?'000000001':'000000002',aceitar:true})}
-  await s.convidarGrupo(conta('L1'),{id:'000000003'});await s.convidarGrupo(conta('L2'),{id:'000000003'});await s.responderConvite(conta('A'),{lider:'000000001',aceitar:true});
-  await nega(s.responderConvite(conta('A'),{lider:'000000002',aceitar:true}),'failed-precondition');
+  for(const l of ['L1','L2']){await s.pedirAmizade(conta(l),{id:'000000004'});await s.responderPedido(conta('A'),{id:l==='L1'?'000000002':'000000003',aceitar:true})}
+  await s.convidarGrupo(conta('L1'),{id:'000000004'});await s.convidarGrupo(conta('L2'),{id:'000000004'});await s.responderConvite(conta('A'),{lider:'000000002',aceitar:true});
+  await nega(s.responderConvite(conta('A'),{lider:'000000003',aceitar:true}),'failed-precondition');
   await s.sairGrupo(conta('L2'));assert.strictEqual((await s.social(conta('A'))).convites.length,0)});
  await T('missões: ciclos pelo relógio do servidor (Brasília), tempo limitado ao tempo real, partida validada, resgate único',async()=>{const {s,db}=S();await s.entrar(conta('A'));await s.configurarPerfil(conta('A'),{nome:'Alfa',idade:20});
   t=Date.UTC(2026,11,5,15,0);let m=await s.missoes(conta('A'));assert.strictEqual(m.diaria.lista.length,3);const d1=m.diaria.lista.map(x=>x.id).join();assert.strictEqual((await s.missoes(conta('A'))).diaria.lista.map(x=>x.id).join(),d1);

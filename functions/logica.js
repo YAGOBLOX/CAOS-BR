@@ -33,9 +33,14 @@ function criar(db,opc){
   return db.runTransaction(async tx=>{
    const ref=J(uid),s=await tx.get(ref);
    if(s.exists)return vista(s.data(),auth);
-   const cr=db.collection('contadores').doc('ids'),c=await tx.get(cr),n=(c.exists?c.data().n:0)+1,id=pad9(n);
-   const p={id,uid,email:auth.email,nome:null,nomeLower:null,idade:null,configurado:false,moedas:0,diamantes:0,mascaras:[],ms:null,grupo:null,inicioPartida:null,criado:agora()};
-   tx.set(cr,{n});tx.set(db.collection('ids').doc(id),{uid});tx.set(ref,p);
+   // ID 1 (000000001) é RESERVADO ao desenvolvedor: só a conta admin (e-mail Google verificado em ADMIN_EMAILS) pode pegá-lo, e ela começa com 1 bilhão de moedas e de diamantes.
+   // Qualquer outra conta recebe IDs a partir de 2 e começa com 0 moedas e 0 diamantes.
+   const cr=db.collection('contadores').doc('ids'),um=db.collection('ids').doc(pad9(1)),[c,u1]=await Promise.all([tx.get(cr),tx.get(um)]);
+   const dono=ehAdmin(auth)&&!u1.exists;let id,n=c.exists?c.data().n:1;
+   if(dono)id=pad9(1);else{n=Math.max(n,1)+1;id=pad9(n)}
+   const p={id,uid,email:auth.email,nome:null,nomeLower:null,idade:null,configurado:false,moedas:dono?1e9:0,diamantes:dono?1e9:0,mascaras:[],ms:null,grupo:null,inicioPartida:null,criado:agora()};
+   if(!dono)tx.set(cr,{n});else if(!c.exists)tx.set(cr,{n:1});
+   tx.set(db.collection('ids').doc(id),{uid});tx.set(ref,p);
    return vista(p,auth);
   });
  }
