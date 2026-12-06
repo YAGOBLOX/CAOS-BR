@@ -90,9 +90,11 @@
     for(const g of c.children){const q=g.userData;g.visible=!((q.distMax!==undefined&&d>q.distMax)||(q.distMin!==undefined&&d<q.distMin))}}
    if(agua){agua.position.x=Math.round(p.x/64)*64;agua.position.z=Math.round(p.z/64)*64}};
   // ambiente (céu, nuvens, água por profundidade, neve de altitude, árvore de Natal), barcos e combate: cada um falha sozinho
-  let amb=null,barcos=null,cb=null;
+  let amb=null,barcos=null,cb=null,casasM=null;
   try{amb=CAOS.ambiente.criar({sc,raiz,cam,hemi,sol,G})}catch(err){console.warn('ambiente falhou',err)}
   try{barcos=CAOS.barco.criar({sc,raiz,G})}catch(err){console.warn('barcos falharam',err)}
+  // móveis nas casas (planejados ANTES do combate para tiros/colisão já enxergarem os móveis sólidos)
+  try{const pg=raiz.getObjectByName('pegadas_casas'),rs=pg&&pg.userData&&pg.userData.casas;if(rs&&CAOS.casas)casasM=CAOS.casas.montar(R,sc,G,CAOS.casas.planejar(G,rs))}catch(err){console.warn('móveis das casas falharam',err)}
   cb=CAOS.combate.criar({sc,G,cam});
   // jogador: boneco do lobby dentro de um grupo em escala K (metros); leva as armas equipadas + punho
   const m=humanoid(slotsWP);m.relax=1;const wr=new R.Group();wr.scale.setScalar(K);wr.add(m.g);sc.add(wr);
@@ -163,7 +165,7 @@
   const info=document.createElement('div');info.className='bl-info';info.hidden=true;el.appendChild(info);
   const sai=()=>{if(!vivo)return;vivo=false;cancelAnimationFrame(raf);removeEventListener('keydown',tKey,true);removeEventListener('keyup',tUp,true);
    try{const cf=document.getElementById('cfg');if(cf)cf.remove()}catch(_){}
-   try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose();bl&&bl.dispose();pq&&pq.dispose()}catch(_){}
+   try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose();casasM&&casasM.dispose();bl&&bl.dispose();pq&&pq.dispose()}catch(_){}
    try{raiz.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(x=>{if(x){x.map&&x.map.dispose();x.dispose()}})}});m.M.forEach(x=>x.dispose());r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(_){}
    if(CAOS.missoes)CAOS.missoes.partidaFim();
    delete CAOS.partida;carga=null;el.remove();st.classList.remove('em-partida');avisaSite(false);if(CAOS.lobby)CAOS.lobby.paused=wasPaused};
@@ -235,7 +237,7 @@
    {let t='';if(voo==='balao'){t=bl.fase==='espera'?'BALÃO EM VOO · O CHÃO ABRE EM '+Math.ceil(bl.falta())+' s':bl.fase==='abrindo'?'ABRINDO O CHÃO…':'CHÃO ABERTO · TOQUE EM SALTAR'}
     else if(voo==='queda')t=qs&&qs.para?'PARAQUEDAS ABERTO':'QUEDA LIVRE · PARAQUEDAS ABRE SOZINHO PERTO DO CHÃO';
     if(t!==txtInfo){txtInfo=t;info.textContent=t;info.hidden=!t}}
-   sol.position.set(camX-60,ys+90,camZ+40);cull(cam.position);if(amb)amb.atualizar(dt,cam.position,c.y,sub);
+   sol.position.set(camX-60,ys+90,camZ+40);cull(cam.position);if(casasM)casasM.atualizar(cam.position);if(amb)amb.atualizar(dt,cam.position,c.y,sub);
    r.render(sc,cam);
    if(!shown){shown=true;el.classList.add('pronto')}
   }
