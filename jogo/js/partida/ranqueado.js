@@ -64,12 +64,13 @@
  function montar(M){
   const st=document.getElementById('stage');if(!st||document.getElementById('pt'))return;
   const R=THREE,GX=CAOS.gfx,G=M.grade,F=CAOS.fisica,PV=CAOS.pvp;
-  const IDXP=WP.findIndex(w=>w.fist),slotsWP=eqs.filter(i=>WP[i]&&!WP[i].fist).slice(0,3);if(IDXP>=0)slotsWP.push(IDXP);   // 1 slot por arma equipada + PUNHO
+  const IDXP=WP.findIndex(w=>w.fist),slotsWP=[-1,-1];if(IDXP>=0)slotsWP.push(IDXP);   // v81: nasce SEM arma (2 espaços vazios + PUNHO); as armas vêm dos drops
+     // 1 slot por arma equipada + PUNHO
   const wasPaused=CAOS.lobby?CAOS.lobby.paused:false;if(CAOS.lobby)CAOS.lobby.paused=true;
   const el=document.createElement('div');el.id='pt';el.className='pt mp rq';
   el.innerHTML='<div class="mp-sub"></div><div class="mp-jz" data-ed="joy"><div class="mp-jb"><i class="mp-jk"></i></div></div>';
   st.appendChild(el);st.classList.add('em-partida');avisaSite(true);
-  let vivo=true,raf=0,r=null,ctrl=null,fogo=false,correr=false,postura=0,morto=false,vida=100,armor=0,gran=0,toast='',toastT=0,ft=0,sel=0,bo=null,ultMuni='',ultVida=-1;const Ky={};
+  let vivo=true,raf=0,r=null,ctrl=null,fogo=false,correr=false,postura=0,morto=false,vida=100,armor=0,gran=0,toast='',toastT=0,ft=0,sel=slotsWP.length-1,bo=null,ultMuni='',ultVida=-1;const Ky={};
   const cv=document.createElement('canvas');cv.className='mp-cv';el.insertBefore(cv,el.firstChild);
   const W=GX.lobW(),H=Math.round(W*9/16);
   r=new R.WebGLRenderer({canvas:cv,antialias:!!GX.aa,powerPreference:'high-performance'});r.setPixelRatio(1);r.setSize(W,H,false);
@@ -97,11 +98,11 @@
   try{const pg=raiz.getObjectByName('pegadas_casas'),rs=pg&&pg.userData&&pg.userData.casas;if(rs&&CAOS.casas)casasM=CAOS.casas.montar(R,sc,G,CAOS.casas.planejar(G,rs))}catch(err){console.warn('móveis das casas falharam',err)}
   cb=CAOS.combate.criar({sc,G,cam});
   // jogador: boneco do lobby dentro de um grupo em escala K (metros); leva as armas equipadas + punho
-  const todasW=slotsWP.slice();(CAOS.drops?CAOS.drops.ARMAS:[]).forEach(id=>{const i=WP.findIndex(w=>w.id===id);if(i>=0&&todasW.indexOf(i)<0)todasW.push(i)});   // o boneco monta também as armas dos drops (trocar de arma no jogo)
+  const todasW=slotsWP.filter(i=>i>=0);(CAOS.drops?CAOS.drops.ARMAS:[]).forEach(id=>{const i=WP.findIndex(w=>w.id===id);if(i>=0&&todasW.indexOf(i)<0)todasW.push(i)});   // o boneco monta também as armas dos drops (trocar de arma no jogo)
   const m=humanoid(todasW);m.relax=1;const wr=new R.Group();wr.scale.setScalar(K);wr.add(m.g);sc.add(wr);
   let bl=null,pq=null,voo=null,qs=null,lx=0,lz=0,abrirP=false,txtInfo='';
   try{if(M.balao&&CAOS.balao){bl=CAOS.balao.criar({sc,gltf:M.balao});pq=(CAOS.paraq&&M.paraq&&CAOS.paraq.criar(sc,M.paraq))||CAOS.balao.paraquedas(sc);voo='balao'}}catch(err){console.warn('balão falhou; a partida começa em terra',err);bl=null;voo=null}
-  const sp=SPAWNS[0],c=F.novo(G,sp.x,sp.z),e={x:sp.x/K,y:sp.z/K,z:0,hp:200,st:0,fl:0,w:slotsWP[0],vx:0,vy:0,vel:0,correndo:0,andando:0,a:Math.atan2(46-sp.z,0-sp.x)};
+  const sp=SPAWNS[0],c=F.novo(G,sp.x,sp.z),e={x:sp.x/K,y:sp.z/K,z:0,hp:200,st:0,fl:0,w:slotsWP[slotsWP.length-1],vx:0,vy:0,vel:0,correndo:0,andando:0,a:Math.atan2(46-sp.z,0-sp.x)};
   if(bl){lx=bl.raioU*.85;lz=0;{const a=bl.ancora(lx,lz);c.x=a.x;c.z=a.z;c.y=a.y}c.vy=0;c.chao=true;c.queda=0}   // lx/lz = posição no cesto em unidades do modelo (o jogador fica preso ao cesto, não ao mundo)   // a partida começa DENTRO do cesto do balão
   let ys=c.y;e.z=ys/K;
   // ---- drops, granadas e bots (v81) ----
@@ -109,7 +110,7 @@
   const pegaCasas=()=>{const pg=raiz.getObjectByName('pegadas_casas');return pg&&pg.userData&&pg.userData.casas||[]};
   try{if(CAOS.drops)drops=CAOS.drops.criar({sc,G,WP,casas:pegaCasas()})}catch(err){console.warn('drops falharam',err)}
   try{if(CAOS.granadas)gran_=CAOS.granadas.criar({sc,G,aoExplodir:(p,quem)=>explosao(p,quem)})}catch(err){console.warn('granadas falharam',err)}
-  try{if(CAOS.bots&&drops)bots=CAOS.bots.criar({sc,G,F,K,WP,cb,bl,drops,granadas:gran_,casas:pegaCasas(),pontos:drops.lista,SPAWNS,idxArmas:todasW,n:CAOS.gfx&&CAOS.gfx.bots!==undefined?CAOS.gfx.bots:6,
+  try{if(CAOS.bots&&drops)bots=CAOS.bots.criar({sc,G,F,K,WP,cb,bl,drops,granadas:gran_,casas:pegaCasas(),pontos:drops.lista,SPAWNS,idxArmas:todasW,cam,n:CAOS.gfx&&CAOS.gfx.bots!==undefined?CAOS.gfx.bots:19,
     pqFab:()=>CAOS.balao.paraquedas(sc),
     jogador:()=>{if(morto||voo||!vivo)return null;pjCil.x=c.x;pjCil.y=c.y;pjCil.z=c.z;pjCil.hp=vida;pjCil.r=postura===2?.3:.4;return pjCil},
     jogadorPos:()=>({x:c.x,y:c.y,z:c.z}),danoJogador:n=>dano(n)})}catch(err){console.warn('bots falharam',err);bots=null}
@@ -120,7 +121,7 @@
   let yaw=Math.atan2(-Math.cos(e.a),-Math.sin(e.a)),pitch=.3,dist=5.2,camX=c.x,camZ=c.z,camY=c.y,camD=dist;
   if(CAOS.anim)CAOS.anim.carregar().then(()=>{if(vivo)ctrl=CAOS.anim.criar(m)}).catch(()=>{});
   const agir=n=>{if(ctrl)ctrl.fazer(n)};
-  cb.trocar(WP[slotsWP[0]]);
+  cb.trocar(WP[slotsWP[sel]]);
   // ---- morte individual: só quem morreu sai da partida (os outros jogadores continuam) ----
   const dano=(n)=>{if(morto||!vivo)return;if(armor>0){const a=Math.min(armor,n*.6);armor-=a;n-=a}vida=Math.max(0,vida-n);if(vida>0){agir('dano');return}
    morto=true;fogo=false;if(bo)desce(true);agir('morrer');
@@ -143,7 +144,7 @@
   el.addEventListener('wheel',ev=>{ev.preventDefault();dist=cl(dist*(1+Math.sign(ev.deltaY)*.08),2.2,9)},{passive:false});
   const poseBtn=s=>{if(morto||bo||voo)return;if(s==='correr'){correr=!correr;if(correr)postura=0}else if(c.nada){return}else if(s==='agachar'){postura=postura===1?0:1;if(postura)correr=false}else{postura=postura===2?0:2;if(postura)correr=false}hud.marca(correr,postura)};
   // ---- armas (slots estilo Free Fire): tocar numa arma troca; tocar na que já está na mão recarrega ----
-  const trocar=k=>{if(morto||k<0||k>=slotsWP.length)return;if(k===sel){if(!WP[slotsWP[k]].fist&&cb.recarregar(performance.now()/1000))agir('recarregar');return}
+  const trocar=k=>{if(morto||k<0||k>=slotsWP.length||slotsWP[k]<0)return;if(k===sel){if(!WP[slotsWP[k]].fist&&cb.recarregar(performance.now()/1000))agir('recarregar');return}
    sel=k;e.w=slotsWP[k];cb.trocar(WP[slotsWP[k]]);agir('sacar');ultMuni=''};
   // ---- barco ----
   function sobe(b){if(bo||morto)return;bo=b;b.piloto=true;postura=1;correr=false;hud.marca(false,1);fogo=false}
@@ -171,24 +172,24 @@
    if(ctrl){ctrl.guiar(e.vel,0,0);ctrl.atualizar(dt,e,e.a)}else poseN(e,m,e.a,performance.now()/1000)}
   // ---- coleta de drops e granada (v81) ----
   function coleta(d){const r=drops.pegar(d);if(!r)return;
-   if(r.tipo==='colete'){armor=100;avisa('COLETE EQUIPADO')}
+   if(r.tipo==='colete'){armor=Math.min(100,armor+40);avisa('COLETE +40 · '+Math.round(armor)+'/100')}
    else if(r.tipo==='granada'){gran=Math.min(5,gran+1);avisa('GRANADA +1');hud.granada(gran)}
    else{const i=WP.findIndex(w=>w.id===r.id);if(i<0)return;let k=slotsWP.indexOf(i);
     if(k>=0){if(k===sel)cb.trocar(WP[i]);else trocar(k);avisa(r.nome+' · MUNIÇÃO CHEIA');return}
-    k=WP[slotsWP[sel]]&&!WP[slotsWP[sel]].fist?sel:slotsWP.findIndex(x=>!WP[x].fist);if(k<0){d.vivo=true;d.g.visible=true;return}
-    slotsWP[k]=i;const bt=hud.el.querySelectorAll('.cb-sl')[k];if(bt){const im=bt.querySelector('img');if(im&&WP[i].ic)im.src=WP[i].ic+'?v='+CAOS.ver;const sp=bt.querySelector('span');if(sp)sp.textContent=WP[i].n}
+    k=slotsWP.findIndex(x=>x<0);if(k<0)k=slotsWP[sel]>=0&&!WP[slotsWP[sel]].fist?sel:0;   // espaço vazio primeiro; cheio = troca a arma da mão
+    slotsWP[k]=i;const bt=hud.el.querySelectorAll('.cb-sl')[k];if(bt){bt.classList.remove('vz');const em=bt.querySelector('em'),ic=WP[i].ic?WP[i].ic+'?v='+CAOS.ver:'';if(em&&ic)em.outerHTML='<img src="'+ic+'">';else{const im=bt.querySelector('img');if(im&&ic)im.src=ic}const sp=bt.querySelector('span');if(sp)sp.textContent=WP[i].n}
     sel=k;e.w=i;cb.trocar(WP[i]);agir('sacar');ultMuni='';avisa(r.nome+' EQUIPADA')}}
   const lancarG=()=>{if(morto||voo||bo||gran<=0||!gran_)return;cam.getWorldDirection(CF);gran--;hud.granada(gran);
    const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let ux=CF.x,uy=CF.y+.28,uz=CF.z;const l=Math.hypot(ux,uy,uz);gran_.lancar(c.x+fx*.6,c.y+1.5,c.z+fz*.6,ux/l,uy/l,uz/l,16,'jogador');agir('atirar')};
   const veiculoBtn=()=>{if(voo==='balao'){if(bl.aberto&&!morto)pula();return}if(voo==='queda'){abrirP=true;return}if(!barcos||morto)return;if(bo)desce(false);else{const b=barcos.perto(c.x,c.z,4.2);if(b)sobe(b)}};
-  const hud=CAOS.controles.criar(el,{ff:true,armas:slotsWP.map(i=>({ic:WP[i].ic?WP[i].ic+'?v='+CAOS.ver:null,n:WP[i].n})),teste:false,toStage,
+  const hud=CAOS.controles.criar(el,{ff:true,armas:slotsWP.map(i=>i<0?{ic:null,n:'VAZIO',vazio:1}:{ic:WP[i].ic?WP[i].ic+'?v='+CAOS.ver:null,n:WP[i].n}),teste:false,toStage,
    aoMirar:(dx,dy)=>{yaw-=dx*.008;pitch=cl(pitch+dy*.005,-.35,1.2)},aoFogo:on=>{fogo=on&&!morto},aoPostura:poseBtn,aoArma:trocar,aoVeiculo:veiculoBtn,
    aoAcao:id=>{if(morto)return;if(id==='pular'){if(bo||voo)return;if(postura){postura=0;hud.marca(correr,0);return}agir('pular');return}
     if(id==='granada'){lancarG();return}
     if(id==='recarregar'){if(cb.recarregar(performance.now()/1000))agir('recarregar');return}agir(id)},
    aoConfig:()=>{if(!CAOS.abrirConfig)return;CAOS.abrirConfig();const cf=document.getElementById('cfg');if(cf&&!cf.querySelector('.cf-lobby')){const b=document.createElement('button');b.type='button';b.className='cf-lobby';b.textContent='VOLTAR AO LOBBY';b.onclick=()=>{cf.remove();sai()};cf.appendChild(b)}}});
   hud.vida(vida,100);hud.arma(sel,cb.muni());hud.granada(0);
-  const stEl=document.createElement('div');stEl.className='rq-st';stEl.hidden=true;el.appendChild(stEl);const vvEl=document.createElement('div');vvEl.className='rq-vivos';el.appendChild(vvEl);let ultSt='',ultVv='';
+  const vvEl=document.createElement('div');vvEl.className='rq-vivos';el.appendChild(vvEl);let ultAr=-1,ultVv='';
   const info=document.createElement('div');info.className='bl-info';info.hidden=true;el.appendChild(info);
   const sai=()=>{if(!vivo)return;vivo=false;cancelAnimationFrame(raf);removeEventListener('keydown',tKey,true);removeEventListener('keyup',tUp,true);
    try{const cf=document.getElementById('cfg');if(cf)cf.remove()}catch(_){}
@@ -201,7 +202,7 @@
    if(!Ky[ev.code]&&!ev.repeat){const AC={KeyR:'recarregar'};
     if(ev.code==='KeyC')poseBtn('agachar');else if(ev.code==='KeyZ')poseBtn('deitar');else if(ev.code==='Space'){if(!morto&&!bo&&!voo){if(postura){postura=0;hud.marca(correr,0)}else{agir('pular')}}}
     else if(ev.code==='KeyE')veiculoBtn();else if(ev.code==='KeyN'&&amb)amb.avancar();else if(ev.code==='KeyR'&&!morto){if(cb.recarregar(performance.now()/1000))agir('recarregar')}
-    else if(/^Digit[1-4]$/.test(ev.code))trocar(+ev.code.slice(5)-1);else if(ev.code==='KeyQ')trocar((sel+1)%slotsWP.length);else if(AC[ev.code])agir(AC[ev.code])}
+    else if(/^Digit[1-4]$/.test(ev.code))trocar(+ev.code.slice(5)-1);else if(ev.code==='KeyQ'){for(let q=1;q<=slotsWP.length;q++){const k=(sel+q)%slotsWP.length;if(slotsWP[k]>=0){trocar(k);break}}}else if(AC[ev.code])agir(AC[ev.code])}
    Ky[ev.code]=1;if(/^(Arrow|Space)/.test(ev.code))ev.preventDefault()};
   const tUp=ev=>{Ky[ev.code]=0};addEventListener('keydown',tKey,true);addEventListener('keyup',tUp,true);
   const BOCA=new R.Vector3(),CF=new R.Vector3();
@@ -257,9 +258,9 @@
     else{const alt=postura===2?.35:postura===1?.95:1.35;mx=c.x+fx*.8+rx*.22;mz=c.z+fz*.8+rz*.22;my=c.y+alt}
     if(cb.atirar(mx,my,mz,mr,agora,null)){ft=.6;agir('atirar')}else if(cb.arma&&!cb.recarregando&&cb.mag<=0)agir('recarregar')}
    cb.atualizar(dt);
-   if(drops){drops.atualizar(dt,c);if(!morto&&!voo&&!bo){const d=drops.perto(c.x,c.z,1.6);if(d)coleta(d)}}
+   if(drops){drops.atualizar(dt,c);if(!morto&&!voo&&!bo){const d=drops.perto(c.x,c.z,1.6,x=>!(x.tipo==='colete'&&armor>=100)&&!(x.tipo==='granada'&&gran>=5));if(d)coleta(d)}}
    if(gran_)gran_.atualizar(dt);if(bots)bots.atualizar(dt,agora,cam.position);
-   {const st=armor>0||gran>0?'COLETE '+Math.round(armor)+' · GRANADAS '+gran:'',vv='VIVOS '+(1+(bots?bots.vivos():0));if(st!==ultSt){ultSt=st;stEl.textContent=st;stEl.hidden=!st}if(vv!==ultVv){ultVv=vv;vvEl.textContent=vv}if(toastT>0)toastT-=dt}
+   {if(armor!==ultAr){ultAr=armor;hud.colete(armor)}const vv='VIVOS '+(1+(bots?bots.vivos():0));if(vv!==ultVv){ultVv=vv;vvEl.textContent=vv}if(toastT>0)toastT-=dt}
    const mu=cb.muni();if(mu!==ultMuni){ultMuni=mu;hud.arma(sel,mu)}if(vida!==ultVida){ultVida=vida;hud.vida(vida,100)}
    // botão de veículo: aparece perto de um barco (ou dentro dele)
    hud.veiculo(voo==='balao'?(bl.aberto&&!morto?'SALTAR':null):voo==='queda'?(qs&&!qs.para&&!morto?'PARAQUEDAS':null):bo?'SAIR':(barcos&&!morto&&barcos.perto(c.x,c.z,4.2))?'EMBARCAR':null);

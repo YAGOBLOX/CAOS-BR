@@ -9,8 +9,8 @@
 /* v65 · PERSONALIZAR CONTROLES (só layout ff da partida): cada elemento tem data-ed="id"; posição (centro, palco 800x450), tamanho (0,5–2x) e transparência
    (20–100%) ficam em localStorage 'lay2' = {id:{x,y,s,o}} (só o que mudou). CAOS.controles.aplicar(raiz) aplica; CAOS.controles.editar() abre o editor
    (Configurações > Geral > Controle). O editor não deixa um botão sobrepor outro. */
-const CTL_DEF={fogo:{x:690,y:300,n:'ATIRAR'},pular:{x:756,y:206,n:'PULAR'},agachar:{x:592,y:330,n:'AGACHAR'},deitar:{x:606,y:270,n:'DEITAR'},recarregar:{x:576,y:402,n:'RECARREGAR'},
- correr:{x:192,y:300,n:'CORRER'},veiculo:{x:690,y:198,n:'EMBARCAR'},granada:{x:640,y:140,n:'GRANADA'},joy:{x:78,y:368,n:'ANDAR (ANALÓGICO)'},armas:{x:717,y:413,n:'ARMAS E MUNIÇÃO'},vida:{x:400,y:436,n:'VIDA'},cfg:{x:26,y:20,n:'CONFIGURAÇÕES'}};
+const CTL_DEF={fogo:{x:690,y:300,n:'ATIRAR'},pular:{x:756,y:212,n:'PULAR'},agachar:{x:602,y:266,n:'AGACHAR'},deitar:{x:596,y:326,n:'DEITAR'},recarregar:{x:608,y:404,n:'RECARREGAR'},
+ correr:{x:190,y:298,n:'CORRER'},veiculo:{x:690,y:205,n:'EMBARCAR'},granada:{x:690,y:150,n:'GRANADA'},joy:{x:78,y:368,n:'ANDAR (ANALÓGICO)'},armas:{x:717,y:413,n:'ARMAS E MUNIÇÃO'},vida:{x:400,y:436,n:'VIDA'},cfg:{x:26,y:20,n:'CONFIGURAÇÕES'}};
 CAOS.toStage=(cx,cy)=>{const b=stage.getBoundingClientRect(),px=cx-(b.left+b.width/2),py=cy-(b.top+b.height/2);
  if(rot){const sx=b.height/800,sy=b.width/450;return{x:py/sx+400,y:-px/sy+225}}return{x:px/(b.width/800)+400,y:py/(b.height/450)+225}};
 CAOS.controles={
@@ -27,26 +27,26 @@ CAOS.controles={
  const S=(d,x)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+(x||'')+'</svg>';
  const IC={
   fogo:S('<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
-  pular:S('<path d="M6 11l6-6 6 6M6 18l6-6 6 6"/>'),
-  agachar:S('<circle cx="10" cy="5" r="2"/><path d="M10 8l-1 5 4 1 1 5M9 13l-4 5"/><path d="M15 9l3 2"/>'),
-  deitar:S('<circle cx="5" cy="14" r="2"/><path d="M8 15h12M14 15l-2 3M20 15l2-3"/><path d="M2 20h20"/>'),
-  granada:S('<circle cx="12" cy="14" r="6"/><path d="M10 8l1-3h3M14.5 5.2l2-1.2"/>'),
+  pular:S('<path d="M12 19V5.5M5.5 11.5L12 5l6.5 6.5"/><path d="M7 22h10"/>'),
+  agachar:S('<path d="M6 7.5l6 6 6-6"/><path d="M6 18.5h12"/>'),
+  deitar:S('<circle cx="5.6" cy="12" r="2.5" fill="currentColor" stroke="none"/><rect x="9.2" y="9.8" width="12" height="4.6" rx="2.3" fill="currentColor" stroke="none"/><path d="M3 19.5h18"/>'),
+  granada:S('<circle cx="12" cy="14.6" r="6.3" fill="currentColor" stroke="none"/><rect x="9.8" y="4.6" width="4.4" height="3.6" rx="1.1" fill="currentColor" stroke="none"/><path d="M14.2 6h4l1.6 2.4"/>'),
   recarregar:S('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
   sacar:S('<path d="M3 10h13l2 2h3v3h-6l-1 4H9l1-4H3z"/>'),
-  correr:S('<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>'),
+  correr:S('<path d="M5 6l6 6-6 6M12.5 6l6 6-6 6"/>'),
   dano:S('<path d="M12 3l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 15.3 7 18.2l1.2-5.6L4 8.8l5.6-.6z"/>'),
   morte:S('<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>')};
  const FF=!!o.ff;   // ff = layout da PARTIDA (estilo Free Fire: tiro grande à direita, pular acima, agachar/deitar à esquerda, armas embaixo, ⚙ pequena); sem ff = Mundo Plano (inalterado)
- const B=FF?[   // id, rótulo, x, y (centro, palco 800x450), diâmetro, ícone, tipo
-  ['pular','PULAR',756,206,46,'pular','a'],['agachar','AGACHAR',592,330,44,'agachar','t'],['deitar','DEITAR',606,270,40,'deitar','t'],
-  ['recarregar','RECARR.',576,402,38,'recarregar','a'],['granada','GRANADA 0',640,140,38,'granada','a'],['correr','CORRER',192,300,44,'correr','t']]:[
+ const B=FF?[   // id, rótulo, x, y (centro, palco 800x450), diâmetro, ícone, tipo   (v81: botões maiores, só o desenho; em arco à esquerda/acima do ATIRAR)
+  ['pular','PULAR',756,212,50,'pular','a'],['agachar','AGACHAR',602,266,46,'agachar','t'],['deitar','DEITAR',596,326,46,'deitar','t'],
+  ['recarregar','RECARR.',608,404,44,'recarregar','a'],['granada','GRANADA',690,150,46,'granada','a'],['correr','CORRER',190,298,48,'correr','t']]:[
   ['pular','PULAR',708,226,50,'pular','a'],['recarregar','RECARR.',640,248,50,'recarregar','a'],['agachar','AGACHAR',604,314,52,'agachar','t'],
   ['deitar','DEITAR',622,384,52,'deitar','t'],['sacar','SACAR',770,262,46,'sacar','a'],['correr','CORRER',206,318,48,'correr','t']];
  let h='<div class="cb-fire'+(FF?' cb-ff" data-ed="fogo':'')+'"><i class="cb-fk">'+IC.fogo+'</i><b>ATIRAR</b></div>';
  if(FF){
   h+='<div class="cb-mira"><i></i></div><button class="cb-gear" data-id="cfg" data-ed="cfg" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button>'+
-   '<div class="cb-hp" data-ed="vida"><i></i><b>100</b></div><button class="cb cb-veic" data-id="veiculo" data-ed="veiculo" hidden><span>EMBARCAR</span></button><div class="cb-slots" data-ed="armas"><div class="cb-mun"><b>--</b><i>/--</i></div><div class="cb-row">'+
-   (o.armas||[]).map((a,i)=>'<button class="cb-sl" data-i="'+i+'">'+(a.ic?'<img src="'+a.ic+'" alt="">':'<em>✊</em>')+'<span>'+a.n+'</span><b></b></button>').join('')+'</div></div>'}
+   '<div class="cb-hp" data-ed="vida"><s class="ar"><i></i><b>0</b></s><s class="hp"><i></i><b>100</b></s></div><button class="cb cb-veic" data-id="veiculo" data-ed="veiculo" hidden><span>EMBARCAR</span></button><div class="cb-slots" data-ed="armas"><div class="cb-mun"><b>--</b><i>/--</i></div><div class="cb-row">'+
+   (o.armas||[]).map((a,i)=>'<button class="cb-sl'+(a.vazio?' vz':'')+'" data-i="'+i+'">'+(a.ic?'<img src="'+a.ic+'" alt="">':(a.vazio?'<em></em>':'<em>✊</em>'))+'<span>'+a.n+'</span><b></b></button>').join('')+'</div></div>'}
  for(const[id,rot,x,y,d,ic,ty]of B)h+='<button class="cb cb-'+ty+'" data-id="'+id+'" data-t="'+ty+'"'+(FF?' data-ed="'+id+'"':'')+' style="left:'+x+'px;top:'+y+'px;width:'+d+'px;height:'+d+'px">'+IC[ic]+'<span>'+rot+'</span></button>';
  if(o.teste!==false)h+='<div class="cb-teste"><i>TESTE</i><button class="cb-dano" data-id="dano">'+IC.dano+'<span>TOMAR TIRO</span></button><button class="cb-morte" data-id="morte">'+IC.morte+'<span>RESET · MORRER</span></button></div>';
  const box=document.createElement('div');box.className='cb-hud';box.innerHTML=h;raiz.appendChild(box);
@@ -72,9 +72,10 @@ CAOS.controles={
   morte(caido){mq.classList.toggle('revive',!!caido);mq.querySelector('span').textContent=caido?'REVIVER':'RESET · MORRER'},
   // ---- só no layout ff ----
   arma(i,muni){box.querySelectorAll('.cb-sl').forEach((b,k)=>{b.classList.toggle('on',k===i);b.querySelector('b').textContent=''});const mu=box.querySelector('.cb-mun');if(mu){const q=(muni||'').split('/');mu.querySelector('b').textContent=q[0]||'∞';mu.querySelector('i').textContent=q[1]?'/'+q[1]:''}},
-  vida(v,max){const hp=box.querySelector('.cb-hp');if(!hp)return;hp.querySelector('i').style.width=Math.max(0,Math.min(100,v/max*100))+'%';hp.querySelector('b').textContent=Math.max(0,Math.round(v))},
+  vida(v,max){const hp=box.querySelector('.cb-hp .hp');if(!hp)return;hp.querySelector('i').style.width=Math.max(0,Math.min(100,v/max*100))+'%';hp.querySelector('b').textContent=Math.max(0,Math.round(v))},
+  colete(v){const ar=box.querySelector('.cb-hp .ar');if(!ar)return;ar.querySelector('i').style.width=Math.max(0,Math.min(100,v))+'%';ar.querySelector('b').textContent=Math.round(v);ar.classList.toggle('vazio',v<=0)},
   alvo(on){const m=box.querySelector('.cb-mira');if(m)m.classList.toggle('alvo',!!on)},
-  granada(n){const b=box.querySelector('[data-id=granada]');if(!b)return;b.querySelector('span').textContent='GRANADA '+n;b.style.opacity=n>0?'':'.45'},
+  granada(n){const b=box.querySelector('[data-id=granada]');if(!b)return;b.querySelector('span').textContent=n;b.style.opacity=n>0?'':'.45'},
   veiculo(txt){const b=box.querySelector('.cb-veic');if(!b)return;b.hidden=!txt;if(txt)b.querySelector('span').textContent=txt}}
  },
  // ---- EDITOR (Configurações > Geral > Controle): arrastar = posição · TAMANHO · TRANSPARÊNCIA · RESTAURAR · CANCELAR · SALVAR ----

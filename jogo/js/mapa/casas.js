@@ -97,13 +97,23 @@
    abajur:(g,c)=>{cil(g,.14,.16,.05,0,0,0,0x2f2f33);cil(g,.025,.025,1.1,0,.05,0,0x2f2f33,6);const l=cil(g,.12,.2,.28,0,1.15,0,0xf2dba0);l.material=new R.MeshBasicMaterial({color:0xf5df9a})},
    planta:(g,c)=>{cil(g,.2,.15,.4,0,0,0,0x9b5b3a);cil(g,.04,.04,.3,0,.4,0,0x4a6b2a,5);const f=new R.Mesh(new R.SphereGeometry(.3,8,6),M(0x3f8f4f));f.position.set(0,.8,0);f.scale.set(1,1.1,1);g.add(f)},
    cadeira:(g,c)=>{caixa(g,.46,.05,.46,0,.45,0,0x7a4a28);caixa(g,.46,.5,.05,0,.45,-.2,0x7a4a28);for(const[a,b]of[[-.19,-.19],[.19,-.19],[-.19,.19],[.19,.19]])caixa(g,.04,.45,.04,a,0,b,0x5a3a22)}};
+  // v81: junta todas as peças de uma casa em 1 malha por material (antes eram ~800 malhas soltas = muitas chamadas de desenho)
+  const extras=[];
+  function mesclar(gc){
+   gc.updateMatrixWorld(true);const por=new Map(),ms=[];gc.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.index)ms.push(o)});
+   for(const o of ms){const g=o.geometry,P=g.attributes.position,N=g.attributes.normal,I=g.index,nm=new R.Matrix3().getNormalMatrix(o.matrixWorld);let e=por.get(o.material);if(!e){e={p:[],n:[],i:[],v:0};por.set(o.material,e)}
+    const v=new R.Vector3();for(let k=0;k<P.count;k++){v.fromBufferAttribute(P,k).applyMatrix4(o.matrixWorld);e.p.push(v.x,v.y,v.z);v.fromBufferAttribute(N,k).applyMatrix3(nm).normalize();e.n.push(v.x,v.y,v.z)}
+    for(let k=0;k<I.count;k++)e.i.push(I.getX(k)+e.v);e.v+=P.count;o.geometry.dispose()}
+   while(gc.children.length)gc.remove(gc.children[0]);
+   for(const[mat,e]of por){const g=new R.BufferGeometry();g.setAttribute('position',new R.Float32BufferAttribute(e.p,3));g.setAttribute('normal',new R.Float32BufferAttribute(e.n,3));g.setIndex(e.v>65000?new R.Uint32BufferAttribute(e.i,1):new R.Uint16BufferAttribute(e.i,1));
+    const m=new R.Mesh(g,mat);m.matrixAutoUpdate=false;m.updateMatrix();gc.add(m);if(!Object.values(mt).includes(mat))extras.push(mat)}}
   const raiz=new R.Group();raiz.name='moveis_casas';const grupos=[];let n=0;
   planos.forEach((lista,ci)=>{const gc=new R.Group();let cx=0,cz=0;
    lista.forEach(it=>{const c=CAT[it.k],g=new R.Group();F[it.k](g,c);g.position.set(it.x,it.y,it.z);g.rotation.y=it.rot*Math.PI/2;gc.add(g);cx=it.x;cz=it.z;n++});
-   gc.userData.c=[cx,cz];raiz.add(gc);grupos.push(gc)});
+   try{mesclar(gc)}catch(err){console.warn("mesclar móveis falhou",err)}gc.userData.c=[cx,cz];raiz.add(gc);grupos.push(gc)});
   sc.add(raiz);
   return{raiz,total:n,atualizar(p){for(const g of grupos){const c=g.userData.c;g.visible=Math.hypot(p.x-c[0],p.z-c[1])<110}},
-   dispose(){sc.remove(raiz);raiz.traverse(o=>{if(o.geometry)o.geometry.dispose()});Object.values(mt).forEach(m=>m.dispose())}};
+   dispose(){sc.remove(raiz);raiz.traverse(o=>{if(o.geometry)o.geometry.dispose()});Object.values(mt).forEach(m=>m.dispose());extras.forEach(m=>m.dispose())}};
  }
  const API={CAT,planejar:planejarTudo,montar,alcance};
  if(typeof CAOS!=='undefined')CAOS.casas=API;

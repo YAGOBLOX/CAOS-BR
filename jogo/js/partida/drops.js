@@ -12,45 +12,68 @@
   const R=rng(sem||81),out=[],LIM=G.LIM||300,tent=n*400;
   const ok=(x,z)=>{const h=G.altura(x,z);if(!(h>.25)||!livre(G,x,z))return false;
    const d=Math.max(Math.abs(G.altura(x+.8,z)-h),Math.abs(G.altura(x-.8,z)-h),Math.abs(G.altura(x,z+.8)-h),Math.abs(G.altura(x,z-.8)-h));
-   if(d>.35)return false;for(const p of out)if(Math.hypot(p.x-x,p.z-z)<(p.d||12))return false;return true};
-  const nC=casas&&casas.length?Math.round(n/3):0;
+   if(d>.35)return false;for(const p of out)if(Math.hypot(p.x-x,p.z-z)<(p.d||9))return false;return true};
+  const nC=casas&&casas.length?Math.round(n/4):0;
   for(let t=0;t<tent&&out.length<nC;t++){const r=casas[Math.floor(R()*casas.length)],x=r[0]+1+R()*(r[2]-r[0]-2),z=r[1]+1+R()*(r[3]-r[1]-2);
    if(ok(x,z)){out.push({x,z,y:G.altura(x,z),d:3})}}
   for(let t=0;t<tent&&out.length<n;t++){const x=(R()*2-1)*LIM*.9,z=(R()*2-1)*LIM*.9;if(ok(x,z))out.push({x,z,y:G.altura(x,z)})}
   return out;
  }
  // tipo de cada ponto: ~55% arma, 25% colete, 20% granada (casas têm mais armas)
- function sortear(pts,sem){const R=rng(sem||99),ws=[];return pts.map((p,i)=>{const u=R();const tipo=u<.5?'arma':u<.75?'colete':'granada';return Object.assign({},p,{tipo,id:tipo==='arma'?ARMAS[Math.floor(R()*ARMAS.length)]:tipo,vivo:true,i})})}
+ function sortear(pts,sem){const R=rng(sem||99),ws=[];return pts.map((p,i)=>{const u=R();const tipo=u<.42?'arma':u<.68?'colete':'granada';return Object.assign({},p,{tipo,id:tipo==='arma'?ARMAS[Math.floor(R()*ARMAS.length)]:tipo,vivo:true,i})})}
+ // ---------- desenho: tudo DEITADO no chão (ícone chato + halo de brilho pulsando), sem flutuar nem atravessar o chão ----------
+ function iconeColete(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.lineJoin='round';x.lineWidth=7;x.strokeStyle='#0b1626';
+  const corpo=()=>{x.beginPath();x.moveTo(70,34);x.lineTo(104,26);x.quadraticCurveTo(128,62,152,26);x.lineTo(186,34);x.lineTo(222,92);x.lineTo(192,112);x.lineTo(192,222);x.quadraticCurveTo(128,242,64,222);x.lineTo(64,112);x.lineTo(34,92);x.closePath()};
+  const g=x.createLinearGradient(0,20,0,240);g.addColorStop(0,'#4f86c6');g.addColorStop(1,'#1f3f6a');corpo();x.fillStyle=g;x.fill();x.stroke();
+  x.fillStyle='#e0b93c';x.fillRect(64,196,128,16);x.fillStyle='#b8912a';x.fillRect(64,208,128,4);                      // cinta amarela
+  const pl=(px,py,w,h)=>{x.beginPath();x.roundRect?x.roundRect(px,py,w,h,10):x.rect(px,py,w,h);const q=x.createLinearGradient(px,py,px+w,py+h);q.addColorStop(0,'#86b6ea');q.addColorStop(1,'#3b6aa6');x.fillStyle=q;x.fill();x.lineWidth=5;x.stroke()};
+  pl(84,98,88,88);                                                                                                    // placa balística
+  x.fillStyle='#1b3355';x.strokeStyle='#0b1626';x.lineWidth=4;for(const px of[70,160]){x.fillRect(px,150,26,36);x.strokeRect(px,150,26,36)}  // bolsos
+  x.strokeStyle='rgba(255,255,255,.55)';x.lineWidth=3;x.setLineDash([7,6]);x.beginPath();x.moveTo(104,38);x.quadraticCurveTo(128,70,152,38);x.stroke();x.setLineDash([]);
+  x.fillStyle='rgba(255,255,255,.9)';x.font='bold 22px Arial';x.textAlign='center';x.fillText('+',128,150);
+  return c}
+ function iconeGranada(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.lineJoin='round';
+  x.strokeStyle='#10180a';x.lineWidth=8;
+  x.beginPath();x.moveTo(150,70);x.quadraticCurveTo(222,70,216,150);x.strokeStyle='#9aa0a8';x.lineWidth=14;x.lineCap='round';x.stroke();   // alavanca
+  x.strokeStyle='#10180a';x.lineWidth=8;
+  const g=x.createRadialGradient(108,128,10,128,150,86);g.addColorStop(0,'#86a84a');g.addColorStop(1,'#34491b');
+  x.beginPath();x.ellipse(128,152,70,82,0,0,6.2832);x.fillStyle=g;x.fill();x.stroke();
+  x.save();x.clip();x.strokeStyle='rgba(15,25,8,.55)';x.lineWidth=5;for(let i=-3;i<=3;i++){x.beginPath();x.moveTo(128+i*22-40,60);x.lineTo(128+i*22+40,250);x.stroke();x.beginPath();x.moveTo(128+i*22+40,60);x.lineTo(128+i*22-40,250);x.stroke()}x.restore();
+  x.strokeStyle='#10180a';x.lineWidth=7;x.fillStyle='#b9bec6';x.fillRect(102,50,52,34);x.strokeRect(102,50,52,34);
+  x.beginPath();x.arc(84,66,17,0,6.2832);x.strokeStyle='#d6dade';x.lineWidth=7;x.stroke();                         // argola
+  return c}
+ function halo(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,62);
+  g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.45,'rgba(255,255,255,.35)');g.addColorStop(.75,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return c}
  function criar(o){
-  const R=THREE,sc=o.sc,G=o.G,lista=sortear(pontos(G,o.casas,o.n||46),o.sem),raiz=new R.Group();raiz.name='drops';sc.add(raiz);
-  const geos=[],mats=[],tex={},
-   gm=(g)=>{geos.push(g);return g},mm=(m)=>{mats.push(m);return m},
-   ring=gm(new R.RingGeometry(.5,.62,28)),beam=gm(new R.CylinderGeometry(.22,.22,6,10,1,true)),
-   caixa=gm(new R.BoxGeometry(1,1,1)),esf=gm(new R.SphereGeometry(.13,10,8)),plano=gm(new R.PlaneGeometry(1.15,.43));
-  const adit=c=>mm(new R.MeshBasicMaterial({color:c,transparent:true,opacity:.5,depthWrite:false,side:R.DoubleSide,blending:R.AdditiveBlending}));
-  const mL=(c)=>mm(new R.MeshLambertMaterial({color:c}));
-  const icone=id=>{if(tex[id])return tex[id];const w=(o.WP||[]).find(x=>x.id===id),t=new R.TextureLoader().load(w&&w.ic?w.ic:'');tex[id]=t;return t};
+  const R=THREE,sc=o.sc,G=o.G,lista=sortear(pontos(G,o.casas,o.n||110),o.sem),raiz=new R.Group();raiz.name='drops';sc.add(raiz);
+  const geos=[],mats=[],texs=[],tex={};
+  const gm=g=>{geos.push(g);return g},mm=m=>{mats.push(m);return m},tx=c=>{const t=new R.CanvasTexture(c);texs.push(t);return t};
+  const plano=gm(new R.PlaneGeometry(1,1)),hg=gm(new R.PlaneGeometry(1,1)),th=tx(halo());
+  const hm={};for(const k in COR)hm[k]=mm(new R.MeshBasicMaterial({map:th,color:COR[k],transparent:true,opacity:.7,depthWrite:false,blending:R.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  const im=(map)=>mm(new R.MeshBasicMaterial({map,transparent:true,alphaTest:.06,side:R.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+  const mat={colete:im(tx(iconeColete())),granada:im(tx(iconeGranada()))};
+  const icone=id=>{if(mat[id])return mat[id];const w=(o.WP||[]).find(x=>x.id===id),t=new R.TextureLoader().load(w&&w.ic?w.ic:'');texs.push(t);return mat[id]=im(t)};
+  const TAM={arma:[1.5,.56],colete:[.95,.95],granada:[.7,.7]},HALO={arma:2.6,colete:2.3,granada:1.9};
   function fazer(d){
-   const g=new R.Group();g.position.set(d.x,d.y,d.z);
-   const rg=new R.Mesh(ring,adit(COR[d.tipo]));rg.rotation.x=-Math.PI/2;rg.position.y=.05;g.add(rg);
-   const bm=new R.Mesh(beam,adit(COR[d.tipo]));bm.position.y=3;bm.material.opacity=.16;g.add(bm);
-   const it=new R.Group();it.position.y=.9;g.add(it);
-   if(d.tipo==='arma'){const w=(o.WP||[]).find(x=>x.id===d.id);const m=mm(new R.MeshBasicMaterial({map:icone(d.id),transparent:true,side:R.DoubleSide,alphaTest:.05}));it.add(new R.Mesh(plano,m));
-    const fd=new R.Mesh(plano,mm(new R.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,side:R.DoubleSide})));fd.scale.set(1.12,1.25,1);fd.position.z=-.01;it.add(fd);d.nome=w?w.n:d.id}
-   else if(d.tipo==='colete'){const b=new R.Mesh(caixa,mL(0x2f6fb5));b.scale.set(.5,.6,.24);it.add(b);for(const s of[-1,1]){const o2=new R.Mesh(caixa,mL(0x2f6fb5));o2.scale.set(.14,.2,.26);o2.position.set(s*.2,.38,0);it.add(o2)}
-    const f=new R.Mesh(caixa,mL(0xe2c040));f.scale.set(.52,.08,.26);f.position.y=-.1;it.add(f);const p=new R.Mesh(caixa,mL(0x1d3f6b));p.scale.set(.3,.28,.27);p.position.y=.08;it.add(p);d.nome='COLETE'}
-   else{const s=new R.Mesh(esf,mL(0x3d5a2a));s.scale.setScalar(1.3);it.add(s);const c=new R.Mesh(caixa,mL(0x888890));c.scale.set(.1,.07,.1);c.position.y=.21;it.add(c);const a=new R.Mesh(caixa,mL(0x888890));a.scale.set(.2,.025,.025);a.position.set(.07,.27,0);it.add(a);d.nome='GRANADA'}
-   d.g=g;d.it=it;d.rg=rg;d.bm=bm;d.fase=Math.random()*6.28;raiz.add(g)}
+   const g=new R.Group(),sx=d.tipo==='arma'?1.5:1;
+   // altura: o ponto mais alto do chão sob o ícone (nunca atravessa o terreno em rampa/degrau)
+   let y=d.y;const T=TAM[d.tipo],r=Math.max(T[0],T[1])*.5;for(const[a,b]of[[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7]])y=Math.max(y,G.altura(d.x+a,d.z+b));d.y=y;
+   g.position.set(d.x,y+.05,d.z);g.rotation.y=Math.random()*6.28;
+   const h=new R.Mesh(hg,hm[d.tipo]);h.rotation.x=-Math.PI/2;h.position.y=.01;h.scale.set(HALO[d.tipo],HALO[d.tipo],1);g.add(h);
+   const it=new R.Mesh(plano,icone(d.tipo==='arma'?d.id:d.tipo));it.rotation.x=-Math.PI/2;it.position.y=.04;it.scale.set(T[0],T[1],1);g.add(it);
+   if(d.tipo==='arma'){const w=(o.WP||[]).find(x=>x.id===d.id);d.nome=w?w.n:d.id}else d.nome=d.tipo==='colete'?'COLETE':'GRANADA';
+   d.g=g;raiz.add(g)}
   lista.forEach(fazer);
+  let tv=0;
   return{lista,raiz,
-   // distância ao drop mais próximo (ainda no chão) dentro de r; opcionalmente só de certos tipos
    perto(x,z,r,filtro){let b=null,bd=r;for(const d of lista){if(!d.vivo)continue;if(filtro&&!filtro(d))continue;const q=Math.hypot(d.x-x,d.z-z);if(q<bd){bd=q;b=d}}return b},
-   // solta um drop novo (arma/colete/granada de um bot que morreu)
    soltar(x,z,y,tipo,id){const d={x,z,y,tipo,id:tipo==='arma'?id:tipo,vivo:true,i:lista.length};fazer(d);lista.push(d);return d},
    pegar(d){if(!d||!d.vivo)return null;d.vivo=false;d.g.visible=false;return{tipo:d.tipo,id:d.id,nome:d.nome}},
-   atualizar(dt,p){const t=performance.now()/1000;for(const d of lista){if(!d.vivo)continue;const q=Math.hypot(d.x-p.x,d.z-p.z),v=q<130;d.g.visible=v;if(!v)continue;
-     d.it.rotation.y+=dt*1.7;d.it.position.y=.9+Math.sin(t*2.2+d.fase)*.14;const s=1+.18*Math.sin(t*3+d.fase);d.rg.scale.set(s,s,1);d.bm.material.opacity=.13+.06*Math.sin(t*4+d.fase)}},
-   dispose(){sc.remove(raiz);geos.forEach(g=>g.dispose());mats.forEach(m=>{m.map&&m.map.dispose();m.dispose()})}};
+   // brilho pulsando (3 materiais compartilhados) e distância (a cada .3 s, não todo quadro)
+   atualizar(dt,p){const t=performance.now()/1000,pu=.55+.3*Math.sin(t*2.6);for(const k in hm)hm[k].opacity=pu;
+    tv-=dt;if(tv>0)return;tv=.3;for(const d of lista){if(!d.vivo)continue;d.g.visible=Math.hypot(d.x-p.x,d.z-p.z)<105}},
+   dispose(){sc.remove(raiz);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());texs.forEach(t=>t.dispose())}};
  }
  const API={ARMAS,pontos,sortear,criar};
  if(typeof CAOS!=='undefined')CAOS.drops=API;

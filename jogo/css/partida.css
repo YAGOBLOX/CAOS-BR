@@ -32,9 +32,13 @@
 .cb-sl b{position:absolute;right:3px;bottom:1px;font-size:8px;font-weight:800;color:#fff;text-shadow:0 1px 1px #000}
 .cb-sl.on{flex:2 1 64px;height:36px;background:linear-gradient(180deg,rgba(255,226,90,.95),rgba(233,160,0,.95));border-color:#fff3c4;transform:translateY(-3px)}
 .cb-sl.on span{color:#3a2600;text-shadow:none}.cb-sl.on b{color:#1a1204;text-shadow:none}
-.cb-hp{position:absolute;width:200px;height:10px;background:rgba(10,10,14,.6);border:1px solid rgba(255,255,255,.35);border-radius:5px;overflow:hidden;pointer-events:none!important}
+.cb-hp{position:absolute;width:210px;display:flex;flex-direction:column;gap:3px;pointer-events:none!important}
+.cb-hp s{position:relative;display:block;height:12px;text-decoration:none;background:rgba(10,10,14,.65);border:1px solid rgba(255,255,255,.4);border-radius:6px;overflow:hidden}
+.cb-hp s.ar{height:8px;border-color:rgba(130,200,255,.55)}
 .cb-hp i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(180deg,#7dff6a,#2fb83a);transition:width .2s}
-.cb-hp b{position:absolute;left:0;right:0;top:-1px;text-align:center;font-size:8px;font-weight:800;color:#fff;text-shadow:0 1px 1px #000;line-height:10px}
+.cb-hp .ar i{width:0;background:linear-gradient(180deg,#8fd4ff,#2f7fe0)}
+.cb-hp b{position:absolute;left:0;right:0;top:0;text-align:center;font-size:9px;font-weight:800;color:#fff;text-shadow:0 1px 1px #000;line-height:12px}
+.cb-hp .ar b{font-size:7px;line-height:8px;color:#dff2ff}.cb-hp .ar.vazio b{opacity:.55}
 .cb-veic{width:60px;height:60px;border-color:#6dd0ff;background:radial-gradient(circle at 35% 28%,rgba(40,90,130,.85),rgba(10,20,40,.9))}
 .cb-veic span{font-size:8px;color:#bfe8ff}.cb-veic[hidden]{display:none}
 .cb.cb-veic:active{background:radial-gradient(circle at 35% 28%,#9be0ff,#2a8fd0);color:#06202e}
@@ -82,3 +86,10 @@
 .pt .rq-st,.pt .rq-vivos{position:absolute;z-index:6;pointer-events:none;padding:2px 9px;border-radius:10px;background:rgba(10,12,24,.62);border:1px solid rgba(255,255,255,.28);color:#fff;font:700 11px/1.3 'Barlow Condensed','Arial Narrow',Arial,sans-serif;letter-spacing:.06em;text-shadow:0 1px 2px #000}
 .pt .rq-vivos{right:10px;top:6px}.pt .rq-st{left:50%;bottom:30px;transform:translateX(-50%);color:#8fcbff}
 .pt .rq-st[hidden]{display:none}
+
+/* v81: botões da partida maiores, só com o desenho (sem texto); GRANADA mostra a quantidade num selo */
+.rq .cb:not(.cb-veic) span{display:none}
+.rq .cb svg{width:58%;height:58%;stroke-width:2.4}
+.rq .cb[data-id=granada] span{display:grid;position:absolute;right:-3px;top:-3px;min-width:16px;height:16px;padding:0 3px;place-items:center;font-size:10px;font-weight:800;color:#1a1204;background:#ffd24a;border:1px solid #6b4600;border-radius:8px;margin:0}
+.pt .rq-st{display:none}
+.cb-sl.vz{opacity:.4}.cb-sl.vz span{color:#aaa}
