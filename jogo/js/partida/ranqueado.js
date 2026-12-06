@@ -69,7 +69,7 @@
   const el=document.createElement('div');el.id='pt';el.className='pt mp rq';
   el.innerHTML='<div class="mp-sub"></div><div class="mp-jz" data-ed="joy"><div class="mp-jb"><i class="mp-jk"></i></div></div>';
   st.appendChild(el);st.classList.add('em-partida');avisaSite(true);
-  let vivo=true,raf=0,r=null,ctrl=null,fogo=false,correr=false,postura=0,morto=false,vida=100,ft=0,sel=0,bo=null,ultMuni='',ultVida=-1;const Ky={};
+  let vivo=true,raf=0,r=null,ctrl=null,fogo=false,correr=false,postura=0,morto=false,vida=100,armor=0,gran=0,toast='',toastT=0,ft=0,sel=0,bo=null,ultMuni='',ultVida=-1;const Ky={};
   const cv=document.createElement('canvas');cv.className='mp-cv';el.insertBefore(cv,el.firstChild);
   const W=GX.lobW(),H=Math.round(W*9/16);
   r=new R.WebGLRenderer({canvas:cv,antialias:!!GX.aa,powerPreference:'high-performance'});r.setPixelRatio(1);r.setSize(W,H,false);
@@ -97,22 +97,36 @@
   try{const pg=raiz.getObjectByName('pegadas_casas'),rs=pg&&pg.userData&&pg.userData.casas;if(rs&&CAOS.casas)casasM=CAOS.casas.montar(R,sc,G,CAOS.casas.planejar(G,rs))}catch(err){console.warn('móveis das casas falharam',err)}
   cb=CAOS.combate.criar({sc,G,cam});
   // jogador: boneco do lobby dentro de um grupo em escala K (metros); leva as armas equipadas + punho
-  const m=humanoid(slotsWP);m.relax=1;const wr=new R.Group();wr.scale.setScalar(K);wr.add(m.g);sc.add(wr);
+  const todasW=slotsWP.slice();(CAOS.drops?CAOS.drops.ARMAS:[]).forEach(id=>{const i=WP.findIndex(w=>w.id===id);if(i>=0&&todasW.indexOf(i)<0)todasW.push(i)});   // o boneco monta também as armas dos drops (trocar de arma no jogo)
+  const m=humanoid(todasW);m.relax=1;const wr=new R.Group();wr.scale.setScalar(K);wr.add(m.g);sc.add(wr);
   let bl=null,pq=null,voo=null,qs=null,lx=0,lz=0,abrirP=false,txtInfo='';
   try{if(M.balao&&CAOS.balao){bl=CAOS.balao.criar({sc,gltf:M.balao});pq=(CAOS.paraq&&M.paraq&&CAOS.paraq.criar(sc,M.paraq))||CAOS.balao.paraquedas(sc);voo='balao'}}catch(err){console.warn('balão falhou; a partida começa em terra',err);bl=null;voo=null}
   const sp=SPAWNS[0],c=F.novo(G,sp.x,sp.z),e={x:sp.x/K,y:sp.z/K,z:0,hp:200,st:0,fl:0,w:slotsWP[0],vx:0,vy:0,vel:0,correndo:0,andando:0,a:Math.atan2(46-sp.z,0-sp.x)};
   if(bl){lx=bl.raioU*.85;lz=0;{const a=bl.ancora(lx,lz);c.x=a.x;c.z=a.z;c.y=a.y}c.vy=0;c.chao=true;c.queda=0}   // lx/lz = posição no cesto em unidades do modelo (o jogador fica preso ao cesto, não ao mundo)   // a partida começa DENTRO do cesto do balão
   let ys=c.y;e.z=ys/K;
+  // ---- drops, granadas e bots (v81) ----
+  let drops=null,gran_=null,bots=null;const pjCil={x:0,y:0,z:0,r:.4,hp:1,jog:1,id:'jog'};
+  const pegaCasas=()=>{const pg=raiz.getObjectByName('pegadas_casas');return pg&&pg.userData&&pg.userData.casas||[]};
+  try{if(CAOS.drops)drops=CAOS.drops.criar({sc,G,WP,casas:pegaCasas()})}catch(err){console.warn('drops falharam',err)}
+  try{if(CAOS.granadas)gran_=CAOS.granadas.criar({sc,G,aoExplodir:(p,quem)=>explosao(p,quem)})}catch(err){console.warn('granadas falharam',err)}
+  try{if(CAOS.bots&&drops)bots=CAOS.bots.criar({sc,G,F,K,WP,cb,bl,drops,granadas:gran_,casas:pegaCasas(),pontos:drops.lista,SPAWNS,idxArmas:todasW,n:CAOS.gfx&&CAOS.gfx.bots!==undefined?CAOS.gfx.bots:6,
+    pqFab:()=>CAOS.balao.paraquedas(sc),
+    jogador:()=>{if(morto||voo||!vivo)return null;pjCil.x=c.x;pjCil.y=c.y;pjCil.z=c.z;pjCil.hp=vida;pjCil.r=postura===2?.3:.4;return pjCil},
+    jogadorPos:()=>({x:c.x,y:c.y,z:c.z}),danoJogador:n=>dano(n)})}catch(err){console.warn('bots falharam',err);bots=null}
+  if(bots)cb.aoDano=(a,dm,cab)=>{if(a.bot)bots.dano(a.bot,dm,cab)};
+  const explosao=(p,quem)=>{if(bots)bots.explosao(p,quem);if(morto||voo)return;const dx=c.x-p.x,dy=c.y+1-p.y,dz=c.z-p.z,d=Math.hypot(dx,dy,dz),RA=CAOS.granadas.RAIO;if(d>RA)return;
+   const l=Math.max(d,.01);if(CAOS.combate.raio(G,[],p.x,p.y+.4,p.z,dx/l,dy/l,dz/l,d).tipo==='mapa')return;dano(110*(1-d/RA))};
+  const avisa=t=>{toast=t;toastT=2.4};
   let yaw=Math.atan2(-Math.cos(e.a),-Math.sin(e.a)),pitch=.3,dist=5.2,camX=c.x,camZ=c.z,camY=c.y,camD=dist;
   if(CAOS.anim)CAOS.anim.carregar().then(()=>{if(vivo)ctrl=CAOS.anim.criar(m)}).catch(()=>{});
   const agir=n=>{if(ctrl)ctrl.fazer(n)};
   cb.trocar(WP[slotsWP[0]]);
   // ---- morte individual: só quem morreu sai da partida (os outros jogadores continuam) ----
-  const dano=(n)=>{if(morto||!vivo)return;vida=Math.max(0,vida-n);if(vida>0){agir('dano');return}
+  const dano=(n)=>{if(morto||!vivo)return;if(armor>0){const a=Math.min(armor,n*.6);armor-=a;n-=a}vida=Math.max(0,vida-n);if(vida>0){agir('dano');return}
    morto=true;fogo=false;if(bo)desce(true);agir('morrer');
    const d=document.createElement('div');d.className='mp-morte';d.innerHTML='<b>VOCÊ FOI ELIMINADO</b><i>A partida continua para os outros jogadores</i><button type="button">VOLTAR AO LOBBY</button>';el.appendChild(d);
    d.querySelector('button').addEventListener('pointerdown',ev=>ev.stopPropagation());d.querySelector('button').onclick=sai};
-  CAOS.partida={dano,get vida(){return vida},get morto(){return morto}};
+  CAOS.partida={dano,get vida(){return vida},get morto(){return morto},get colete(){return armor},get granadas(){return gran},get vivos(){return 1+(bots?bots.vivos():0)}};
   if(CAOS.missoes)CAOS.missoes.partidaIniciou();   // v77: missões contam a partir daqui
   // ---- entrada ----
   const toStage=(cx,cy)=>{const b=st.getBoundingClientRect(),px=cx-(b.left+b.width/2),py=cy-(b.top+b.height/2);
@@ -155,17 +169,30 @@
    }
    ys=voo==='balao'?c.y:ys+(c.y-ys)*(1-Math.exp(-dt*40));e.x=c.x/K;e.y=c.z/K;e.z=ys/K;   // posição do corpo ANTES do animador (mesmo quadro do balão e da câmera)
    if(ctrl){ctrl.guiar(e.vel,0,0);ctrl.atualizar(dt,e,e.a)}else poseN(e,m,e.a,performance.now()/1000)}
+  // ---- coleta de drops e granada (v81) ----
+  function coleta(d){const r=drops.pegar(d);if(!r)return;
+   if(r.tipo==='colete'){armor=100;avisa('COLETE EQUIPADO')}
+   else if(r.tipo==='granada'){gran=Math.min(5,gran+1);avisa('GRANADA +1');hud.granada(gran)}
+   else{const i=WP.findIndex(w=>w.id===r.id);if(i<0)return;let k=slotsWP.indexOf(i);
+    if(k>=0){if(k===sel)cb.trocar(WP[i]);else trocar(k);avisa(r.nome+' · MUNIÇÃO CHEIA');return}
+    k=WP[slotsWP[sel]]&&!WP[slotsWP[sel]].fist?sel:slotsWP.findIndex(x=>!WP[x].fist);if(k<0){d.vivo=true;d.g.visible=true;return}
+    slotsWP[k]=i;const bt=hud.el.querySelectorAll('.cb-sl')[k];if(bt){const im=bt.querySelector('img');if(im&&WP[i].ic)im.src=WP[i].ic+'?v='+CAOS.ver;const sp=bt.querySelector('span');if(sp)sp.textContent=WP[i].n}
+    sel=k;e.w=i;cb.trocar(WP[i]);agir('sacar');ultMuni='';avisa(r.nome+' EQUIPADA')}}
+  const lancarG=()=>{if(morto||voo||bo||gran<=0||!gran_)return;cam.getWorldDirection(CF);gran--;hud.granada(gran);
+   const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let ux=CF.x,uy=CF.y+.28,uz=CF.z;const l=Math.hypot(ux,uy,uz);gran_.lancar(c.x+fx*.6,c.y+1.5,c.z+fz*.6,ux/l,uy/l,uz/l,16,'jogador');agir('atirar')};
   const veiculoBtn=()=>{if(voo==='balao'){if(bl.aberto&&!morto)pula();return}if(voo==='queda'){abrirP=true;return}if(!barcos||morto)return;if(bo)desce(false);else{const b=barcos.perto(c.x,c.z,4.2);if(b)sobe(b)}};
   const hud=CAOS.controles.criar(el,{ff:true,armas:slotsWP.map(i=>({ic:WP[i].ic?WP[i].ic+'?v='+CAOS.ver:null,n:WP[i].n})),teste:false,toStage,
    aoMirar:(dx,dy)=>{yaw-=dx*.008;pitch=cl(pitch+dy*.005,-.35,1.2)},aoFogo:on=>{fogo=on&&!morto},aoPostura:poseBtn,aoArma:trocar,aoVeiculo:veiculoBtn,
    aoAcao:id=>{if(morto)return;if(id==='pular'){if(bo||voo)return;if(postura){postura=0;hud.marca(correr,0);return}agir('pular');return}
+    if(id==='granada'){lancarG();return}
     if(id==='recarregar'){if(cb.recarregar(performance.now()/1000))agir('recarregar');return}agir(id)},
    aoConfig:()=>{if(!CAOS.abrirConfig)return;CAOS.abrirConfig();const cf=document.getElementById('cfg');if(cf&&!cf.querySelector('.cf-lobby')){const b=document.createElement('button');b.type='button';b.className='cf-lobby';b.textContent='VOLTAR AO LOBBY';b.onclick=()=>{cf.remove();sai()};cf.appendChild(b)}}});
-  hud.vida(vida,100);hud.arma(sel,cb.muni());
+  hud.vida(vida,100);hud.arma(sel,cb.muni());hud.granada(0);
+  const stEl=document.createElement('div');stEl.className='rq-st';stEl.hidden=true;el.appendChild(stEl);const vvEl=document.createElement('div');vvEl.className='rq-vivos';el.appendChild(vvEl);let ultSt='',ultVv='';
   const info=document.createElement('div');info.className='bl-info';info.hidden=true;el.appendChild(info);
   const sai=()=>{if(!vivo)return;vivo=false;cancelAnimationFrame(raf);removeEventListener('keydown',tKey,true);removeEventListener('keyup',tUp,true);
    try{const cf=document.getElementById('cfg');if(cf)cf.remove()}catch(_){}
-   try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose();casasM&&casasM.dispose();bl&&bl.dispose();pq&&pq.dispose()}catch(_){}
+   try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose();casasM&&casasM.dispose();drops&&drops.dispose();gran_&&gran_.dispose();bots&&bots.dispose();bl&&bl.dispose();pq&&pq.dispose()}catch(_){}
    try{raiz.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(x=>{if(x){x.map&&x.map.dispose();x.dispose()}})}});m.M.forEach(x=>x.dispose());r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(_){}
    if(CAOS.missoes)CAOS.missoes.partidaFim();
    delete CAOS.partida;carga=null;el.remove();st.classList.remove('em-partida');avisaSite(false);if(CAOS.lobby)CAOS.lobby.paused=wasPaused};
@@ -230,13 +257,16 @@
     else{const alt=postura===2?.35:postura===1?.95:1.35;mx=c.x+fx*.8+rx*.22;mz=c.z+fz*.8+rz*.22;my=c.y+alt}
     if(cb.atirar(mx,my,mz,mr,agora,null)){ft=.6;agir('atirar')}else if(cb.arma&&!cb.recarregando&&cb.mag<=0)agir('recarregar')}
    cb.atualizar(dt);
+   if(drops){drops.atualizar(dt,c);if(!morto&&!voo&&!bo){const d=drops.perto(c.x,c.z,1.6);if(d)coleta(d)}}
+   if(gran_)gran_.atualizar(dt);if(bots)bots.atualizar(dt,agora,cam.position);
+   {const st=armor>0||gran>0?'COLETE '+Math.round(armor)+' · GRANADAS '+gran:'',vv='VIVOS '+(1+(bots?bots.vivos():0));if(st!==ultSt){ultSt=st;stEl.textContent=st;stEl.hidden=!st}if(vv!==ultVv){ultVv=vv;vvEl.textContent=vv}if(toastT>0)toastT-=dt}
    const mu=cb.muni();if(mu!==ultMuni){ultMuni=mu;hud.arma(sel,mu)}if(vida!==ultVida){ultVida=vida;hud.vida(vida,100)}
    // botão de veículo: aparece perto de um barco (ou dentro dele)
    hud.veiculo(voo==='balao'?(bl.aberto&&!morto?'SALTAR':null):voo==='queda'?(qs&&!qs.para&&!morto?'PARAQUEDAS':null):bo?'SAIR':(barcos&&!morto&&barcos.perto(c.x,c.z,4.2))?'EMBARCAR':null);
    // aviso do balão (tempo até abrir o chão)
    {let t='';if(voo==='balao'){t=bl.fase==='espera'?'BALÃO EM VOO · O CHÃO ABRE EM '+Math.ceil(bl.falta())+' s':bl.fase==='abrindo'?'ABRINDO O CHÃO…':'CHÃO ABERTO · TOQUE EM SALTAR'}
     else if(voo==='queda')t=qs&&qs.para?'PARAQUEDAS ABERTO':'QUEDA LIVRE · PARAQUEDAS ABRE SOZINHO PERTO DO CHÃO';
-    if(t!==txtInfo){txtInfo=t;info.textContent=t;info.hidden=!t}}
+    if(!t&&toastT>0)t=toast;if(t!==txtInfo){txtInfo=t;info.textContent=t;info.hidden=!t}}
    sol.position.set(camX-60,ys+90,camZ+40);cull(cam.position);if(casasM)casasM.atualizar(cam.position);if(amb)amb.atualizar(dt,cam.position,c.y,sub);
    r.render(sc,cam);
    if(!shown){shown=true;el.classList.add('pronto')}

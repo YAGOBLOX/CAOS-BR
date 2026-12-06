@@ -10,7 +10,7 @@
    (20–100%) ficam em localStorage 'lay2' = {id:{x,y,s,o}} (só o que mudou). CAOS.controles.aplicar(raiz) aplica; CAOS.controles.editar() abre o editor
    (Configurações > Geral > Controle). O editor não deixa um botão sobrepor outro. */
 const CTL_DEF={fogo:{x:690,y:300,n:'ATIRAR'},pular:{x:756,y:206,n:'PULAR'},agachar:{x:592,y:330,n:'AGACHAR'},deitar:{x:606,y:270,n:'DEITAR'},recarregar:{x:576,y:402,n:'RECARREGAR'},
- correr:{x:192,y:300,n:'CORRER'},veiculo:{x:690,y:198,n:'EMBARCAR'},joy:{x:78,y:368,n:'ANDAR (ANALÓGICO)'},armas:{x:717,y:413,n:'ARMAS E MUNIÇÃO'},vida:{x:400,y:436,n:'VIDA'},cfg:{x:26,y:20,n:'CONFIGURAÇÕES'}};
+ correr:{x:192,y:300,n:'CORRER'},veiculo:{x:690,y:198,n:'EMBARCAR'},granada:{x:640,y:140,n:'GRANADA'},joy:{x:78,y:368,n:'ANDAR (ANALÓGICO)'},armas:{x:717,y:413,n:'ARMAS E MUNIÇÃO'},vida:{x:400,y:436,n:'VIDA'},cfg:{x:26,y:20,n:'CONFIGURAÇÕES'}};
 CAOS.toStage=(cx,cy)=>{const b=stage.getBoundingClientRect(),px=cx-(b.left+b.width/2),py=cy-(b.top+b.height/2);
  if(rot){const sx=b.height/800,sy=b.width/450;return{x:py/sx+400,y:-px/sy+225}}return{x:px/(b.width/800)+400,y:py/(b.height/450)+225}};
 CAOS.controles={
@@ -30,6 +30,7 @@ CAOS.controles={
   pular:S('<path d="M6 11l6-6 6 6M6 18l6-6 6 6"/>'),
   agachar:S('<circle cx="10" cy="5" r="2"/><path d="M10 8l-1 5 4 1 1 5M9 13l-4 5"/><path d="M15 9l3 2"/>'),
   deitar:S('<circle cx="5" cy="14" r="2"/><path d="M8 15h12M14 15l-2 3M20 15l2-3"/><path d="M2 20h20"/>'),
+  granada:S('<circle cx="12" cy="14" r="6"/><path d="M10 8l1-3h3M14.5 5.2l2-1.2"/>'),
   recarregar:S('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
   sacar:S('<path d="M3 10h13l2 2h3v3h-6l-1 4H9l1-4H3z"/>'),
   correr:S('<path d="M6 6l6 6-6 6M13 6l6 6-6 6"/>'),
@@ -38,7 +39,7 @@ CAOS.controles={
  const FF=!!o.ff;   // ff = layout da PARTIDA (estilo Free Fire: tiro grande à direita, pular acima, agachar/deitar à esquerda, armas embaixo, ⚙ pequena); sem ff = Mundo Plano (inalterado)
  const B=FF?[   // id, rótulo, x, y (centro, palco 800x450), diâmetro, ícone, tipo
   ['pular','PULAR',756,206,46,'pular','a'],['agachar','AGACHAR',592,330,44,'agachar','t'],['deitar','DEITAR',606,270,40,'deitar','t'],
-  ['recarregar','RECARR.',576,402,38,'recarregar','a'],['correr','CORRER',192,300,44,'correr','t']]:[
+  ['recarregar','RECARR.',576,402,38,'recarregar','a'],['granada','GRANADA 0',640,140,38,'granada','a'],['correr','CORRER',192,300,44,'correr','t']]:[
   ['pular','PULAR',708,226,50,'pular','a'],['recarregar','RECARR.',640,248,50,'recarregar','a'],['agachar','AGACHAR',604,314,52,'agachar','t'],
   ['deitar','DEITAR',622,384,52,'deitar','t'],['sacar','SACAR',770,262,46,'sacar','a'],['correr','CORRER',206,318,48,'correr','t']];
  let h='<div class="cb-fire'+(FF?' cb-ff" data-ed="fogo':'')+'"><i class="cb-fk">'+IC.fogo+'</i><b>ATIRAR</b></div>';
@@ -73,6 +74,7 @@ CAOS.controles={
   arma(i,muni){box.querySelectorAll('.cb-sl').forEach((b,k)=>{b.classList.toggle('on',k===i);b.querySelector('b').textContent=''});const mu=box.querySelector('.cb-mun');if(mu){const q=(muni||'').split('/');mu.querySelector('b').textContent=q[0]||'∞';mu.querySelector('i').textContent=q[1]?'/'+q[1]:''}},
   vida(v,max){const hp=box.querySelector('.cb-hp');if(!hp)return;hp.querySelector('i').style.width=Math.max(0,Math.min(100,v/max*100))+'%';hp.querySelector('b').textContent=Math.max(0,Math.round(v))},
   alvo(on){const m=box.querySelector('.cb-mira');if(m)m.classList.toggle('alvo',!!on)},
+  granada(n){const b=box.querySelector('[data-id=granada]');if(!b)return;b.querySelector('span').textContent='GRANADA '+n;b.style.opacity=n>0?'':'.45'},
   veiculo(txt){const b=box.querySelector('.cb-veic');if(!b)return;b.hidden=!txt;if(txt)b.querySelector('span').textContent=txt}}
  },
  // ---- EDITOR (Configurações > Geral > Controle): arrastar = posição · TAMANHO · TRANSPARÊNCIA · RESTAURAR · CANCELAR · SALVAR ----

@@ -77,3 +77,8 @@
 /* v66: aviso do balão (tempo até o chão abrir / queda livre) */
 .pt .bl-info{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:6;pointer-events:none;padding:3px 12px;border-radius:12px;background:rgba(10,12,24,.62);border:1px solid rgba(255,255,255,.28);color:#fff;font:700 11px/1.3 'Barlow Condensed','Arial Narrow',Arial,sans-serif;letter-spacing:.06em;text-align:center;white-space:nowrap;text-shadow:0 1px 2px #000}
 .pt .bl-info[hidden]{display:none}
+
+/* v81: status (colete/granadas) e vivos */
+.pt .rq-st,.pt .rq-vivos{position:absolute;z-index:6;pointer-events:none;padding:2px 9px;border-radius:10px;background:rgba(10,12,24,.62);border:1px solid rgba(255,255,255,.28);color:#fff;font:700 11px/1.3 'Barlow Condensed','Arial Narrow',Arial,sans-serif;letter-spacing:.06em;text-shadow:0 1px 2px #000}
+.pt .rq-vivos{right:10px;top:6px}.pt .rq-st{left:50%;bottom:30px;transform:translateX(-50%);color:#8fcbff}
+.pt .rq-st[hidden]{display:none}

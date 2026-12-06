@@ -332,4 +332,13 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 
 ## v80: missões ×5 + diamantes
 - Recompensas em moedas das missões multiplicadas por 5 (`r`) e novo campo `d` = DIAMANTES (diária 1/2/3 · semanal 3/5/8 · mensal 8/12/20) em `missoes-dados.js`; resgate paga os dois (`missoes.js`), painel mostra os dois (`.mi-dm`). Teste: `node testes/missoes.test.js`.
-- Cache atual: **v80**.
+- Cache anterior: v80.
+
+
+## v81: móveis nas casas, DROPS, GRANADAS e BOTS
+- **Casas**: `ferramentas/limpar_casas.py` (rode de dentro de `jogo/`: `python3 ferramentas/limpar_casas.py modelos/mapas/ranqueado.glb`) tira grama/arbusto/folha de dentro das 14 pegadas (`pegadas_casas`). `js/mapa/casas.js` gera móveis (tapete, estante, sofá, TV, armário, balcão, cama...) na partida: só em chão livre, e um teste de caminho com a forma do corpo descarta móvel que feche porta/corredor; móveis sólidos entram em `G.bloq/G.topo`. Semente fixa. Teste: `node testes/casas.test.js`.
+- **Drops** (`js/partida/drops.js`): ~46 pontos em terra plana (1/3 dentro de casas): ARMA (ícone girando; só armas com modelo 3D), COLETE (absorve 60% do dano até 100 pts), GRANADA. Animação: gira, flutua, anel pulsando, feixe de luz. Jogador pega andando por cima (1,6 m); arma nova troca a arma da mão (o boneco monta todas as armas dos drops: `todasW` em `ranqueado.js`); a mesma arma enche a munição. Teste: `node testes/drops.test.js`.
+- **Granadas** (`js/partida/granada.js`): botão GRANADA (`data-ed="granada"`), arco com gravidade, quica, explode em 2,2 s (raio 7 m, dano até 110, parede protege; fere quem lançou também).
+- **Bots** (`js/partida/bots.js` = cérebro puro + A*; `bots-3d.js` = corpo/tiro/queda; padrão 6, `CAOS.gfx.bots` muda): começam no cesto do balão, pulam em horas diferentes e caem de paraquedas num ponto de drop; pegam drops (arma melhor, colete, granada), vão para cima do jogador, entram em casas, sobem degraus pulando (aresta de pulo ≤ .8 m), desviam (strafe + pulinhos), atiram em RAJADAS andando (só ~30% das rajadas paradas), fogem com vida < 35 (procuram colete), lutam entre si se não veem o jogador, soltam arma/colete ao morrer. Dificuldade em `DIF` (topo de `bots.js`: dano .55, cadência ×1,5, erro de mira, visão). Alvos em `cb.alvos` (missões contam as eliminações). HUD: `VIVOS n`, `COLETE · GRANADAS`.
+- Testes: `node testes/bots.test.js` (A* entra nas 14 casas com a física real; 6 bots chegam ao jogador). NÃO verificado em WebGL real nem com jogadores: o equilíbrio (dano/precisão/velocidade dos bots), o encaixe visual dos drops e a pose dos bots precisam de olho humano. Bots não usam mais de 1 A* por quadro (pico ~70 ms medido no node em rota longa: se engasgar, baixe `cap` em `caminho`).
+- Cache atual: **v81**.
