@@ -17,7 +17,7 @@
   function criarBot(i){
    const alvo={x:0,y:-9999,z:0,r:.42,hp:DIF.vida,id:'bot'+i},c=F.novo(G,0,0);
    const b={i,m:null,wr:null,ctrl:null,c,alvo,estado:'balao',vivo:true,armor:0,gran:Math.random()<.35?1:0,arma:fist,mag:999,prox:0,recarga:0,vx:0,vz:0,adt:0,
-    e:{x:0,y:0,z:0,hp:100,st:0,fl:0,w:fistI,vx:0,vy:0,vel:0,correndo:0,andando:0,a:Math.random()*6.28},lx:0,lz:0,pulaEm:.5+Math.random()*(o.bl?15:0),qs:null,pq:o.pqFab?o.pqFab():null,tMorto:0,tW:0,alvoL:null,
+    e:{x:0,y:0,z:0,hp:100,st:0,fl:0,w:fistI,vx:0,vy:0,vel:0,correndo:0,andando:0,a:Math.random()*6.28},lx:0,lz:0,pulaEm:.5+Math.random()*(o.bl?15:0),qs:null,pq:null,tMorto:0,tW:0,alvoL:null,
     quer(d){if(d.tipo==='colete')return b.armor<70;if(d.tipo==='granada')return b.gran<3;const w=WP[idxw(d.id)];return!!w&&(b.arma.fist||(RANK[d.id]||0)>(RANK[b.arma.id]||0))}};
    alvo.bot=b;b.hp=alvo.hp;cb.alvos.push(alvo);return b}
   // o corpo (boneco + animador + roupa) é criado aos poucos, 1 por vez (criar 20 de uma vez travava o início da partida)
@@ -32,7 +32,7 @@
    if(o.bl){const a=i*ang*.99+.3,r=o.bl.raioU*(.25+.5*((i*7)%5)/4);b.lx=Math.cos(a)*r;b.lz=Math.sin(a)*r;b.estado='balao'}
    else{const s=o.SPAWNS[(i+3)%o.SPAWNS.length];b.c=F.novo(G,s.x+(i%5)*2.5,s.z+Math.floor(i/5)*2.5);pousou(b)}}
   let tCria=0;const fr=new R.Frustum(),mx4=new R.Matrix4(),sph=new R.Sphere();let pcool=0,pode=0,frame=0;
-  function pousou(b){b.estado='solo';b.alvo.y=b.c.y;b.c.vy=0;b.c.chao=true;if(b.pq)b.pq.mostrar(false,0,0,0);if(b.ctrl)b.ctrl.queda=0}
+  function pousou(b){b.estado='solo';b.alvo.y=b.c.y;b.c.vy=0;b.c.chao=true;if(b.pq){b.pq.mostrar(false,0,0,0);b.pq.dispose&&b.pq.dispose();b.pq=null}if(b.ctrl)b.ctrl.queda=0}
   // ---- dano / morte ----
   function dano(b,n,cab,por){if(!b.vivo||b.estado!=='solo'&&b.estado!=='queda'&&b.estado!=='balao')return;
    if(b.armor>0){const a=Math.min(b.armor,n*.6);b.armor-=a;n-=a}
@@ -87,7 +87,7 @@
      const a=bl.ancora(b.lx,b.lz);b.c.x=a.x;b.c.z=a.z;b.c.y=a.y;
      if(mov){const a2=bl.ancora(b.lx+dx/d*.5,b.lz+dz/d*.5);let t=Math.atan2(a2.z-a.z,a2.x-a.x)-e.a;t=Math.atan2(Math.sin(t),Math.cos(t));e.a+=t*(1-Math.exp(-dt*8))}
      e.vel=mov?DIF.anda/K:0;e.andando=mov;e.correndo=0;e.st=0;
-     if(bl.aberto&&(Math.hypot(b.lx,b.lz)<BU*.8)||bl.fase==='fim'){b.qs={x:a.x,y:a.y-.6,z:a.z,vx:bl.vx,vz:bl.vz,vy:0,para:false,t:0};b.estado='queda';
+     if(bl.aberto&&(Math.hypot(b.lx,b.lz)<BU*.8)||bl.fase==='fim'){b.qs={x:a.x,y:a.y-.6,z:a.z,vx:bl.vx,vz:bl.vz,vy:0,para:false,t:0};b.estado='queda';if(!b.pq&&o.pqFab)b.pq=o.pqFab();   // paraquedas criado só na hora de cair (é o mesmo do jogador)
       const pts=o.pontos,p=pts[Math.floor(Math.random()*pts.length)];b.meta={x:p.x,z:p.z}}}
     else if(b.estado==='queda'){const qs=b.qs,mx=b.meta.x-qs.x,mz=b.meta.z-qs.z,d=Math.hypot(mx,mz)||1;
      const fim=CAOS.balao.queda(o.bl.c,qs,mx/d,mz/d,dt,(x,z)=>Math.max(G.altura(x,z),F.NIVEL_NADO),false);

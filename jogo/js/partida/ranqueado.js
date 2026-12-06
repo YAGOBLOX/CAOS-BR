@@ -111,7 +111,7 @@
   try{if(CAOS.drops)drops=CAOS.drops.criar({sc,G,WP,casas:pegaCasas()})}catch(err){console.warn('drops falharam',err)}
   try{if(CAOS.granadas)gran_=CAOS.granadas.criar({sc,G,aoExplodir:(p,quem)=>explosao(p,quem)})}catch(err){console.warn('granadas falharam',err)}
   try{if(CAOS.bots&&drops)bots=CAOS.bots.criar({sc,G,F,K,WP,cb,bl,drops,granadas:gran_,casas:pegaCasas(),pontos:drops.lista,SPAWNS,idxArmas:todasW,cam,n:CAOS.gfx&&CAOS.gfx.bots!==undefined?CAOS.gfx.bots:19,
-    pqFab:()=>CAOS.balao.paraquedas(sc),
+    pqFab:()=>(CAOS.paraq&&M.paraq&&CAOS.paraq.criar(sc,M.paraq))||CAOS.balao.paraquedas(sc),
     jogador:()=>{if(morto||voo||!vivo)return null;pjCil.x=c.x;pjCil.y=c.y;pjCil.z=c.z;pjCil.hp=vida;pjCil.r=postura===2?.3:.4;return pjCil},
     jogadorPos:()=>({x:c.x,y:c.y,z:c.z}),danoJogador:n=>dano(n)})}catch(err){console.warn('bots falharam',err);bots=null}
   if(bots)cb.aoDano=(a,dm,cab)=>{if(a.bot)bots.dano(a.bot,dm,cab)};

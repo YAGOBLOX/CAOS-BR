@@ -352,4 +352,9 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - **Botões**: ícones refeitos (seta p/ cima, seta p/ baixo, boneco deitado, granada, correr), maiores e só com o desenho (`.rq .cb span` escondido; GRANADA mostra a quantidade num selo); posições novas em `CTL_DEF`/`B` de `controles.js` (arco à esquerda/acima do ATIRAR). Mundo Plano mantém o visual antigo.
 - **Bots**: 19 (+ jogador = 20 VIVOS). Andam pelo cesto do balão (destinos aleatórios, às vezes param) e saltam ao passar pelo buraco ou na hora sorteada. Roupas aleatórias a cada partida: camisa, calça, tênis e máscara (qualquer raridade) sorteados de filas embaralhadas, conjuntos sem repetir (`trajes` em `bots-3d.js`, aplicados por `m.rpPrev` + `CAOS.roupa.aplicar`).
 - NÃO verificado em WebGL real (nem a fusão dos móveis, nem o desempenho num celular de verdade).
-- Cache atual: **v82**.
+- Cache anterior: v82.
+
+
+## v83: paraquedas dos bots
+- Os bots usam o MESMO paraquedas do jogador (GLB escolhido no Cofre, `CAOS.paraq.criar(sc,M.paraq)`), criado só quando o bot começa a cair e descartado ao pousar (`pqFab` em `ranqueado.js`, `bots-3d.js`); sem GLB cai no simples de `balao.js`.
+- Cache atual: **v83**.
