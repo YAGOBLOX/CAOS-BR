@@ -39,7 +39,17 @@
  // o ÚNICO item existente: o personagem principal que já aparece no lobby (vem equipado). A miniatura é uma foto dele tirada na hora (veja montaBoneco).
  C.itens.conjuntos.push({id:'principal',nome:'PERSONAGEM PRINCIPAL',raro:0,boneco:true});C.equipados.conjuntos='principal';
  // v69: roupas do dono (CAOS.ROUPAS, js/dados/roupas-dados.js). O que está vestido fica em localStorage `rp`; CAOS.roupa (personagens/roupas.js) aplica no boneco.
- (CAOS.ROUPAS||[]).forEach(r=>{if(r[0]!=='mascaras'&&C.itens[r[0]])C.itens[r[0]].push({id:r[1],nome:r[2],raro:r[3],img:r[4]||'img/roupas/'+r[1]+'.jpg',roupa:true})});
+ // v84: roupas SÓ as ganhas nas caixas (CAOS.roupasGanhas); raridade de CAOS.RANK_ROUPAS (mesmas 7 raridades das máscaras). Sem nenhuma = corpo base.
+ C.sincRoupas=function(){
+  const RZ=CAOS.RARIDADES||[],Q=CAOS.RANK_ROUPAS||{};let rp={};try{rp=JSON.parse(localStorage.getItem('rp'))||{}}catch(e){}let mud=0;
+  ['calcas','calcados','camisas'].forEach(cat=>{
+   const L=(CAOS.ROUPAS||[]).filter(r=>r[0]===cat&&CAOS.roupasGanhas.tem(r[1])).map((r,j)=>{const q=Q[r[1]]||{i:0},z=RZ[q.i]||{};return{id:r[1],nome:r[2],raro:q.i,pos:j,cor:z.cor,rnome:z.nome,img:r[4]||'img/roupas/'+r[1]+'.jpg',roupa:true}});
+   L.sort((a,b)=>b.raro-a.raro||b.pos-a.pos);C.itens[cat]=L;
+   if(rp[cat]&&!L.some(x=>x.id===rp[cat])){delete rp[cat];mud=1}
+   if(rp[cat])C.equipados[cat]=rp[cat];else delete C.equipados[cat]});
+  if(mud)try{localStorage.setItem('rp',JSON.stringify(rp))}catch(e){}};
+ C.sincRoupas();
+ 
  (CAOS.PARAQUEDAS||[]).forEach(r=>{C.itens.paraquedas.push({id:r[0],nome:r[1],raro:r[2],img:'img/paraquedas/'+r[0]+'.png',paraq:true})});if(CAOS.paraq&&CAOS.paraq.sel())C.equipados.paraquedas=CAOS.paraq.sel();
  try{const rp=JSON.parse(localStorage.getItem('rp'))||{};for(const k in rp)if(C.itens[k]&&C.itens[k].some(x=>x.id===rp[k]))C.equipados[k]=rp[k]}catch(e){}
  // v76: máscaras SÓ as ganhas nas caixas (CAOS.mascaras, js/loja/inventario.js). Sincroniza a lista e tira do boneco a que não for do jogador.
@@ -90,7 +100,7 @@
  }
 
  CAOS.abrirCofre=function(){
-  C.sincMascaras();
+  C.sincMascaras();C.sincRoupas();
   const st=document.getElementById('stage');if(!st||document.getElementById('cofre'))return;
   const el=document.createElement('div');el.id='cofre';el.className='cv';el.setAttribute('role','dialog');el.setAttribute('aria-label','Cofre');
   const wasPaused=CAOS.lobby?CAOS.lobby.paused:false;if(CAOS.lobby)CAOS.lobby.paused=true;

@@ -358,3 +358,12 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 ## v83: paraquedas dos bots
 - Os bots usam o MESMO paraquedas do jogador (GLB escolhido no Cofre, `CAOS.paraq.criar(sc,M.paraq)`), criado só quando o bot começa a cair e descartado ao pousar (`pqFab` em `ranqueado.js`, `bots-3d.js`); sem GLB cai no simples de `balao.js`.
 - Cache atual: **v83**.
+
+
+## v84: baús de ROUPAS (3D), reset de skin, editor livre, ícones de corpo
+- **Baús**: `CAOS.CAIXAS` agora tem 4: ECLIPSE (máscaras) + FESTIM (camisas, vermelho/toldo) + URBANO (calças, jeans) + TURBO (calçados, neon). Campos novos `tema` e `cores:[corpo,detalhe,brilho]`. Visual = baú 3D de CSS (`.lj3`, preserve-3d, gira sozinho; tampa articulada abre com a classe `open` ao girar a caixa; `bau()` em `loja.js`; temas `.t-<tema>` no fim de `css/loja.css`). Baú novo = 1 linha em `CAIXAS` + 1 bloco `.t-<tema>`.
+- **Raridades das roupas**: mesmas 7 (`CAOS.RARIDADES`). Em cada categoria a ordem de `CAOS.ROUPAS` vai da menos para a mais rara: 3 comuns · 2 incomuns · 1 raro · 1 épico · 1 lendário · 1 mítico · 1 secreto (`CAOS.RANK_ROUPAS_QTD`, `rankRoupas()` em `caixas-dados.js`; o 4º campo antigo de `ROUPAS` não vale mais para roupas). Para mexer, reordene as linhas de `roupas-dados.js`.
+- **Posse**: `CAOS.roupasGanhas` (`localStorage` `ck`, em `inventario.js`) igual às máscaras; repetida não conta. O Cofre só mostra roupa ganha (`C.sincRoupas()` em `cofre.js`, com cor/nome da raridade).
+- **Reset único**: flag `rz`=84 apaga as roupas vestidas (`rp`, menos a máscara): todos voltam ao corpo base (short preto, tênis branco). Bots seguem com roupas aleatórias (`m.rpPrev`), sem sistema de skin inicial.
+- **Editor de controles**: tamanho 30–300%, sem restrição de lugar (pode sobrepor; só o centro fica na tela); a barra do editor fica sob os botões. **Ícones**: pular/agachar/deitar/correr agora são silhuetas de corpo (`P()` em `controles.js`, classe `.sil`).
+- Não verificado em WebGL/aparelho real (baú testado em Chromium com CSS 3D). Cache: v84.

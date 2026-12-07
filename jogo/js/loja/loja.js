@@ -4,13 +4,16 @@
    Itens são temporários (bolinhas): NADA é entregue nem salvo. Para entregar de verdade no futuro: preencha CAOS.caixas.entregar(item,raridade,caixa).
    Dados: js/dados/caixas-dados.js. Estilo: css/loja.css (prefixo lj; reaproveita .cv/.cv-top/.cv-x do cofre.css). */
 // Entrega: máscara nova entra no Cofre (CAOS.mascaras.dar); repetida NÃO conta de novo. Devolve 'nova' | 'repetida' | 'temp'.
-CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.mascaras.dar(item.id)?'nova':'repetida';return 'temp'}};
+CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.mascaras.dar(item.id)?'nova':'repetida';if(item&&item.tipo==='roupa')return CAOS.roupasGanhas.dar(item.id)?'nova':'repetida';return 'temp'}};
 (function(){
  const ABRAS=[{id:'caixas',n:'CAIXAS'},{id:'diamantes',n:'DIAMANTES'},{id:'moedas',n:'MOEDAS'}];
  const RAR={};CAOS.RARIDADES.forEach(r=>RAR[r.id]=r);
  const pct=p=>(p/100).toLocaleString('pt-BR',{minimumFractionDigits:p%100?(p%10?2:1):0,maximumFractionDigits:2})+'%';
  const E=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
  const bola=(it,rar,cl)=>`<span class="lj-bl ${it.img?'im ':''}${cl||''}" style="--rc:${rar.cor}">${it.img?`<img src="${it.img}" alt="" draggable="false">`:''}</span>`;
+ // v84: baú 3D de CSS (preserve-3d): corpo + tampa articulada atrás; gira sozinho; classe `open` abre a tampa. Tema/cores vêm de CAOS.CAIXAS (css .lj3.t-<tema>).
+ const bau=(c,cl)=>{const f=n=>'<b class="'+n+'"></b>',bx=f('f fr')+f('f bk')+f('f lf')+f('f rt')+f('f bt')+'<b class="in"></b>',ld=f('f fr')+f('f bk')+f('f lf')+f('f rt')+f('f tp');
+  return '<span class="lj3 t-'+c.tema+' '+(cl||'')+'" style="--c1:'+c.cores[0]+';--c2:'+c.cores[1]+';--c3:'+c.cores[2]+'"><span class="lj3-s"><span class="lj3-r">'+bx+'<span class="lj3-l">'+ld+'</span><span class="lj3-lz"></span></span></span></span>'};
  const moedas=()=>CAOS.carteira.fmt(CAOS.carteira.moedas()),diams=()=>CAOS.carteira.fmt(CAOS.carteira.diamantes());
 
  CAOS.abrirLoja=function(aba){
@@ -38,7 +41,7 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
    const g=E('div','lj-grid');
    CAOS.CAIXAS.forEach(c=>{
     const b=E('button','lj-card');b.style.setProperty('--cc',c.cor);
-    b.innerHTML='<span class="lj-box"><i></i><i></i><i></i></span><b>'+c.nome+'</b><small>'+c.desc+'</small><em>'+'<u>'+c.preco.moedas+' moedas</u><u>'+c.preco.diamantes+' ◆</u>'+'</em>';
+    b.innerHTML=bau(c)+'<b>'+c.nome+'</b><small>'+c.desc+'</small><em>'+'<u>'+c.preco.moedas+' moedas</u><u>'+c.preco.diamantes+' ◆</u>'+'</em>';
     b.onclick=()=>detalhe(c);g.appendChild(b)});
    main.appendChild(g);
   }
@@ -46,14 +49,14 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
   function detalhe(c){
    main.scrollTop=0;main.innerHTML='';
    const d=E('div','lj-det');
-   const esq=E('div','lj-dl','<button class="lj-back">‹ VOLTAR</button><span class="lj-box big" style="--cc:'+c.cor+'"><i></i><i></i><i></i></span><b>'+c.nome+'</b><small>'+c.desc+'</small>');
+   const esq=E('div','lj-dl','<button class="lj-back">‹ VOLTAR</button>'+bau(c,'big')+'<b>'+c.nome+'</b><small>'+c.desc+'</small>');
    esq.appendChild(precos(c,v=>abrir(c,v)));
    const dir=E('div','lj-dr','<h4>POSSÍVEIS RECOMPENSAS</h4>');
    CAOS.RARIDADES.forEach(r=>{
     const L=c.itens[r.id]||[],row=E('div','lj-rr');row.style.setProperty('--rc',r.cor);
     row.innerHTML='<div class="lj-rh"><b>'+r.nome+'</b><span>'+pct(r.p)+'</span></div><div class="lj-ri">'+L.map(it=>'<span class="lj-it" title="'+it.nome+'">'+bola(it,r)+'<small>'+it.nome+'</small></span>').join('')+'</div>';
     dir.appendChild(row)});
-   dir.appendChild(E('p','lj-nota','As chances são fixas e iguais em toda abertura: nenhuma garantia, nenhum bônus por tentativas anteriores. Máscara repetida não conta de novo.'));
+   dir.appendChild(E('p','lj-nota','As chances são fixas e iguais em toda abertura: nenhuma garantia, nenhum bônus por tentativas anteriores. Item repetido não conta de novo. As peças só vêm de baús.'));
    d.append(esq,dir);main.appendChild(d);
    esq.querySelector('.lj-back').onclick=()=>vai('caixas');
   }
@@ -71,7 +74,13 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
    if(roleta)return;
    const p=c.preco[via];if(!(p>0)||!CAOS.carteira.gastar(via,p)){aviso('Saldo insuficiente');chips();return}   // cobra ANTES de sortear; sem saldo não abre
    chips();
-   const res=CAOS.sorteio.abrir(c),ov=E('div','lj-ov'),N=48,ALVO=38;       // resultado definido AQUI, antes de qualquer animação
+   const res=CAOS.sorteio.abrir(c),N=48,ALVO=38,cx=main.querySelector('.lj3');
+   if(cx){cx.classList.remove('open');void cx.offsetWidth;cx.classList.add('open')}
+   roleta={pular:()=>{},parar:()=>clearTimeout(w0)};
+   const w0=setTimeout(()=>roda(c,res,cx,N,ALVO),cx?950:0);
+  }
+  function roda(c,res,cx,N,ALVO){
+   const ov=E('div','lj-ov');       // resultado definido AQUI, antes de qualquer animação
    const todos=[];CAOS.RARIDADES.forEach(r=>(c.itens[r.id]||[]).forEach(it=>todos.push({it,r})));
    const fita=[];for(let i=0;i<N;i++){fita.push(i===ALVO?{it:res.item,r:res.raridade}:todos[Math.floor(Math.random()*todos.length)])}   // enfeite visual (não decide nada)
    ov.innerHTML='<div class="lj-rt"><b>'+c.nome+'</b><small>ABRINDO...</small></div><div class="lj-vp"><div class="lj-fita">'+
@@ -87,9 +96,9 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
     rs.style.setProperty('--rc',res.raridade.cor);
     rs.innerHTML='<span class="lj-gl"></span>'+bola(res.item,res.raridade,'big')+'<em>'+res.raridade.nome+'</em><b>'+res.item.nome+'</b>'+'';
     const st=CAOS.caixas.entregar(res.item,res.raridade,c);
-    rs.innerHTML+= st==='nova'?'<small class="ok">NOVA MÁSCARA! Adicionada ao seu Cofre</small>':st==='repetida'?'<small>VOCÊ JÁ TEM ESTA MÁSCARA · não conta de novo</small>':'';
-    sk.textContent='FECHAR';sk.onclick=()=>{ov.remove();roleta=null};roleta.pular=()=>{ov.remove();roleta=null};
-    const b2=precos(c,v=>{ov.remove();roleta=null;abrir(c,v)});b2.classList.add('again');ov.appendChild(b2);
+    rs.innerHTML+= st==='nova'?'<small class="ok">NOVO ITEM! Adicionado ao seu Cofre</small>':st==='repetida'?'<small>VOCÊ JÁ TEM ESTE ITEM · não conta de novo</small>':'';
+    sk.textContent='FECHAR';const fv=()=>{ov.remove();roleta=null;if(cx)cx.classList.remove('open')};sk.onclick=fv;roleta.pular=fv;
+    const b2=precos(c,v=>{fv();abrir(c,v)});b2.classList.add('again');ov.appendChild(b2);
    }
    roleta={pular:mostra,parar:()=>{clearTimeout(t)}};
    sk.onclick=mostra;

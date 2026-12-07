@@ -93,3 +93,6 @@
 .rq .cb[data-id=granada] span{display:grid;position:absolute;right:-3px;top:-3px;min-width:16px;height:16px;padding:0 3px;place-items:center;font-size:10px;font-weight:800;color:#1a1204;background:#ffd24a;border:1px solid #6b4600;border-radius:8px;margin:0}
 .pt .rq-st{display:none}
 .cb-sl.vz{opacity:.4}.cb-sl.vz span{color:#aaa}
+.ce [data-ed]{z-index:6}
+.sil .l{fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}.sil .g{fill:none;stroke-width:1.4;stroke-linecap:round;opacity:.55}
+.rq .cb svg.sil{stroke-width:.6}

@@ -6,9 +6,9 @@
    - Em arco ao redor do ATIRAR: PULAR, RECARREGAR, AGACHAR, DEITAR, SACAR. CORRER fica ao lado do analógico.
    - (opção teste:false não cria o bloco de teste) RESET/MORTE fica SEPARADO, no canto superior direito (testar a animação de morte): 1º toque mata, depois vira REVIVER.
    Coordenadas dos botões = palco lógico 800x450 (o palco é esticado/girado pelo jogo; toStage() converte pelo retângulo do elemento). */
-/* v65 · PERSONALIZAR CONTROLES (só layout ff da partida): cada elemento tem data-ed="id"; posição (centro, palco 800x450), tamanho (0,5–2x) e transparência
+/* v65 · PERSONALIZAR CONTROLES (só layout ff da partida): cada elemento tem data-ed="id"; posição (centro, palco 800x450), tamanho (0,3–3x) e transparência
    (20–100%) ficam em localStorage 'lay2' = {id:{x,y,s,o}} (só o que mudou). CAOS.controles.aplicar(raiz) aplica; CAOS.controles.editar() abre o editor
-   (Configurações > Geral > Controle). O editor não deixa um botão sobrepor outro. */
+   (Configurações > Geral > Controle). v84: tamanho 30–300%, sem limite de lugar (pode sobrepor). */
 const CTL_DEF={fogo:{x:690,y:300,n:'ATIRAR'},pular:{x:756,y:212,n:'PULAR'},agachar:{x:602,y:266,n:'AGACHAR'},deitar:{x:596,y:326,n:'DEITAR'},recarregar:{x:608,y:404,n:'RECARREGAR'},
  correr:{x:190,y:298,n:'CORRER'},veiculo:{x:690,y:205,n:'EMBARCAR'},granada:{x:690,y:150,n:'GRANADA'},joy:{x:78,y:368,n:'ANDAR (ANALÓGICO)'},armas:{x:717,y:413,n:'ARMAS E MUNIÇÃO'},vida:{x:400,y:436,n:'VIDA'},cfg:{x:26,y:20,n:'CONFIGURAÇÕES'}};
 CAOS.toStage=(cx,cy)=>{const b=stage.getBoundingClientRect(),px=cx-(b.left+b.width/2),py=cy-(b.top+b.height/2);
@@ -18,22 +18,24 @@ CAOS.controles={
  salvo(){try{return JSON.parse(localStorage.getItem('lay2')||'{}')||{}}catch(e){return{}}},
  // posição/tamanho/transparência de um elemento (padrão + o que o jogador salvou), já limitados
  cfg(id,sv){const d=CTL_DEF[id]||{x:400,y:225},u0=(sv||CAOS.controles.salvo())[id]||{},u=(id==='cfg'&&u0.x>=700&&u0.y<80)?{}:u0,n=(v,a,b,f)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):f;
-  return{x:n(u.x,0,800,d.x),y:n(u.y,0,450,d.y),s:n(u.s,.5,2,1),o:n(u.o,.2,1,1)}},
+  return{x:n(u.x,0,800,d.x),y:n(u.y,0,450,d.y),s:n(u.s,.3,3,1),o:n(u.o,.2,1,1)}},
  aplicar(raiz,sv){sv=sv||CAOS.controles.salvo();raiz.querySelectorAll('[data-ed]').forEach(el=>{const L=CAOS.controles.cfg(el.dataset.ed,sv),st=el.style;
   st.left=L.x+'px';st.top=L.y+'px';st.right='auto';st.bottom='auto';st.margin='0';st.transform='translate(-50%,-50%) scale('+L.s+')';st.opacity=L.o})},
  vivos:new Set(),
  reaplicar(){for(const r of CAOS.controles.vivos){if(r.isConnected)CAOS.controles.aplicar(r);else CAOS.controles.vivos.delete(r)}},
  criar(raiz,o){
  const S=(d,x)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+(x||'')+'</svg>';
+ const P=d=>'<svg class="sil" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width=".6" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
  const IC={
   fogo:S('<circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'),
-  pular:S('<path d="M12 19V5.5M5.5 11.5L12 5l6.5 6.5"/><path d="M7 22h10"/>'),
-  agachar:S('<path d="M6 7.5l6 6 6-6"/><path d="M6 18.5h12"/>'),
-  deitar:S('<circle cx="5.6" cy="12" r="2.5" fill="currentColor" stroke="none"/><rect x="9.2" y="9.8" width="12" height="4.6" rx="2.3" fill="currentColor" stroke="none"/><path d="M3 19.5h18"/>'),
+  // v84: silhuetas de corpo (cabeça + tronco + braços e pernas grossos), não bonecos de palito
+  pular:P('<circle cx="12" cy="3.8" r="2.5"/><path d="M8.4 8.2h7.2l-1.3 7.2H9.7z"/><path d="M8.6 9L5.3 4.6M15.4 9l3.3-4.4" class="l"/><path d="M10.4 15l-2.6 4.2-2.2 1.4M13.6 15l2.8 3 .6 3.2" class="l"/>'),
+  agachar:P('<circle cx="9.6" cy="6.2" r="2.5"/><path d="M7 9.2l5.4-.6 2.6 6.2-6.4 1z"/><path d="M12 10.6l5 1.2" class="l"/><path d="M13.6 14.8l3.8.4-.6 5.2M9.6 15.8l4 .4v4" class="l"/><path d="M3 21h18" class="g"/>'),
+  deitar:P('<circle cx="4.6" cy="14.2" r="2.5"/><path d="M7.6 12.6h9.4l.2 4.6H7.8z"/><path d="M16.8 14.2l4.6.6M16.8 16.6l4.8 1.4" class="l"/><path d="M8 13.6l-4 4.4" class="l"/><path d="M2.5 20.2h19" class="g"/>'),
   granada:S('<circle cx="12" cy="14.6" r="6.3" fill="currentColor" stroke="none"/><rect x="9.8" y="4.6" width="4.4" height="3.6" rx="1.1" fill="currentColor" stroke="none"/><path d="M14.2 6h4l1.6 2.4"/>'),
   recarregar:S('<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>'),
   sacar:S('<path d="M3 10h13l2 2h3v3h-6l-1 4H9l1-4H3z"/>'),
-  correr:S('<path d="M5 6l6 6-6 6M12.5 6l6 6-6 6"/>'),
+  correr:P('<circle cx="14.4" cy="4.2" r="2.5"/><path d="M13 7.6l3.2 1.2-2.4 6.2-4.2-1.4z"/><path d="M15.6 9.4l3.4 1.8 1.4-2.8M12.4 9l-3.4 1.6-1.8 3" class="l"/><path d="M11.4 14l3.6 2.4-1 4.8M11 14.2l-3.4 3.2-3.2-.4" class="l"/>'),
   dano:S('<path d="M12 3l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 15.3 7 18.2l1.2-5.6L4 8.8l5.6-.6z"/>'),
   morte:S('<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>')};
  const FF=!!o.ff;   // ff = layout da PARTIDA (estilo Free Fire: tiro grande à direita, pular acima, agachar/deitar à esquerda, armas embaixo, ⚙ pequena); sem ff = Mundo Plano (inalterado)
@@ -83,7 +85,7 @@ CAOS.controles={
   const st=document.getElementById('stage');if(!st||document.getElementById('ce'))return;
   const C=CAOS.controles;let tmp=JSON.parse(JSON.stringify(C.salvo()));
   const ce=document.createElement('div');ce.id='ce';ce.className='ce rq';ce.setAttribute('role','dialog');ce.setAttribute('aria-label','Personalizar controles');
-  ce.innerHTML='<div class="ce-bar"><b class="ce-nome">Toque num botão e arraste</b><label>TAMANHO<input class="ce-s" type="range" min="50" max="200" step="5" value="100" disabled><output>--</output></label>'+
+  ce.innerHTML='<div class="ce-bar"><b class="ce-nome">Toque num botão e arraste</b><label>TAMANHO<input class="ce-s" type="range" min="30" max="300" step="5" value="100" disabled><output>--</output></label>'+
    '<label>TRANSPARÊNCIA<input class="ce-o" type="range" min="20" max="100" step="5" value="100" disabled><output>--</output></label>'+
    '<button type="button" class="ce-b ce-r">RESTAURAR</button><button type="button" class="ce-b ce-c">CANCELAR</button><button type="button" class="ce-b ce-ok">SALVAR</button></div><div class="ce-msg"></div>';
   st.appendChild(ce);
@@ -94,8 +96,8 @@ CAOS.controles={
   const BAR={l:80,t:4,r:720,b:60},bar=ce.querySelector('.ce-bar'),nome=ce.querySelector('.ce-nome'),rs=ce.querySelector('.ce-s'),ro=ce.querySelector('.ce-o'),msg=ce.querySelector('.ce-msg');
   const caixa=(id,L)=>{const e=por[id],w=e.offsetWidth*L.s,h=e.offsetHeight*L.s;return{l:L.x-w/2,t:L.y-h/2,r:L.x+w/2,b:L.y+h/2}};
   const cruza=(a,b)=>a.l<b.r&&a.r>b.l&&a.t<b.b&&a.b>b.t;
-  const valido=(id,L)=>{const c=caixa(id,L);if(c.l<0||c.t<0||c.r>800||c.b>450)return false;if(cruza(c,BAR))return false;
-   for(const o in por)if(o!==id&&cruza(c,caixa(o,C.cfg(o,tmp))))return false;return true};
+  // v84: SEM restrição de lugar (pode sobrepor outro botão ou a barra); só o CENTRO do botão fica dentro da tela. A barra do editor fica por baixo dos botões (css .ce [data-ed]).
+  const valido=()=>true;
   const aplica=()=>C.aplicar(ce,tmp);
   const aviso=t=>{msg.textContent=t;msg.classList.toggle('on',!!t);clearTimeout(aviso.t);if(t)aviso.t=setTimeout(()=>{msg.classList.remove('on')},1800)};
   let sel=null;
@@ -107,7 +109,7 @@ CAOS.controles={
   ce.addEventListener('pointerdown',ev=>{const e=ev.target.closest('[data-ed]');if(!e||ev.target.closest('.ce-bar'))return;ev.preventDefault();const id=e.dataset.ed;escolhe(id);
    const p=CAOS.toStage(ev.clientX,ev.clientY),L=C.cfg(id,tmp);drag={id,dx:L.x-p.x,dy:L.y-p.y,ok:{x:L.x,y:L.y},pid:ev.pointerId};try{ce.setPointerCapture(ev.pointerId)}catch(_){}});
   ce.addEventListener('pointermove',ev=>{if(!drag||ev.pointerId!==drag.pid)return;const p=CAOS.toStage(ev.clientX,ev.clientY),L=C.cfg(drag.id,tmp),n={x:Math.round(p.x+drag.dx),y:Math.round(p.y+drag.dy)};
-   const c=caixa(drag.id,Object.assign({},L,n)),w=c.r-c.l,h=c.b-c.t;n.x=Math.max(w/2,Math.min(800-w/2,n.x));n.y=Math.max(h/2,Math.min(450-h/2,n.y));
+   const c=caixa(drag.id,Object.assign({},L,n)),w=c.r-c.l,h=c.b-c.t;n.x=Math.max(0,Math.min(800,n.x));n.y=Math.max(0,Math.min(450,n.y));
    grava(drag.id,n);const ok=valido(drag.id,C.cfg(drag.id,tmp));por[drag.id].classList.toggle('bad',!ok);if(ok)drag.ok=n});
   const solta=ev=>{if(!drag||ev.pointerId!==drag.pid)return;const id=drag.id;if(!valido(id,C.cfg(id,tmp))){grava(id,drag.ok);aviso('Não pode ficar em cima de outro botão')}por[id].classList.remove('bad');drag=null};
   ce.addEventListener('pointerup',solta);ce.addEventListener('pointercancel',solta);

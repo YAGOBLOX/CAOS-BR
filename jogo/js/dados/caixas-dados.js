@@ -27,8 +27,26 @@ CAOS.mascaraItens=function(){
  const por={};(CAOS.ROUPAS||[]).forEach(r=>{if(r[0]==='mascaras')por[parseInt(r[1].slice(8,11),10)]={id:r[1],nome:r[2],img:r[4],tipo:'mascara'}});
  const o={};for(const k in CAOS.RANK_MASCARAS)o[k]=CAOS.RANK_MASCARAS[k].map(n=>por[n]).filter(Boolean);return o;
 };
+// v84: ROUPAS nas mesmas 7 raridades. Em cada categoria (calças, calçados, camisas) a ordem de CAOS.ROUPAS vai da menos rara para a mais rara:
+// 3 comuns · 2 incomuns · 1 raro · 1 épico · 1 lendário · 1 mítico · 1 secreto (todas as peças de uma raridade têm a mesma chance entre si).
+CAOS.RANK_ROUPAS_QTD=[3,2,1,1,1,1,1];
+CAOS.rankRoupas=function(){
+ const o={},RZ=CAOS.RARIDADES,vis={};
+ (CAOS.ROUPAS||[]).forEach(r=>{if(r[0]==='mascaras')return;const j=vis[r[0]]=(vis[r[0]]||0)+1;let a=j-1,i=0;while(i<6&&a>=CAOS.RANK_ROUPAS_QTD[i]){a-=CAOS.RANK_ROUPAS_QTD[i];i++}o[r[1]]={i,id:RZ[i].id}});
+ return o;
+};
+CAOS.RANK_ROUPAS=CAOS.rankRoupas();
+CAOS.roupaItens=function(slot){
+ const o={};CAOS.RARIDADES.forEach(r=>o[r.id]=[]);
+ (CAOS.ROUPAS||[]).forEach(r=>{if(r[0]===slot){const q=CAOS.RANK_ROUPAS[r[1]];o[q.id].push({id:r[1],nome:r[2],img:'img/roupas/'+r[1]+'.jpg',tipo:'roupa',slot})}});
+ return o;
+};
+// tema = visual 3D do baú (css/loja.css, .lj3.t-<tema>); cores = [corpo, detalhe/metal, brilho]
 CAOS.CAIXAS=[
- {id:'eclipse',nome:'CAIXA ECLIPSE',desc:'Máscaras exclusivas: de comuns a secretas.',cor:'#e9ae1c',preco:{moedas:500,diamantes:5},itens:CAOS.mascaraItens()}
+ {id:'eclipse',nome:'BAÚ ECLIPSE',desc:'Máscaras exclusivas: de comuns a secretas.',cor:'#e9ae1c',tema:'eclipse',cores:['#2b1c10','#e9ae1c','#fff0a8'],preco:{moedas:500,diamantes:5},itens:CAOS.mascaraItens()},
+ {id:'festim',nome:'BAÚ FESTIM',desc:'Camisas: pizza, sushi, donut e mais.',cor:'#ff7a2b',tema:'festim',cores:['#c8321e','#ffd24d','#fff1c9'],preco:{moedas:500,diamantes:5},itens:CAOS.roupaItens('camisas')},
+ {id:'urbano',nome:'BAÚ URBANO',desc:'Calças: jeans, cargo, camuflada e mais.',cor:'#3fa0ff',tema:'urbano',cores:['#2a5ea8','#ff9a3c','#bfe0ff'],preco:{moedas:500,diamantes:5},itens:CAOS.roupaItens('calcas')},
+ {id:'turbo',nome:'BAÚ TURBO',desc:'Calçados: tênis, botas e o dourado.',cor:'#b45cff',tema:'turbo',cores:['#3a1a78','#2ee6d6','#f3d6ff'],preco:{moedas:500,diamantes:5},itens:CAOS.roupaItens('calcados')}
 ];
 CAOS.PACOTES={
  diamantes:[{id:'d1',qtd:100,preco:null},{id:'d2',qtd:500,preco:null},{id:'d3',qtd:1200,preco:null},{id:'d4',qtd:2500,preco:null},{id:'d5',qtd:6500,preco:null}],
