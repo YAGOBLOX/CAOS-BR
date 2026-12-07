@@ -51,9 +51,34 @@ CAOS.armas={
    L.forEach(i=>{const w=WP[i],tem=CAOS.armas.tem(i),b=E('div','lj-card lj-arma'+(tem?' tem':''));b.style.setProperty('--cc',tem?'#4cd964':'#e9ae1c');
     const preco=tem?(w.st?'INICIAL':'COMPRADA'):(w.pr?CAOS.carteira.fmt(w.pr)+' moedas':'')+(w.pg?(w.pr?' + ':'')+w.pg+' ◆':'');
     b.innerHTML='<img class="lj-wi" src="'+w.ic+'?v='+CAOS.ver+'" alt="" draggable="false"><b>'+w.n+'</b><small>DANO '+w.dm+(w.pel>1?'×'+w.pel:'')+' · '+(1/w.cd).toFixed(1)+' tiros/s · PENTE '+w.mag+'</small><em>'+preco+'</em>';
-    if(!tem){const bt=E('button','lj-buy','COMPRAR');bt.onclick=()=>{const r=CAOS.armas.comprar(i);if(r==='ok'){aviso(w.n+' comprada! Ela aparece nos drops do mapa.');vai('armas')}else aviso(r==='saldo'?'Saldo insuficiente':'Indisponível');chips()};b.appendChild(bt)}
+    b.style.cursor='pointer';b.onclick=()=>detalheArma(i);   // v85b: tocar na arma abre o modelo 3D girando, com stats e COMPRAR
+    if(!tem){const bt=E('button','lj-buy','VER / COMPRAR');b.appendChild(bt)}
     g.appendChild(b)});
    main.appendChild(g);
+  }
+  // ---- ARMA em 3D flutuando (três.js só é pedido aqui; sem WebGL fica o ícone) + stats + COMPRAR
+  function detalheArma(i){
+   const w=WP[i];main.scrollTop=0;main.innerHTML='';
+   const d=E('div','lj-det lj-adet'),esq=E('div','lj-3d','<button class="lj-back">‹ VOLTAR</button><canvas></canvas><img class="lj-wi" alt="" draggable="false" src="'+w.ic+'?v='+CAOS.ver+'">'),dir=E('div','lj-dr');
+   const tem=CAOS.armas.tem(i),L=[['DANO',w.dm+(w.pel>1?' ×'+w.pel+' balas':'')],['CADÊNCIA',(1/w.cd).toFixed(1)+' tiros/s'],['PENTE',w.mag+' balas'],['RECARGA',(w.rl||0)+' s'],['ALCANCE',Math.round((w.rg||0)/8)+' m']];
+   dir.innerHTML='<h4>'+w.n+'</h4><small class="lj-ad">'+(w.d||'')+'</small>'+L.map(x=>'<div class="lj-st"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join('');
+   const pr=E('div','lj-apr');if(tem)pr.innerHTML='<em class="ok">'+(w.st?'INICIAL':'COMPRADA')+' · cai nos drops do mapa</em>';
+   else{const bt=E('button','lj-buy lj-buy2');bt.innerHTML='COMPRAR · '+(w.pr?CAOS.carteira.fmt(w.pr)+' moedas':'')+(w.pg?(w.pr?' + ':'')+w.pg+' ◆':'');
+    bt.onclick=()=>{const r=CAOS.armas.comprar(i);chips();if(r==='ok'){aviso(w.n+' comprada! Ela aparece nos drops do mapa.');detalheArma(i)}else aviso(r==='saldo'?'Saldo insuficiente':'Indisponível')};pr.appendChild(bt)}
+   dir.appendChild(pr);d.append(esq,dir);main.appendChild(d);
+   esq.querySelector('.lj-back').onclick=()=>vai('armas');
+   const cv=esq.querySelector('canvas'),img=esq.querySelector('img');let vivo=true;
+   CAOS.loadChars().then(()=>CAOS.gunGlb(w.m)).then(g=>{
+    if(!g||!cv.isConnected)return;const R=THREE,W=cv.clientWidth||320,H=cv.clientHeight||190;
+    const r=new R.WebGLRenderer({canvas:cv,alpha:true,antialias:true});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setSize(W,H,false);
+    const sc=new R.Scene(),cam=new R.PerspectiveCamera(30,W/H,.1,2000),pv=new R.Group();sc.add(pv);pv.add(g);
+    sc.add(new R.HemisphereLight(0xffffff,0x556070,1.0));const dl=new R.DirectionalLight(0xffffff,.8);dl.position.set(40,80,60);sc.add(dl);
+    const bb=new R.Box3().setFromObject(g),c=bb.getCenter(new R.Vector3()),sz=bb.getSize(new R.Vector3());g.position.sub(c);
+    const ext=Math.max(sz.x/(W/H)*1.15,sz.y*1.5,sz.z),dist=ext/(2*Math.tan(15*Math.PI/180));cam.position.set(0,sz.y*.15,dist*1.1);cam.lookAt(0,0,0);
+    img.style.display='none';let a=0,t0=performance.now();
+    (function f(){if(!vivo||!cv.isConnected){vivo=false;try{r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(e){}return}
+     const t=(performance.now()-t0)/1000;a=t*.8;pv.rotation.y=a;pv.position.y=Math.sin(t*1.8)*sz.y*.12;pv.rotation.z=Math.sin(t*1.1)*.05;r.render(sc,cam);requestAnimationFrame(f)})();
+   }).catch(e=>console.warn('arma 3D da loja',e));
   }
   // ---- CAIXAS: cartões
   function lista(){

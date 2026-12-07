@@ -49,3 +49,6 @@ NOVAS = [
 UPGRADE = {'Accuracy_International_AWM':('awm',22000,20),'Dragunov_SVD':('dragunov',14000,10),'FN_Minimi_M249_SAW':('m249',18000,15)}
 # preços das armas antigas (sem arquivo novo)
 REPRECO = {'peacemaker':(5000,0),'espingarda':(3500,0),'mp5':(6500,0),'ak47':(5000,0),'scar':(14000,10),'rpg7':(25000,25)}
+
+# v85b: as 6 armas que já eram GLB também passam a usar o modelo NOVO do pacote (mesmo id, mesmos números de jogo): arquivo -> (id, classe)
+SUBST = {'AK_47':('ak47','fuzil'),'Colt_M4A1':('m4a1','fuzil'),'Heckler_Koch_MP5A3':('mp5','smg'),'FN_SCAR_H':('scar','battle'),'Remington_870':('remington870','shotgun'),'Colt_M1911A1':('m1911','pistola')}

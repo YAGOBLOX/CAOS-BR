@@ -378,3 +378,10 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - **Entrada na partida**: a tela de carregamento fecha ANTES de `montar()` (pesado e síncrono) → o lobby congelava. Agora `CAOS.abrirPartida` põe a tela `#pt-entra` (giro em CSS) por cima, espera 2 quadros e só então monta. **Lag na partida**: resolução adaptativa (`adapta()` em `ranqueado.js`: desce 10% por vez até 60% se a média passar de 1,35× o alvo; sobe de volta com folga). NÃO foi possível medir o FPS real (sem three.js/GPU aqui): se ainda travar, ligue "mostrar FPS" em Gráficos e informe o número.
 - Não verificado em WebGL real: aparência/posição na mão das 44 armas (caixa da mão estimada por proporção `GX` em `gerar_arsenal.py`), feixes de luz, marcador da granada.
 - Cache: v85.
+
+
+## v86: só modelos NOVOS do arsenal + arma em 3D na loja
+- As 6 armas que eram GLB antigos (AK-47, M4A1, MP5, SCAR, 870, M1911) agora usam o modelo NOVO do pacote (mesmo id e números; `SUBST` em `ferramentas/arsenal_tabela.py`). **Armas sem equivalente no pacote saíram**: PEACEMAKER, ESPINGARDA e RPG-7 estão `hide:1` (a posição em `WP` não muda por causa dos saves), sem modelo/ícone. `GUNMESH` ficou vazio; `GUNGLB` (armas-glb.js) só tem `gs`: todas as caixas vêm de `arsenal-glb.js` (gerado por `gerar_arsenal.py`).
+- Loja > ARMAS: tocar numa arma abre `detalheArma()` com o MODELO 3D girando/flutuando (three.js via `CAOS.loadChars()` + `CAOS.gunGlb`), stats e COMPRAR; sem WebGL fica o ícone.
+- **Do pacote NÃO usado (ainda)**: as animações dentro dos GLB (Fire/Reload/Action: o conversor junta as peças e descarta as animações), `muzzle_velocity`, `recoil_kick_m` e os nós Muzzle/HandAttach (a boca do cano é a ponta da caixa e a mão é estimada por proporção `GX`). Usado da config: classe, cadência (`rounds_per_minute`), pente, duração do Reload, calibre (texto), comprimento.
+- Cache: v86.

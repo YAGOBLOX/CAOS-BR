@@ -4,7 +4,7 @@ Uso (de dentro de jogo/): python3 ferramentas/gerar_arsenal.py PASTA_ARSENAL PAS
 Escreve: modelos/armas/<id>.glb · js/dados/arsenal-dados.js (WP.push) · js/armas/arsenal-glb.js (GUNGLB). Números de jogo por CLASSE (abaixo) e cadência/pente/recarga da config."""
 import sys, os, json, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from arsenal_tabela import NOVAS, UPGRADE
+from arsenal_tabela import NOVAS, UPGRADE, SUBST
 ori, ass = sys.argv[1], sys.argv[2]
 K = 32.3           # unidades do jogo por metro (mesma proporção das armas GLB que já existiam)
 GX = {'pistola':.12,'revolver':.12,'smg':.25,'fuzil':.22,'battle':.22,'lmg':.22,'shotgun':.26,'sniper':.22,'dmr':.22}   # onde fica a mão (fração do comprimento)
@@ -46,6 +46,7 @@ for f, i, nome, cl, pm, pg in NOVAS:
     linha(f, i, nome, cl, pm, pg); caixa(f, i, cl)
 for f, (i, pm, pg) in UPGRADE.items():
     cl = {'awm':'sniper','dragunov':'dmr','m249':'lmg'}[i]; caixa(f, i, cl)
+for f, (i, cl) in SUBST.items(): caixa(f, i, cl)
 open('js/dados/arsenal-dados.js', 'w').write("/* CAOS BR FPS · ARSENAL (v85): %d armas do pacote do dono. GERADO por ferramentas/gerar_arsenal.py (tabela e preços em ferramentas/arsenal_tabela.py).\n   Campos extras: pg = preço em DIAMANTES (0 = só moedas). Só ACRESCENTA ao fim de WP (as posições antigas não mudam). */\nWP.push(\n %s\n);\n" % (len(dados), ',\n '.join(dados)))
 open('js/armas/arsenal-glb.js', 'w').write("/* CAOS BR FPS · caixas dos GLB do ARSENAL (v85). GERADO por ferramentas/gerar_arsenal.py. Modelos já assados: frente +x, mão na origem (ry=0). */\nObject.assign(GUNGLB,{\n %s\n});\n" % (',\n '.join("%s:{b:%s,ry:0}" % (k, v) for k, v in glb.items())))
 print(len(dados), 'armas;', len(glb), 'modelos')

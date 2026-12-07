@@ -1,14 +1,8 @@
-/* CAOS BR FPS · modelos 3D das armas em GLB (pasta modelos/armas/<id>.glb). Carrega SOB DEMANDA (só quando a arma aparece na mão).
+/* CAOS BR FPS · modelos 3D das armas em GLB (pasta modelos/armas/<id>.glb). v85: as caixas de TODAS as armas ficam em arsenal-glb.js (gerado). Carrega SOB DEMANDA (só quando a arma aparece na mão).
    O jogo usa: +x = cano, +y = cima, origem = mão. Cada GLB é girado/escalado/centralizado para ocupar a mesma caixa do modelo que ele substituiu (tabela abaixo).
    b = [xmin,xmax,ymin,ymax] da caixa em unidades do jogo · ry = giro em Y (rad) que leva a FRENTE do GLB para +x · cut = peças a ignorar (nome contém) */
-const GUNGLB={gs:1.3, /* escala geral das armas GLB (proporção com o boneco) */
+const GUNGLB={gs:1.3 /* escala geral das armas GLB (proporção com o boneco) */
 
- m4a1:{b:[-6.6,23.4,-5.7,3.5],ry:1.5708,cut:['556x45']}   /* cut: bala solta que veio no modelo */,
- scar:{b:[-6.6,23.4,-5.2,3.2],ry:1.5708},
- ak47:{b:[-6.2,21.9,-5.0,3.0],ry:1.5708},
- remington870:{b:[-7.8,20.1,-4.2,2.5],ry:1.5708},
- mp5:{b:[-5.5,16.5,-6.5,4.0],ry:1.5708},
- m1911:{b:[-1.7,12.3,-5.3,3.3],ry:1.5708}
 };
 (function(){
  const cache={};

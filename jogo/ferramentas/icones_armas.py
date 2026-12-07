@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from glbio import GLB
-from arsenal_tabela import NOVAS, UPGRADE
+from arsenal_tabela import NOVAS, UPGRADE, SUBST
 
 def render(path, W=256, H=96, S=4):
     g = GLB(path); cores = [m['pbrMetallicRoughness']['baseColorFactor'][:3] for m in g.J['materials']]
@@ -34,6 +34,6 @@ def render(path, W=256, H=96, S=4):
 
 if __name__ == '__main__':
     src, dst = sys.argv[1], sys.argv[2]; os.makedirs(dst, exist_ok=True)
-    alvos = [(f, i) for f, i, *_ in NOVAS] + [(f, v[0]) for f, v in UPGRADE.items()]
+    alvos = [(f, i) for f, i, *_ in NOVAS] + [(f, v[0]) for f, v in UPGRADE.items()] + [(f, v[0]) for f, v in SUBST.items()]
     for f, i in alvos:
         render(os.path.join(src, '_' + f + '.glb')).save(os.path.join(dst, i + '.png')); print(i)
