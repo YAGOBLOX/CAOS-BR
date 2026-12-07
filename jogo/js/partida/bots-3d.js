@@ -1,7 +1,8 @@
 /* CAOS BR FPS · BOTS em 3D (v81): corpo (mesmo boneco Yago do jogador, sem roupas), animação, tiro, queda do balão, drops e morte. O cérebro está em bots.js (CAOS.botsIA).
    Cada bot é também um alvo de `cb.alvos` ({x,y(pés),z,r,hp,bot}): os tiros do jogador acertam pelo combate normal (missões contam). Os tiros dos bots usam o mesmo raio. */
 (function(){
- const RANK={m1911:1,peacemaker:2,espingarda:3,remington870:3,mp5:4,awm:4,dragunov:4,m4a1:5,ak47:5,m249:5,scar:6};
+ const RANKB={m1911:1,remington870:3,m4a1:5};   // v85: o resto vale pelo preço (mais cara = melhor): 1 + preço/3000
+  const RANK=new Proxy({},{get:(_,id)=>{if(RANKB[id])return RANKB[id];const w=WP.find(x=>x.id===id);return w?1+Math.floor(((w.pr||0)+(w.pg||0)*800)/3000):0}});
  function criar(o){
   const R=THREE,sc=o.sc,G=o.G,F=o.F,K=o.K,WP=o.WP,cb=o.cb,IA=CAOS.botsIA,DIF=IA.DIF,N=o.n||6,lista=[],tracos=[];
   const geo=new R.BoxGeometry(1,1,1),mt=new R.MeshBasicMaterial({color:0xff8a5a}),X=new R.Vector3(1,0,0),dir=new R.Vector3(),q=new R.Quaternion();

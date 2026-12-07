@@ -5,8 +5,16 @@
    Dados: js/dados/caixas-dados.js. Estilo: css/loja.css (prefixo lj; reaproveita .cv/.cv-top/.cv-x do cofre.css). */
 // Entrega: máscara nova entra no Cofre (CAOS.mascaras.dar); repetida NÃO conta de novo. Devolve 'nova' | 'repetida' | 'temp'.
 CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.mascaras.dar(item.id)?'nova':'repetida';if(item&&item.tipo==='roupa')return CAOS.roupasGanhas.dar(item.id)?'nova':'repetida';return 'temp'}};
+// v85: ARMAS compradas (não é sorte): posição em WP fica em `own` (economia.js) e é salva em sv.o. Preço = moedas (pr) E diamantes (pg).
+CAOS.armas={
+ tem:i=>own.includes(i),
+ comprar:function(i){const w=WP[i];if(!w||w.fist||w.hide||own.includes(i))return 'ja';const pm=w.pr||0,pg=w.pg||0,C=CAOS.carteira;
+  if(!C.pode('moedas',pm)||!C.pode('diamantes',pg))return 'saldo';
+  if(pm&&!C.gastar('moedas',pm))return 'saldo';if(pg&&!C.gastar('diamantes',pg)){C.ganhar('moedas',pm);return 'saldo'}
+  own.push(i);own.sort((a,b)=>a-b);let sv={};try{sv=JSON.parse(localStorage.getItem('sv'))||{}}catch(e){}sv.o=own.slice();try{localStorage.setItem('sv',JSON.stringify(sv))}catch(e){}return 'ok'}
+};
 (function(){
- const ABRAS=[{id:'caixas',n:'CAIXAS'},{id:'diamantes',n:'DIAMANTES'},{id:'moedas',n:'MOEDAS'}];
+ const ABRAS=[{id:'caixas',n:'CAIXAS'},{id:'armas',n:'ARMAS'},{id:'diamantes',n:'DIAMANTES'},{id:'moedas',n:'MOEDAS'}];
  const RAR={};CAOS.RARIDADES.forEach(r=>RAR[r.id]=r);
  const pct=p=>(p/100).toLocaleString('pt-BR',{minimumFractionDigits:p%100?(p%10?2:1):0,maximumFractionDigits:2})+'%';
  const E=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
@@ -34,7 +42,18 @@ CAOS.caixas={entregar:function(item){if(item&&item.tipo==='mascara')return CAOS.
   function vai(id){
    if(roleta)return;atual=id;main.scrollTop=0;main.innerHTML='';
    tabs.querySelectorAll('.lj-tab').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
-   ({caixas:lista,diamantes:()=>pacotes('diamantes'),moedas:()=>pacotes('moedas')})[id]();
+   ({caixas:lista,armas:armasLoja,diamantes:()=>pacotes('diamantes'),moedas:()=>pacotes('moedas')})[id]();
+  }
+  // ---- ARMAS: da mais barata para a mais cara; comprar = pagar moedas (e diamantes, se a arma pedir)
+  function armasLoja(){
+   const g=E('div','lj-grid lj-ar'),L=[];WP.forEach((w,i)=>{if(!w.fist&&!w.hide&&w.id)L.push(i)});
+   L.sort((a,b)=>(WP[a].pr||0)+(WP[a].pg||0)*800-((WP[b].pr||0)+(WP[b].pg||0)*800));
+   L.forEach(i=>{const w=WP[i],tem=CAOS.armas.tem(i),b=E('div','lj-card lj-arma'+(tem?' tem':''));b.style.setProperty('--cc',tem?'#4cd964':'#e9ae1c');
+    const preco=tem?(w.st?'INICIAL':'COMPRADA'):(w.pr?CAOS.carteira.fmt(w.pr)+' moedas':'')+(w.pg?(w.pr?' + ':'')+w.pg+' ◆':'');
+    b.innerHTML='<img class="lj-wi" src="'+w.ic+'?v='+CAOS.ver+'" alt="" draggable="false"><b>'+w.n+'</b><small>DANO '+w.dm+(w.pel>1?'×'+w.pel:'')+' · '+(1/w.cd).toFixed(1)+' tiros/s · PENTE '+w.mag+'</small><em>'+preco+'</em>';
+    if(!tem){const bt=E('button','lj-buy','COMPRAR');bt.onclick=()=>{const r=CAOS.armas.comprar(i);if(r==='ok'){aviso(w.n+' comprada! Ela aparece nos drops do mapa.');vai('armas')}else aviso(r==='saldo'?'Saldo insuficiente':'Indisponível');chips()};b.appendChild(bt)}
+    g.appendChild(b)});
+   main.appendChild(g);
   }
   // ---- CAIXAS: cartões
   function lista(){

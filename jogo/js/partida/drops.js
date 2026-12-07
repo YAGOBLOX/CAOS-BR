@@ -3,7 +3,11 @@
    Armas dos drops = as que têm modelo 3D (GUNMESH/GUNGLB); o jogador pode ser trocado de arma sem recarregar a partida porque o boneco já monta todas elas (ver ranqueado.js). */
 (function(){
  const ARMAS=['m4a1','ak47','mp5','scar','remington870','m1911','m4a1','ak47','mp5','scar','remington870','m249','awm','dragunov','peacemaker','espingarda'];
- const COR={arma:0xffb020,colete:0x3aa0ff,granada:0x59d96b};
+ const COR={a0:0xc4cbd6,a1:0x4cd964,a2:0x3fa0ff,a3:0xb45cff,a4:0xffb81f,colete:0x3aa0ff,granada:0x59d96b};   // v85: armas por faixa de preço (cinza · verde · azul · roxo · dourado)
+ const tier=w=>{const v=(w.pr||0)+(w.pg||0)*800;return v<4000?0:v<8000?1:v<12000?2:v<20000?3:4};
+ const ckey=d=>d.tipo==='arma'?'a'+(d.t|0):d.tipo;
+ // armas que podem cair: têm modelo 3D e o jogador possui (compradas na loja ou iniciais). Peso = mais barata, mais comum.
+ function pool(WP,tem){const out=[];(WP||[]).forEach((w,i)=>{if(w.id&&w.m&&!w.fist&&!w.hide&&(!tem||tem(i)))out.push(w.id)});return out.length?out:ARMAS.slice()}
  const rng=s=>{let a=s>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
  const SONDAS=[[0,0],[1,0],[-1,0],[0,1],[0,-1]];
  const livre=(G,x,z)=>SONDAS.every(q=>!G.bloq(x+q[0]*.5,z+q[1]*.5));
@@ -20,7 +24,9 @@
   return out;
  }
  // tipo de cada ponto: ~55% arma, 25% colete, 20% granada (casas têm mais armas)
- function sortear(pts,sem){const R=rng(sem||99),ws=[];return pts.map((p,i)=>{const u=R();const tipo=u<.42?'arma':u<.68?'colete':'granada';return Object.assign({},p,{tipo,id:tipo==='arma'?ARMAS[Math.floor(R()*ARMAS.length)]:tipo,vivo:true,i})})}
+ function sortear(pts,sem,lista,WP){const R=rng(sem||99),L=lista&&lista.length?lista:ARMAS,P=(WP||[]),pe=id=>{const w=P.find(x=>x.id===id);return w?1/(1+((w.pr||0)+(w.pg||0)*800)/6000):1},tot=L.reduce((a,id)=>a+pe(id),0);
+  const pick=r=>{let x=r*tot;for(const id of L){x-=pe(id);if(x<=0)return id}return L[L.length-1]};
+  return pts.map((p,i)=>{const u=R();const tipo=u<.5?'arma':u<.73?'colete':'granada';const id=tipo==='arma'?pick(R()):tipo,w=P.find(x=>x.id===id);return Object.assign({},p,{tipo,id,t:w?tier(w):0,vivo:true,i})})}
  // ---------- desenho: tudo DEITADO no chão (ícone chato + halo de brilho pulsando), sem flutuar nem atravessar o chão ----------
  function iconeColete(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
   x.lineJoin='round';x.lineWidth=7;x.strokeStyle='#0b1626';
@@ -45,12 +51,16 @@
   return c}
  function halo(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,4,64,64,62);
   g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.45,'rgba(255,255,255,.35)');g.addColorStop(.75,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return c}
+ function feixe(){const c=document.createElement('canvas');c.width=32;c.height=128;const x=c.getContext('2d'),g=x.createLinearGradient(0,128,0,0);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.5,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,128);
+  const h=x.createLinearGradient(0,0,32,0);h.addColorStop(0,'rgba(0,0,0,1)');h.addColorStop(.5,'rgba(0,0,0,0)');h.addColorStop(1,'rgba(0,0,0,1)');x.globalCompositeOperation='destination-out';x.fillStyle=h;x.fillRect(0,0,32,128);return c}
  function criar(o){
-  const R=THREE,sc=o.sc,G=o.G,lista=sortear(pontos(G,o.casas,o.n||110),o.sem),raiz=new R.Group();raiz.name='drops';sc.add(raiz);
+  const R=THREE,sc=o.sc,G=o.G,lista=sortear(pontos(G,o.casas,o.n||210),o.sem,pool(o.WP,o.tem),o.WP),raiz=new R.Group();raiz.name='drops';sc.add(raiz);
   const geos=[],mats=[],texs=[],tex={};
   const gm=g=>{geos.push(g);return g},mm=m=>{mats.push(m);return m},tx=c=>{const t=new R.CanvasTexture(c);texs.push(t);return t};
   const plano=gm(new R.PlaneGeometry(1,1)),hg=gm(new R.PlaneGeometry(1,1)),th=tx(halo());
-  const hm={};for(const k in COR)hm[k]=mm(new R.MeshBasicMaterial({map:th,color:COR[k],transparent:true,opacity:.7,depthWrite:false,blending:R.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  const hm={},fm={},fx=gm(new R.PlaneGeometry(1,1)),tf=tx(feixe());
+  for(const k in COR){hm[k]=mm(new R.MeshBasicMaterial({map:th,color:COR[k],transparent:true,opacity:.7,depthWrite:false,blending:R.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+   fm[k]=mm(new R.MeshBasicMaterial({map:tf,color:COR[k],transparent:true,opacity:.5,depthWrite:false,side:R.DoubleSide,blending:R.AdditiveBlending}))}
   const im=(map)=>mm(new R.MeshBasicMaterial({map,transparent:true,alphaTest:.06,side:R.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
   const mat={colete:im(tx(iconeColete())),granada:im(tx(iconeGranada()))};
   const icone=id=>{if(mat[id])return mat[id];const w=(o.WP||[]).find(x=>x.id===id),t=new R.TextureLoader().load(w&&w.ic?w.ic:'');texs.push(t);return mat[id]=im(t)};
@@ -60,7 +70,8 @@
    // altura: o ponto mais alto do chão sob o ícone (nunca atravessa o terreno em rampa/degrau)
    let y=d.y;const T=TAM[d.tipo],r=Math.max(T[0],T[1])*.5;for(const[a,b]of[[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7]])y=Math.max(y,G.altura(d.x+a,d.z+b));d.y=y;
    g.position.set(d.x,y+.05,d.z);g.rotation.y=Math.random()*6.28;
-   const h=new R.Mesh(hg,hm[d.tipo]);h.rotation.x=-Math.PI/2;h.position.y=.01;h.scale.set(HALO[d.tipo],HALO[d.tipo],1);g.add(h);
+   const ck=ckey(d),h=new R.Mesh(hg,hm[ck]);h.rotation.x=-Math.PI/2;h.position.y=.01;h.scale.set(HALO[d.tipo],HALO[d.tipo],1);g.add(h);
+   d.fx=[];for(let q=0;q<2;q++){const f=new R.Mesh(fx,fm[ck]);f.scale.set(1.1,5.5,1);f.position.y=2.75;f.rotation.y=q*Math.PI/2;g.add(f);d.fx.push(f)}   // feixe de luz (2 planos cruzados, material compartilhado)
    const it=new R.Mesh(plano,icone(d.tipo==='arma'?d.id:d.tipo));it.rotation.x=-Math.PI/2;it.position.y=.04;it.scale.set(T[0],T[1],1);g.add(it);
    if(d.tipo==='arma'){const w=(o.WP||[]).find(x=>x.id===d.id);d.nome=w?w.n:d.id}else d.nome=d.tipo==='colete'?'COLETE':'GRANADA';
    d.g=g;raiz.add(g)}
@@ -71,11 +82,11 @@
    soltar(x,z,y,tipo,id){const d={x,z,y,tipo,id:tipo==='arma'?id:tipo,vivo:true,i:lista.length};fazer(d);lista.push(d);return d},
    pegar(d){if(!d||!d.vivo)return null;d.vivo=false;d.g.visible=false;return{tipo:d.tipo,id:d.id,nome:d.nome}},
    // brilho pulsando (3 materiais compartilhados) e distância (a cada .3 s, não todo quadro)
-   atualizar(dt,p){const t=performance.now()/1000,pu=.55+.3*Math.sin(t*2.6);for(const k in hm)hm[k].opacity=pu;
-    tv-=dt;if(tv>0)return;tv=.3;for(const d of lista){if(!d.vivo)continue;d.g.visible=Math.hypot(d.x-p.x,d.z-p.z)<105}},
+   atualizar(dt,p){const t=performance.now()/1000,pu=.6+.3*Math.sin(t*2.6);for(const k in hm){hm[k].opacity=pu;fm[k].opacity=.3+.25*Math.sin(t*2.6+1)}
+    tv-=dt;if(tv>0)return;tv=.3;for(const d of lista){if(!d.vivo)continue;const q=Math.hypot(d.x-p.x,d.z-p.z);d.g.visible=q<130;if(d.fx){const v=q<85;d.fx[0].visible=d.fx[1].visible=v}}},
    dispose(){sc.remove(raiz);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());texs.forEach(t=>t.dispose())}};
  }
- const API={ARMAS,pontos,sortear,criar};
+ const API={ARMAS,pontos,sortear,criar,pool:(WP,tem)=>pool(WP,tem)};
  if(typeof CAOS!=='undefined')CAOS.drops=API;
  if(typeof module!=='undefined')module.exports=API;
 })();

@@ -59,7 +59,13 @@
   const d=document.getElementById('pt');if(d)d.remove();if(CAOS.lobby)CAOS.lobby.paused=false;contando=false;
   open('<h2>'+titulo.toUpperCase()+'</h2>'+(err?'<small>'+String(err&&err.message||err).replace(/[<>&]/g,'')+'</small><br>':'')+'Toque em DECOLAR para tentar de novo.')}
  // ---- a partida ----
- CAOS.abrirPartida=function(M){try{montar(M)}catch(err){console.error('partida: falhou ao montar o mapa',err);try{const x=document.getElementById('pt');if(x)x.remove();document.getElementById('stage').classList.remove('em-partida');avisaSite(false);if(CAOS.lobby)CAOS.lobby.paused=false;delete CAOS.partida}catch(_){}erroCard('Erro ao entrar no mapa',err)}};
+CAOS.abrirPartida=function(M){
+  // v85: montar() é pesado e síncrono: antes ele congelava o LOBBY por alguns segundos depois da contagem. Agora uma tela "ENTRANDO NA PARTIDA" (com giro em CSS) cobre tudo,
+  // é pintada ANTES do trabalho pesado e só sai 2 quadros depois da partida desenhar.
+  const st0=document.getElementById('stage'),cob=document.createElement('div');cob.id='pt-entra';cob.innerHTML='<i></i><b>ENTRANDO NA PARTIDA</b><small>preparando o mapa…</small>';if(st0)st0.appendChild(cob);
+  const tira=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>cob.remove()));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>{abrir0(M);tira()},30)))};
+ const abrir0=function(M){try{montar(M)}catch(err){console.error('partida: falhou ao montar o mapa',err);try{const x=document.getElementById('pt');if(x)x.remove();document.getElementById('stage').classList.remove('em-partida');avisaSite(false);if(CAOS.lobby)CAOS.lobby.paused=false;delete CAOS.partida}catch(_){}erroCard('Erro ao entrar no mapa',err)}};
  const cl=(v,a,b)=>v<a?a:v>b?b:v;
  function montar(M){
   const st=document.getElementById('stage');if(!st||document.getElementById('pt'))return;
@@ -98,7 +104,8 @@
   try{const pg=raiz.getObjectByName('pegadas_casas'),rs=pg&&pg.userData&&pg.userData.casas;if(rs&&CAOS.casas)casasM=CAOS.casas.montar(R,sc,G,CAOS.casas.planejar(G,rs))}catch(err){console.warn('móveis das casas falharam',err)}
   cb=CAOS.combate.criar({sc,G,cam});
   // jogador: boneco do lobby dentro de um grupo em escala K (metros); leva as armas equipadas + punho
-  const todasW=slotsWP.filter(i=>i>=0);(CAOS.drops?CAOS.drops.ARMAS:[]).forEach(id=>{const i=WP.findIndex(w=>w.id===id);if(i>=0&&todasW.indexOf(i)<0)todasW.push(i)});   // o boneco monta também as armas dos drops (trocar de arma no jogo)
+  const temArma=i=>typeof own!=='undefined'?own.includes(i):true;   // v85: só caem armas que o jogador já tem (iniciais + compradas na LOJA)
+  const todasW=slotsWP.filter(i=>i>=0);(CAOS.drops?CAOS.drops.pool(WP,temArma):[]).forEach(id=>{const i=WP.findIndex(w=>w.id===id);if(i>=0&&todasW.indexOf(i)<0)todasW.push(i)});   // o boneco monta também as armas dos drops (trocar de arma no jogo)
   const m=humanoid(todasW);m.relax=1;const wr=new R.Group();wr.scale.setScalar(K);wr.add(m.g);sc.add(wr);
   let bl=null,pq=null,voo=null,qs=null,lx=0,lz=0,abrirP=false,txtInfo='';
   try{if(M.balao&&CAOS.balao){bl=CAOS.balao.criar({sc,gltf:M.balao});pq=(CAOS.paraq&&M.paraq&&CAOS.paraq.criar(sc,M.paraq))||CAOS.balao.paraquedas(sc);voo='balao'}}catch(err){console.warn('balão falhou; a partida começa em terra',err);bl=null;voo=null}
@@ -108,7 +115,7 @@
   // ---- drops, granadas e bots (v81) ----
   let drops=null,gran_=null,bots=null;const pjCil={x:0,y:0,z:0,r:.4,hp:1,jog:1,id:'jog'};
   const pegaCasas=()=>{const pg=raiz.getObjectByName('pegadas_casas');return pg&&pg.userData&&pg.userData.casas||[]};
-  try{if(CAOS.drops)drops=CAOS.drops.criar({sc,G,WP,casas:pegaCasas()})}catch(err){console.warn('drops falharam',err)}
+  try{if(CAOS.drops)drops=CAOS.drops.criar({sc,G,WP,tem:temArma,casas:pegaCasas()})}catch(err){console.warn('drops falharam',err)}
   try{if(CAOS.granadas)gran_=CAOS.granadas.criar({sc,G,aoExplodir:(p,quem)=>explosao(p,quem)})}catch(err){console.warn('granadas falharam',err)}
   try{if(CAOS.bots&&drops)bots=CAOS.bots.criar({sc,G,F,K,WP,cb,bl,drops,granadas:gran_,casas:pegaCasas(),pontos:drops.lista,SPAWNS,idxArmas:todasW,cam,n:CAOS.gfx&&CAOS.gfx.bots!==undefined?CAOS.gfx.bots:19,
     pqFab:()=>(CAOS.paraq&&M.paraq&&CAOS.paraq.criar(sc,M.paraq))||CAOS.balao.paraquedas(sc),
@@ -212,8 +219,12 @@
   const OMBRO=.85;   // câmera sobre o ombro (estilo Free Fire): o boneco fica um pouco à esquerda e a mira (centro) livre
   const ANDA=75,CORRE=125,AGACHA=55,DEITA=22,ACEL=9,NADA=1;let lt=0,shown=false;
   setTimeout(()=>{if(vivo)el.classList.add('pronto')},80);   // nunca fica invisível por esperar o 1º quadro
+  // v85: RESOLUÇÃO ADAPTATIVA contra lag: se a média de quadros ficar lenta por ~2 s, a imagem 3D desce 10% (mínimo 60%); se sobrar folga por ~6 s, sobe de volta.
+  const ad={n:0,t:0,f:1,bom:0};const adapta=dt=>{ad.n++;ad.t+=dt;if(ad.n<90)return;const med=ad.t/ad.n,alvo=1/Math.min(60,1000/GX.iv());ad.n=0;ad.t=0;
+   if(med>alvo*1.35&&ad.f>.6){ad.f=Math.max(.6,ad.f-.1);ad.bom=0;r.setSize(Math.round(W*ad.f),Math.round(H*ad.f),false)}
+   else if(med<alvo*1.08&&ad.f<1){if(++ad.bom>=3){ad.f=Math.min(1,ad.f+.1);ad.bom=0;r.setSize(Math.round(W*ad.f),Math.round(H*ad.f),false)}}else ad.bom=0};
   (function loop(ts){if(!vivo)return;raf=requestAnimationFrame(loop);try{quadro(ts)}catch(err){console.error('partida: erro no quadro',err);sai();erroCard('Erro na partida',err)}})(0);
-  function quadro(ts){if(ts-lt<GX.iv()*.6)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;const agora=ts/1000;if(CAOS.missoes&&!morto)CAOS.missoes.tempo(dt);
+  function quadro(ts){if(ts-lt<GX.iv()*.6)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;adapta(dt);const agora=ts/1000;if(CAOS.missoes&&!morto)CAOS.missoes.tempo(dt);
    let ix=jx+((Ky.KeyD||Ky.ArrowRight)?1:0)-((Ky.KeyA||Ky.ArrowLeft)?1:0),iy=jy+((Ky.KeyW||Ky.ArrowUp)?1:0)-((Ky.KeyS||Ky.ArrowDown)?1:0);
    if(morto){ix=iy=0}
    const mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}
