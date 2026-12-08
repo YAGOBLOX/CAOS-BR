@@ -45,7 +45,7 @@
  function pensar(b,ctx,dt){
   const G=ctx.G,c=b.c,A=b.ia||(b.ia={estado:'vagar',meta:null,cam:null,ci:0,tCam:0,tSen:Math.random()*.4,tDec:Math.random()*.4,tEst:0,alvo:null,dAl:1e9,vis:null,tVis:-99,ve:null,
    str:1,tStr:0,raj:false,tRaj:rnd(.2,1),parado:false,p0:{x:c.x,z:c.z},tP:0,trav:0,lado:0,tLado:0,tPulo:0,pedirCam:true,vaga:0});
-  A.tCam+=dt;A.tSen-=dt;A.tDec-=dt;A.tStr-=dt;A.tRaj-=dt;A.tP+=dt;A.tLado-=dt;A.tPulo-=dt;
+  A.tCam+=dt;A.tSen-=dt;A.tDec-=dt;A.tStr-=dt;A.tRaj-=dt;A.tP+=dt;A.tLado-=dt;A.tPulo-=dt;A.tReta=(A.tReta||0)-dt;
   // --- sentir: o inimigo visível mais próximo (o jogador tem preferência) ---
   if(A.tSen<=0){A.tSen=.4;let best=null,bd=1e9;const cand=[];
    for(const e of ctx.inimigos){if(e.ref===b)continue;const dx=e.x-c.x,dz=e.z-c.z,d=Math.hypot(dx,dz);if(d>DIF.visao||Math.abs(e.y-c.y)>40)continue;cand.push({e,d:d-(e.jog?25:0),dx,dz,dd0:d})}
@@ -75,21 +75,8 @@
   A.tEst+=dt;
   // --- movimento ---
   let dx=0,dz=0,corre=true,pula=false,olhar=null,atira=null,granada=false;
-  if(A.estado==='atacar'&&al){
-   const ex=al.x-c.x,ez=al.z-c.z,d=Math.hypot(ex,ez)||1,ux=ex/d,uz=ez/d;olhar=Math.atan2(ez,ex);
-   if(A.tStr<=0){A.tStr=rnd(.6,1.7);A.str=Math.random()<.5?1:-1}
-   const soco=b.arma&&b.arma.fist;let ap=soco?1:d>16?1:d>8?.45:d<4.5?-.6:.1;   // vêm para cima igual loucos: de longe é corrida reta
-   if(A.parado){ap=0}
-   const sx=-uz*A.str,sz=ux*A.str,fs=A.parado?0:(d>16?.35:.8);
-   dx=ux*ap+sx*fs;dz=uz*ap+sz*fs;corre=d>11&&!A.parado;
-   if(A.tPulo<=0&&Math.random()<dt*.5&&d<45){pula=true;A.tPulo=rnd(1.5,3)}   // pulinhos para desviar
-   // rajadas curtas: atira andando; às vezes (30%) para um instante para mirar, nunca o tempo todo
-   const alc=soco?1.9:(ctx.alcance?ctx.alcance(b.arma):120)*.85;
-   if(A.tRaj<=0){if(A.raj){A.raj=false;A.parado=false;A.tRaj=rnd(.6,1.7)}else{A.raj=true;A.parado=Math.random()<.3;A.tRaj=A.parado?rnd(.5,.9):rnd(.7,1.5)}}
-   if((A.raj||soco)&&d<alc)atira=al;
-   if(b.gran>0&&d>11&&d<34&&A.tLado<=0&&Math.random()<dt*.25){granada=true;A.tLado=3}
-  }else if(A.meta){
-   const m=A.meta;if(A.pedirCam||!A.cam||A.tCam>(A.estado==='cacar'?3:4.5)||(A.cam.alvo&&Math.hypot(A.cam.alvo.x-m.x,A.cam.alvo.z-m.z)>6)){
+  const seguir=(m,tmax)=>{
+   if(A.pedirCam||!A.cam||A.tCam>tmax||(A.cam.alvo&&Math.hypot(A.cam.alvo.x-m.x,A.cam.alvo.z-m.z)>6)){
     if(ctx.podeCaminho()){A.cam=caminho(G,c.x,c.z,m.x,m.z)||[];A.cam.alvo={x:m.x,z:m.z};A.ci=0;A.tCam=0;A.pedirCam=false}}
    if(A.cam&&A.cam.length){
     while(A.ci<A.cam.length-1&&Math.hypot(A.cam[A.ci].x-c.x,A.cam[A.ci].z-c.z)<.8)A.ci++;
@@ -100,13 +87,36 @@
     if(w.pula&&d<1.3&&c.chao)pula=true;
     if(A.ci>=A.cam.length-1&&d<1.2){if(Math.hypot(m.x-c.x,m.z-c.z)<2){dx=dz=0}else A.pedirCam=true}   // chegou (ou o caminho era parcial: calcula o resto)
    }else{const ex=m.x-c.x,ez=m.z-c.z,d=Math.hypot(ex,ez)||1;if(d>1.5){dx=ex/d;dz=ez/d}}
+  };
+  if(A.estado==='atacar'&&al){
+   const ex=al.x-c.x,ez=al.z-c.z,d=Math.hypot(ex,ez)||1,ux=ex/d,uz=ez/d;olhar=Math.atan2(ez,ex);
+   if(A.tStr<=0){A.tStr=rnd(.6,1.7);A.str=Math.random()<.5?1:-1}
+   const soco=b.arma&&b.arma.fist;let ap=soco?1:d>16?1:d>8?.45:d<4.5?-.6:.1;   // vêm para cima igual loucos: de longe é corrida reta
+   if(A.parado){ap=0}
+   const sx=-uz*A.str,sz=ux*A.str,fs=A.parado?0:(d>16?.35:.8);
+   dx=ux*ap+sx*fs;dz=uz*ap+sz*fs;corre=d>11&&!A.parado;
+   // v88: obstáculo entre o bot e o alvo (pedra, parede, casa): em vez de correr reto na parede, contorna pelo caminho A*
+   if(A.tReta<=0){A.tReta=.35;const L=Math.min(d,18);A.retaOk=d<3||reta(G,c.x,c.z,c.x+ux*L,c.z+uz*L)}
+   if(!A.retaOk&&d>=3){const dx0=dx,dz0=dz;dx=dz=0;seguir({x:al.x,z:al.z},1.5);if(!(dx||dz)){dx=dx0;dz=dz0}else{corre=true}}
+   if(A.tPulo<=0&&Math.random()<dt*.5&&d<45){pula=true;A.tPulo=rnd(1.5,3)}   // pulinhos para desviar
+   // rajadas curtas: atira andando; às vezes (30%) para um instante para mirar, nunca o tempo todo
+   const alc=soco?1.9:(ctx.alcance?ctx.alcance(b.arma):120)*.85;
+   if(A.tRaj<=0){if(A.raj){A.raj=false;A.parado=false;A.tRaj=rnd(.6,1.7)}else{A.raj=true;A.parado=Math.random()<.3;A.tRaj=A.parado?rnd(.5,.9):rnd(.7,1.5)}}
+   if((A.raj||soco)&&d<alc)atira=al;
+   if(b.gran>0&&d>11&&d<34&&A.tLado<=0&&Math.random()<dt*.25){granada=true;A.tLado=3}
+  }else if(A.meta){
+   seguir(A.meta,A.estado==='cacar'?3:4.5);
    corre=A.estado!=='vagar'||Math.random()<.7;if(al&&A.estado==='fugir'){olhar=null}
-   if(A.estado==='cacar'&&Math.hypot(m.x-c.x,m.z-c.z)<3)A.ve=null;
+   if(A.estado==='cacar'&&Math.hypot(A.meta.x-c.x,A.meta.z-c.z)<3)A.ve=null;
   }
-  // --- desatolar: tentou andar e quase não saiu do lugar ---
-  if(A.tP>=.6){const mov=Math.hypot(c.x-A.p0.x,c.z-A.p0.z),quer=(dx||dz)&&!A.parado;
-   if(quer&&mov<.3*A.tP*(corre?DIF.corre:DIF.anda)/1.0*.5){A.trav++;
-    if(A.trav===1)pula=true;else if(A.trav===2){A.lado=Math.random()<.5?1:-1;A.tLado=.9;A.pedirCam=true;pula=true}else{A.trav=0;A.meta=escolhe(b,ctx);A.estado='vagar';A.cam=null;A.pedirCam=true}}
+  // --- desatolar (v88): tentou andar e quase não saiu do lugar. 1º pulo, 2º contorna de lado e recalcula, 3º recalcula pelo A* com outro destino, 4º+ vai para um ponto livre aleatório por perto
+  if(A.tP>=.8){const mov=Math.hypot(c.x-A.p0.x,c.z-A.p0.z),quer=(dx||dz)&&!A.parado;
+   if(quer&&mov<.25*A.tP*(corre?DIF.corre:DIF.anda)){A.trav++;
+    if(A.trav===1)pula=true;
+    else if(A.trav===2){A.lado=Math.random()<.5?1:-1;A.tLado=1.1;A.pedirCam=true;pula=true}
+    else if(A.trav===3){A.lado=-A.lado||1;A.tLado=1.4;A.meta=escolhe(b,ctx);A.estado='vagar';A.cam=null;A.pedirCam=true}
+    else{A.trav=0;let ok=null;for(let t=0;t<12&&!ok;t++){const an=Math.random()*6.283,r=rnd(6,18),x=c.x+Math.cos(an)*r,z=c.z+Math.sin(an)*r;if(passa(G,I(x),I(z))&&reta(G,c.x,c.z,x,z))ok={x,z}}
+     A.meta=ok||escolhe(b,ctx);A.estado='vagar';A.tEst=0;A.cam=null;A.pedirCam=true;A.tDec=2.5;A.lado=Math.random()<.5?1:-1;A.tLado=1.2}}
    else A.trav=0;A.p0={x:c.x,z:c.z};A.tP=0}
   if(A.tLado>0&&A.lado&&A.estado!=='atacar'){const l=Math.hypot(dx,dz)||1;const nx=-dz/l*A.lado,nz=dx/l*A.lado;dx=dx*.4+nx;dz=dz*.4+nz}
   const l=Math.hypot(dx,dz);if(l>1){dx/=l;dz/=l}

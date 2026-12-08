@@ -108,3 +108,22 @@
 #pt-entra i{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,255,255,.15);border-top-color:#ffb020;animation:ptspin .8s linear infinite}
 #pt-entra b{font-size:20px;letter-spacing:3px;font-weight:800}#pt-entra small{font-size:12px;color:#c9bfae;letter-spacing:1px}
 @keyframes ptspin{to{transform:rotate(360deg)}}
+
+/* v88 · feedback de combate (js/partida/feedback.js) */
+.fb{position:absolute;inset:0;pointer-events:none;z-index:8}
+.fb-mk{position:absolute;left:400px;top:225px;width:0;height:0;opacity:0}.fb-mk.on{opacity:1}
+.fb-mk i{position:absolute;width:11px;height:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.7);left:-24px;top:-1.5px;transform-origin:24px 1.5px}
+.fb-mk i:nth-child(1){transform:rotate(45deg)}.fb-mk i:nth-child(2){transform:rotate(135deg)}.fb-mk i:nth-child(3){transform:rotate(225deg)}.fb-mk i:nth-child(4){transform:rotate(315deg)}
+.fb-mk.cab i{background:#ffd22e}.fb-mk.kill i{background:#ff3b2f;width:15px;left:-28px;transform-origin:28px 1.5px}
+.fb-num{position:absolute;left:400px;top:205px;font:800 20px 'Barlow Condensed',Arial Narrow,Impact,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000;animation:fbup .9s ease-out forwards;margin-left:20px}
+.fb-num.cab{color:#ffd22e;font-size:25px}.fb-num.kill{color:#ff5a4d;font-size:26px}
+@keyframes fbup{0%{transform:translate(0,0) scale(.7);opacity:0}15%{transform:translate(calc(var(--dx)*.3),-8px) scale(1.15);opacity:1}100%{transform:translate(var(--dx),-52px) scale(1);opacity:0}}
+.fb-ban{position:absolute;left:0;right:0;top:92px;text-align:center;opacity:0;transform:scale(.6)}
+.fb-ban.on{animation:fbban 2.2s ease-out forwards}
+.fb-ban b{display:block;font:900 36px 'Barlow Condensed',Arial Narrow,Impact,sans-serif;letter-spacing:3px;color:#fff;text-shadow:0 0 8px #ff3b2f,0 2px 4px #000}
+.fb-ban span{display:block;font:700 13px 'Barlow Condensed',Arial Narrow,sans-serif;letter-spacing:2px;color:#ffe9b0;text-shadow:0 1px 3px #000}
+.fb-ban.s2 b{color:#ffd22e}.fb-ban.s3 b{color:#ff9a2e;font-size:40px}.fb-ban.s4 b,.fb-ban.s5 b{color:#ff4fd8;font-size:44px}
+@keyframes fbban{0%{opacity:0;transform:scale(.6)}10%{opacity:1;transform:scale(1.15)}18%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(1)}}
+.fb-cnt{position:absolute;right:14px;top:74px;text-align:right;color:#fff;text-shadow:0 1px 3px #000;font-family:'Barlow Condensed',Arial Narrow,sans-serif}
+.fb-cnt b{font-size:22px;font-weight:900;margin-right:6px}.fb-cnt span{font-size:11px;letter-spacing:1.5px;color:#ffe9b0}.fb-cnt.pulsa{animation:fbp .4s}
+@keyframes fbp{0%{transform:scale(1.35)}100%{transform:scale(1)}}

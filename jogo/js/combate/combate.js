@@ -45,7 +45,7 @@
     for(let i=efeitos.length-1;i>=0;i--){const e=efeitos[i];e.t-=dt;if(e.t<=0){sc.remove(e.m);e.m.material.dispose();efeitos.splice(i,1);continue}e.m.material.opacity=e.t/.35;e.m.scale.setScalar(1+(.35-e.t)*3)}},
    dispose(){for(const t of tracos)sc.remove(t.m);for(const e of efeitos){sc.remove(e.m);e.m.material.dispose()}tracos.length=efeitos.length=0;geo.dispose();mt.dispose();mt2.dispose();gx.dispose();Object.values(efc).forEach(m=>m.dispose())}};
   // todo golpe em alvo passa por aqui: aplica o dano (C.aoDano) e conta para as MISSÕES só o que realmente tirou vida (dano real) e a eliminação (hp chegou a 0)
-  function acerto(a,dm,cab,w){if(!C.aoDano)return;const hp0=a.hp;C.aoDano(a,dm,cab,w);const M=typeof CAOS!=='undefined'&&CAOS.missoes;if(!M||!(hp0>0))return;
+  function acerto(a,dm,cab,w){if(!C.aoDano)return;const hp0=a.hp;C.aoDano(a,dm,cab,w);const FB=typeof CAOS!=='undefined'&&CAOS.feedback;if(FB&&hp0>0){const pd=Math.max(0,hp0-Math.max(0,a.hp));if(pd>0)FB.acerto(pd,cab,a.hp<=0)}const M=typeof CAOS!=='undefined'&&CAOS.missoes;if(!M||!(hp0>0))return;
    const perda=Math.max(0,hp0-Math.max(0,a.hp));if(perda>0)M.dano(perda);if(a.hp<=0)M.abate({cabeca:!!cab,arma:w&&w.id})}
   function traco(x,y,z,dx,dy,dz,r){const len=Math.max(.8,(arma.bn||10)*.12),m=new R.Mesh(geo,mt);m.scale.set(len,.03+(arma.bt||1)*.015,.03+(arma.bt||1)*.015);
    dir.set(dx,dy,dz);q.setFromUnitVectors(X,dir);m.quaternion.copy(q);m.frustumCulled=false;sc.add(m);tracos.push({m,x,y,z,dx,dy,dz,s:0,d:r.d,r})}

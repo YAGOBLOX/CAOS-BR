@@ -47,7 +47,7 @@
   function explosao(p,quem){const RA=CAOS.granadas.RAIO;let acertou=0;
    for(const b of lista){if(!b.vivo||b.estado!=='solo')continue;const dx=b.c.x-p.x,dy=b.c.y+1-p.y,dz=b.c.z-p.z,d=Math.hypot(dx,dy,dz);if(d>RA)continue;
     const l=Math.max(d,.01),r=CAOS.combate.raio(G,[],p.x,p.y+.4,p.z,dx/l,dy/l,dz/l,d);if(r.tipo==='mapa')continue;
-    const n=120*(1-d/RA),hp0=b.alvo.hp;dano(b,n,false,p);if(quem==='jogador'&&M()){const perda=Math.max(0,hp0-b.alvo.hp);if(perda>0)M().dano(perda);if(b.alvo.hp<=0)M().abate({cabeca:false,arma:'granada'})}else if(quem&&quem!=='jogador'&&quem!==b&&b.alvo.hp<=0){}
+    const n=120*(1-d/RA),hp0=b.alvo.hp;dano(b,n,false,p);if(quem==='jogador'&&M()){const perda=Math.max(0,hp0-b.alvo.hp);if(perda>0&&CAOS.feedback)CAOS.feedback.acerto(perda,false,b.alvo.hp<=0);if(perda>0)M().dano(perda);if(b.alvo.hp<=0)M().abate({cabeca:false,arma:'granada'})}else if(quem&&quem!=='jogador'&&quem!==b&&b.alvo.hp<=0){}
     acertou++}
    return acertou}
   // ---- tiro ----

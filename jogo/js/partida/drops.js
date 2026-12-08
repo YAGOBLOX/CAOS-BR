@@ -59,19 +59,19 @@
   const gm=g=>{geos.push(g);return g},mm=m=>{mats.push(m);return m},tx=c=>{const t=new R.CanvasTexture(c);texs.push(t);return t};
   const plano=gm(new R.PlaneGeometry(1,1)),hg=gm(new R.PlaneGeometry(1,1)),th=tx(halo());
   const hm={},fm={},fx=gm(new R.PlaneGeometry(1,1)),tf=tx(feixe());
-  for(const k in COR){hm[k]=mm(new R.MeshBasicMaterial({map:th,color:COR[k],transparent:true,opacity:.7,depthWrite:false,blending:R.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-   fm[k]=mm(new R.MeshBasicMaterial({map:tf,color:COR[k],transparent:true,opacity:.5,depthWrite:false,side:R.DoubleSide,blending:R.AdditiveBlending}))}
+  for(const k in COR){hm[k]=mm(new R.MeshBasicMaterial({map:th,color:COR[k],transparent:true,opacity:.9,depthWrite:false,blending:R.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+   fm[k]=mm(new R.MeshBasicMaterial({map:tf,color:COR[k],transparent:true,opacity:.8,depthWrite:false,side:R.DoubleSide,blending:R.AdditiveBlending}))}
   const im=(map)=>mm(new R.MeshBasicMaterial({map,transparent:true,alphaTest:.06,side:R.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
   const mat={colete:im(tx(iconeColete())),granada:im(tx(iconeGranada()))};
   const icone=id=>{if(mat[id])return mat[id];const w=(o.WP||[]).find(x=>x.id===id),t=new R.TextureLoader().load(w&&w.ic?w.ic:'');texs.push(t);return mat[id]=im(t)};
-  const TAM={arma:[1.5,.56],colete:[.95,.95],granada:[.7,.7]},HALO={arma:2.6,colete:2.3,granada:1.9};
+  const TAM={arma:[1.5,.56],colete:[.95,.95],granada:[.7,.7]},HALO={arma:3.4,colete:2.9,granada:2.4};
   function fazer(d){
    const g=new R.Group(),sx=d.tipo==='arma'?1.5:1;
    // altura: o ponto mais alto do chão sob o ícone (nunca atravessa o terreno em rampa/degrau)
    let y=d.y;const T=TAM[d.tipo],r=Math.max(T[0],T[1])*.5;for(const[a,b]of[[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,-r*.7]])y=Math.max(y,G.altura(d.x+a,d.z+b));d.y=y;
    g.position.set(d.x,y+.05,d.z);g.rotation.y=Math.random()*6.28;
    const ck=ckey(d),h=new R.Mesh(hg,hm[ck]);h.rotation.x=-Math.PI/2;h.position.y=.01;h.scale.set(HALO[d.tipo],HALO[d.tipo],1);g.add(h);
-   d.fx=[];for(let q=0;q<2;q++){const f=new R.Mesh(fx,fm[ck]);f.scale.set(1.1,5.5,1);f.position.y=2.75;f.rotation.y=q*Math.PI/2;g.add(f);d.fx.push(f)}   // feixe de luz (2 planos cruzados, material compartilhado)
+   d.fx=[];for(let q=0;q<2;q++){const f=new R.Mesh(fx,fm[ck]);f.scale.set(1.5,7,1);f.position.y=3.5;f.rotation.y=q*Math.PI/2;g.add(f);d.fx.push(f)}   // feixe de luz (2 planos cruzados, material compartilhado)
    const it=new R.Mesh(plano,icone(d.tipo==='arma'?d.id:d.tipo));it.rotation.x=-Math.PI/2;it.position.y=.04;it.scale.set(T[0],T[1],1);g.add(it);
    if(d.tipo==='arma'){const w=(o.WP||[]).find(x=>x.id===d.id);d.nome=w?w.n:d.id}else d.nome=d.tipo==='colete'?'COLETE':'GRANADA';
    d.g=g;raiz.add(g)}
@@ -82,7 +82,7 @@
    soltar(x,z,y,tipo,id){const d={x,z,y,tipo,id:tipo==='arma'?id:tipo,vivo:true,i:lista.length};fazer(d);lista.push(d);return d},
    pegar(d){if(!d||!d.vivo)return null;d.vivo=false;d.g.visible=false;return{tipo:d.tipo,id:d.id,nome:d.nome}},
    // brilho pulsando (3 materiais compartilhados) e distância (a cada .3 s, não todo quadro)
-   atualizar(dt,p){const t=performance.now()/1000,pu=.6+.3*Math.sin(t*2.6);for(const k in hm){hm[k].opacity=pu;fm[k].opacity=.3+.25*Math.sin(t*2.6+1)}
+   atualizar(dt,p){const t=performance.now()/1000,pu=.82+.18*Math.sin(t*2.6);for(const k in hm){hm[k].opacity=pu;fm[k].opacity=.6+.2*Math.sin(t*2.6+1)}
     tv-=dt;if(tv>0)return;tv=.3;for(const d of lista){if(!d.vivo)continue;const q=Math.hypot(d.x-p.x,d.z-p.z);d.g.visible=q<130;if(d.fx){const v=q<85;d.fx[0].visible=d.fx[1].visible=v}}},
    dispose(){sc.remove(raiz);geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());texs.forEach(t=>t.dispose())}};
  }

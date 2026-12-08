@@ -392,3 +392,11 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - Câmera: `girou(dx,dy)` em `ranqueado.js` (dedo e botão de tiro) multiplica `.008*sx` / `.005*sy`.
 - **Ajuda de mira** (`quadro()` em `ranqueado.js`, `ajAlvo`): só enquanto atira, sem girar a câmera (>.25 s desde o último giro), alvo já a <5° (yaw) / <7° (pitch) da mira e 1,5–45 m; puxa 3,2×dt da diferença para o peito; TRAVA no mesmo alvo até ele morrer ou sair do cone maior (12°), sem trocar. Não checa linha de visão. NÃO verificado em aparelho real: força/sensação precisam de teste humano (ajuste `f`, cones).
 - Cache: v87.
+
+
+## v88: bots sem travar, feedback de dano/kills, controle de videogame, armas coloridas
+- **Bots** (`js/partida/bots.js`): em `atacar`, se há obstáculo nos primeiros 18 m rumo ao alvo (`reta()`, checado a cada .35 s), o bot segue o caminho A* (`seguir()`) em vez de correr reto na pedra/parede. Desatolar reforçado (janela de .8 s): pula → desvia de lado e recalcula → novo destino → ponto livre aleatório de 6–18 m.
+- **Feedback** (`js/partida/feedback.js`, `CAOS.feedback`, CSS no fim de `partida.css`): X de acerto (amarelo = cabeça, vermelho = abate), número de dano flutuando, aviso KILL / DOUBLE / TRIPLE / QUADRA / PENTA / MULTI KILL (abates em até 6 s) e contador de eliminações. Chamado por `acerto()` (`combate.js`) e pela granada (`bots-3d.js`).
+- **Controle de videogame** (`padPoll()` em `ranqueado.js`, Gamepad API, mapeamento "standard"): analógico esq. anda, dir. gira (usa a sensibilidade da v87), R2 atira, ✕/A pula, ○/B agacha, □/X recarrega, △/Y troca arma, L1 granada, R1 veículo/saltar/paraquedas, L3 corre, direcional ←/→ troca arma, Options abre o menu. NÃO testado com controle real (só sintaxe).
+- **Drops/ícones**: `ferramentas/icones_armas.py modelos/armas img/armas ids` agora renderiza com as CORES REAIS do GLB (antes cinza). Brilho (halo e feixe) mais forte e maior em `drops.js`.
+- Cache: v88.

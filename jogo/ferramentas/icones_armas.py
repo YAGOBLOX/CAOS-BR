@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ícones das armas (256x96, fundo transparente, arma de lado, cano para a direita, tons claros) renderizados POR SOFTWARE dos GLB já assados.
+"""Ícones das armas (256x96, fundo transparente, arma de lado, cano para a direita, CORES REAIS do modelo) renderizados POR SOFTWARE dos GLB já assados.
 Uso (de dentro de jogo/): python3 ferramentas/icones_armas.py PASTA_GLB_ASSADOS img/armas"""
 import sys, os
 import numpy as np
@@ -13,7 +13,7 @@ def render(path, W=256, H=96, S=4):
     tri = []
     for p in g.meshes[0]:
         pos = p['pos']; ix = p['idx'].reshape(-1, 3); c = np.array(cores[p['mat']])
-        lum = float(c.mean())
+        lum = c
         for t in ix:
             a, b, d = pos[t[0]], pos[t[1]], pos[t[2]]
             n = np.cross(b - a, d - a); l = np.linalg.norm(n)
@@ -27,13 +27,17 @@ def render(path, W=256, H=96, S=4):
     im = Image.new('RGBA', (W * S, H * S), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
     L = np.array([-.35, .55, .75]); L /= np.linalg.norm(L)
     for cen, (a, b, d), n, lum in sorted(tri, key=lambda q: q[0][2]):
-        sh = .5 + .5 * max(0., float(n @ L)); v = int(255 * min(1, (.62 + .38 * min(1, lum * 2.2)) * (.55 + .45 * sh)))
+        sh = .5 + .5 * max(0., float(n @ L)); k = (.55 + .6 * sh); v = tuple(int(255 * min(1, max(0., ch) * k)) for ch in lum)
         pts = [((q[0] - mn[0]) * sc + ox, H * S - ((q[1] - mn[1]) * sc + oy)) for q in (a, b, d)]
-        dr.polygon(pts, fill=(v, v, min(255, v + 6), 255))
+        dr.polygon(pts, fill=v + (255,))
     return im.resize((W, H), Image.LANCZOS)
 
 if __name__ == '__main__':
     src, dst = sys.argv[1], sys.argv[2]; os.makedirs(dst, exist_ok=True)
+    if len(sys.argv) > 3 and sys.argv[3] == 'ids':   # v88: renderiza direto de modelos/armas/<id>.glb
+        for f in sorted(os.listdir(src)):
+            if f.endswith('.glb'): render(os.path.join(src, f)).save(os.path.join(dst, f[:-4] + '.png')); print(f)
+        sys.exit()
     alvos = [(f, i) for f, i, *_ in NOVAS] + [(f, v[0]) for f, v in UPGRADE.items()] + [(f, v[0]) for f, v in SUBST.items()]
     for f, i in alvos:
         render(os.path.join(src, '_' + f + '.glb')).save(os.path.join(dst, i + '.png')); print(i)

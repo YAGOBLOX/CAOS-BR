@@ -191,6 +191,7 @@ CAOS.abrirPartida=function(M){
   const lancarG=()=>{if(morto||voo||bo||gran<=0||!gran_)return;cam.getWorldDirection(CF);gran--;hud.granada(gran);
    const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let ux=CF.x,uy=CF.y+.28,uz=CF.z;const l=Math.hypot(ux,uy,uz);gran_.lancar(c.x+fx*.6,c.y+1.5,c.z+fz*.6,ux/l,uy/l,uz/l,16,'jogador');agir('atirar')};
   const veiculoBtn=()=>{if(voo==='balao'){if(bl.aberto&&!morto)pula();return}if(voo==='queda'){abrirP=true;return}if(!barcos||morto)return;if(bo)desce(false);else{const b=barcos.perto(c.x,c.z,4.2);if(b)sobe(b)}};
+  if(CAOS.feedback)CAOS.feedback.montar(el);
   const hud=CAOS.controles.criar(el,{ff:true,armas:slotsWP.map(i=>i<0?{ic:null,n:'VAZIO',vazio:1}:{ic:WP[i].ic?WP[i].ic+'?v='+CAOS.ver:null,n:WP[i].n}),teste:false,toStage,
    aoMirar:(dx,dy)=>girou(dx,dy),aoFogo:on=>{fogo=on&&!morto},aoPostura:poseBtn,aoArma:trocar,aoVeiculo:veiculoBtn,
    aoAcao:id=>{if(morto)return;if(id==='pular'){if(bo||voo)return;if(postura){postura=0;hud.marca(correr,0);return}agir('pular');return}
@@ -198,11 +199,30 @@ CAOS.abrirPartida=function(M){
     if(id==='recarregar'){if(cb.recarregar(performance.now()/1000))agir('recarregar');return}agir(id)},
    aoConfig:()=>{if(!CAOS.abrirConfig)return;CAOS.abrirConfig();const cf=document.getElementById('cfg');if(cf&&!cf.querySelector('.cf-lobby')){const b=document.createElement('button');b.type='button';b.className='cf-lobby';b.textContent='VOLTAR AO LOBBY';b.onclick=()=>{cf.remove();sai()};cf.appendChild(b)}}});
   hud.vida(vida,100);hud.arma(sel,cb.muni());hud.granada(0);
+  // ---- v88: CONTROLE DE VIDEOGAME (Gamepad API: PS4/PS5, Xbox e genéricos no mapeamento "standard"). Analógico esquerdo anda, direito gira, R2 atira,
+  //      ✕/A pula · ○/B agacha · □/X recarrega · △/Y troca de arma · L1 granada · R1 embarcar/saltar/paraquedas · L3 corre · direcional ←/→ arma · Options abre o menu
+  const pad={x:0,y:0,fogo:false,bt:[],ativo:false};
+  const dz=v=>Math.abs(v)<.16?0:(v-Math.sign(v)*.16)/.84;
+  function padPoll(dt){let g=null;try{const L=navigator.getGamepads?navigator.getGamepads():[];for(const q of L)if(q&&q.connected&&q.mapping==='standard'){g=q;break}}catch(_){}
+   if(!g){if(pad.ativo){pad.ativo=false;pad.x=pad.y=0;if(pad.fogo){pad.fogo=false;fogo=false}}return}
+   const bt=i=>!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.5)),bor=i=>{const n=bt(i),a=pad.bt[i];pad.bt[i]=n;return n&&!a};
+   const aberto=!!document.getElementById('cfg')||!!document.getElementById('ce');
+   if(bor(9)){if(aberto){const cf=document.getElementById('cfg');if(cf)cf.remove()}else hud.el.querySelector('.cb-gear').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))}
+   if(aberto||morto){pad.x=pad.y=0;if(pad.fogo){pad.fogo=false;fogo=false}return}
+   pad.ativo=true;
+   let lx=dz(g.axes[0]||0),ly=-dz(g.axes[1]||0);const m=Math.hypot(lx,ly);if(m>1){lx/=m;ly/=m}pad.x=lx;pad.y=ly;
+   const rx=dz(g.axes[2]||0),ry=dz(g.axes[3]||0);if(rx||ry)girou(rx*Math.abs(rx)*520*dt,ry*Math.abs(ry)*330*dt);
+   const f=bt(7);if(f&&!pad.fogo){pad.fogo=true;fogo=true}else if(!f&&pad.fogo){pad.fogo=false;fogo=false}
+   if(bor(0)){if(!bo&&!voo){if(postura){postura=0;hud.marca(correr,0)}else agir('pular')}}
+   if(bor(1))poseBtn('agachar');if(bor(2)){if(cb.recarregar(performance.now()/1000))agir('recarregar')}
+   if(bor(3))trocar(slotsWP.findIndex((w,i)=>i!==sel&&w>=0));
+   if(bor(4))lancarG();if(bor(5))veiculoBtn();if(bor(10))poseBtn('correr');
+   if(bor(14)||bor(15)){const d=bt(15)?1:-1;let k=sel;for(let t=0;t<slotsWP.length;t++){k=(k+d+slotsWP.length)%slotsWP.length;if(slotsWP[k]>=0){trocar(k);break}}}}
   const vvEl=document.createElement('div');vvEl.className='rq-vivos';el.appendChild(vvEl);let ultAr=-1,ultVv='';
   const info=document.createElement('div');info.className='bl-info';info.hidden=true;el.appendChild(info);
   const sai=()=>{if(!vivo)return;vivo=false;cancelAnimationFrame(raf);removeEventListener('keydown',tKey,true);removeEventListener('keyup',tUp,true);
    try{const cf=document.getElementById('cfg');if(cf)cf.remove()}catch(_){}
-   try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose();casasM&&casasM.dispose();drops&&drops.dispose();gran_&&gran_.dispose();bots&&bots.dispose();bl&&bl.dispose();pq&&pq.dispose()}catch(_){}
+   try{CAOS.feedback&&CAOS.feedback.desmontar()}catch(_){}try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose();casasM&&casasM.dispose();drops&&drops.dispose();gran_&&gran_.dispose();bots&&bots.dispose();bl&&bl.dispose();pq&&pq.dispose()}catch(_){}
    try{raiz.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(x=>{if(x){x.map&&x.map.dispose();x.dispose()}})}});m.M.forEach(x=>x.dispose());r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(_){}
    if(CAOS.missoes)CAOS.missoes.partidaFim();
    delete CAOS.partida;carga=null;el.remove();st.classList.remove('em-partida');avisaSite(false);if(CAOS.lobby)CAOS.lobby.paused=wasPaused};
@@ -227,7 +247,7 @@ CAOS.abrirPartida=function(M){
    else if(med<alvo*1.08&&ad.f<1){if(++ad.bom>=3){ad.f=Math.min(1,ad.f+.1);ad.bom=0;r.setSize(Math.round(W*ad.f),Math.round(H*ad.f),false)}}else ad.bom=0};
   (function loop(ts){if(!vivo)return;raf=requestAnimationFrame(loop);try{quadro(ts)}catch(err){console.error('partida: erro no quadro',err);sai();erroCard('Erro na partida',err)}})(0);
   function quadro(ts){if(ts-lt<GX.iv()*.6)return;const dt=Math.min(.1,(ts-lt)/1000);lt=ts;if(document.hidden)return;adapta(dt);const agora=ts/1000;if(CAOS.missoes&&!morto)CAOS.missoes.tempo(dt);
-   let ix=jx+((Ky.KeyD||Ky.ArrowRight)?1:0)-((Ky.KeyA||Ky.ArrowLeft)?1:0),iy=jy+((Ky.KeyW||Ky.ArrowUp)?1:0)-((Ky.KeyS||Ky.ArrowDown)?1:0);
+   padPoll(dt);let ix=jx+pad.x+((Ky.KeyD||Ky.ArrowRight)?1:0)-((Ky.KeyA||Ky.ArrowLeft)?1:0),iy=jy+pad.y+((Ky.KeyW||Ky.ArrowUp)?1:0)-((Ky.KeyS||Ky.ArrowDown)?1:0);
    if(morto){ix=iy=0}
    const mag=Math.hypot(ix,iy);if(mag>1){ix/=mag;iy/=mag}
    if(barcos)barcos.atualizar(dt,ix,iy);
