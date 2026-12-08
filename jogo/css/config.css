@@ -41,3 +41,8 @@
 .cf-sair{display:flex;align-items:center;justify-content:center;gap:8px;flex:none;min-width:190px;height:32px;padding:0 14px;font-size:14px;font-weight:800;letter-spacing:.8px;color:#fff;background:linear-gradient(180deg,#d83a2c,#8f1710)!important;border:1px solid #ff8a7a!important;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);box-shadow:0 0 8px rgba(255,70,50,.35)}
 .cf-sair svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .cf-sair:active{filter:brightness(1.25)}
+
+.cf-cores{display:flex;gap:8px}.cf-cor{width:26px;height:26px;border-radius:50%;border:2px solid #4a463d;padding:0;cursor:pointer}.cf-cor.on{border-color:#ffc21a;box-shadow:0 0 0 2px #1a1409,0 0 0 4px #ffc21a}
+.cf-prev{position:relative;width:240px;height:64px;background:linear-gradient(90deg,#5d7a52,#8aa57a);border-radius:6px;flex:none}.cf-prev .cb-mira{transition:none}
+.cf-opts.h{flex-direction:row;flex-wrap:wrap;width:400px;justify-content:flex-end}.cf-opts.h .cf-opt{min-width:120px}
+.cf-vol output{white-space:nowrap;width:56px}

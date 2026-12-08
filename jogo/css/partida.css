@@ -16,9 +16,15 @@
 
 /* ===== v63: HUD da partida (estilo Free Fire; mantém as cores amarelo/laranja do jogo) ===== */
 .cb-fire.cb-ff{width:100px;height:100px}   /* posição/tamanho/transparência: layout salvo (controles.js, CTL_DEF + 'lay2') */
-.cb-mira{position:absolute;left:400px;top:225px;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.55);pointer-events:none!important;transition:border-color .1s,transform .1s}
-.cb-mira i{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.55)}
-.cb-mira.alvo{border-color:#ff3b2f;transform:scale(1.2)}.cb-mira.alvo i{background:#ff3b2f}
+.cb-mira{--mc:#fff;--ms:26px;--mt:2px;position:absolute;left:400px;top:225px;width:var(--ms);height:var(--ms);margin:calc(var(--ms)/-2) 0 0 calc(var(--ms)/-2);border-radius:50%;border:var(--mt) solid var(--mc);box-shadow:0 0 0 1px rgba(0,0,0,.55);pointer-events:none!important;transition:border-color .1s,transform .1s}
+.cb-mira i{position:absolute;left:50%;top:50%;width:calc(var(--mt) + 2px);height:calc(var(--mt) + 2px);margin:calc(var(--mt)/-2 - 1px) 0 0 calc(var(--mt)/-2 - 1px);border-radius:50%;background:var(--mc);box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+.cb-mira.me-ponto{border-color:transparent;box-shadow:none}.cb-mira.me-ponto i{width:calc(var(--mt)*2 + 2px);height:calc(var(--mt)*2 + 2px);margin:calc(var(--mt)*-1 - 1px) 0 0 calc(var(--mt)*-1 - 1px)}
+.cb-mira.me-cruz,.cb-mira.me-cruzvao{border-color:transparent;box-shadow:none;border-radius:0}
+.cb-mira.me-cruz::before,.cb-mira.me-cruzvao::before,.cb-mira.me-cruz::after,.cb-mira.me-cruzvao::after{content:"";position:absolute;background:var(--mc);box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+.cb-mira.me-cruz::before{left:0;right:0;top:50%;height:var(--mt);margin-top:calc(var(--mt)/-2)}.cb-mira.me-cruz::after{top:0;bottom:0;left:50%;width:var(--mt);margin-left:calc(var(--mt)/-2)}
+.cb-mira.me-cruzvao::before{left:0;right:0;background:linear-gradient(90deg,var(--mc) 34%,transparent 34% 66%,var(--mc) 66%);box-shadow:none;top:50%;height:var(--mt);margin-top:calc(var(--mt)/-2)}.cb-mira.me-cruzvao::after{top:0;bottom:0;background:linear-gradient(180deg,var(--mc) 34%,transparent 34% 66%,var(--mc) 66%);box-shadow:none;left:50%;width:var(--mt);margin-left:calc(var(--mt)/-2)}
+.cb-mira.me-cruz i,.cb-mira.me-cruzvao i{display:none}
+.cb-mira.alvo{--mc:#ff3b2f!important;transform:scale(1.2)}
 .cb-gear{position:absolute;width:26px;height:26px;padding:3px;display:grid;place-items:center;color:#ffd24a;background:rgba(10,10,14,.55);border:1px solid rgba(255,194,26,.7);border-radius:50%;cursor:pointer;touch-action:none}
 .cb-gear svg{width:100%;height:100%}.cb-gear:active{background:#e9a000;color:#1a1204}
 .cb-slots{position:absolute;width:150px;height:66px;pointer-events:none!important}

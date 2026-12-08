@@ -385,3 +385,10 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - Loja > ARMAS: tocar numa arma abre `detalheArma()` com o MODELO 3D girando/flutuando (three.js via `CAOS.loadChars()` + `CAOS.gunGlb`), stats e COMPRAR; sem WebGL fica o ícone.
 - **Do pacote NÃO usado (ainda)**: as animações dentro dos GLB (Fire/Reload/Action: o conversor junta as peças e descarta as animações), `muzzle_velocity`, `recoil_kick_m` e os nós Muzzle/HandAttach (a boca do cano é a ponta da caixa e a mão é estimada por proporção `GX`). Usado da config: classe, cadência (`rounds_per_minute`), pente, duração do Reload, calibre (texto), comprimento.
 - Cache: v86.
+
+
+## v87: MIRA, SENSIBILIDADE e AJUDA DE MIRA (Configurações > CONTROLE)
+- `jogo/js/lobby/mira-cfg.js` (`CAOS.mira`, `localStorage` `mira`): estilo (círculo/ponto/cruz/cruz vazada), cor, tamanho, grossura, sensibilidade de virada `sx` e de subida `sy` (×0,4–2,5), ajuda de mira (0/1). Aba CONTROLE em `js/lobby/config.js` (`renderControle()`); a mira `.cb-mira` usa variáveis CSS `--mc/--ms/--mt` e classe `me-<estilo>` (`css/partida.css`); `controles.js` aplica ao criar o HUD. Vermelha ao mirar em inimigo (`.alvo`).
+- Câmera: `girou(dx,dy)` em `ranqueado.js` (dedo e botão de tiro) multiplica `.008*sx` / `.005*sy`.
+- **Ajuda de mira** (`quadro()` em `ranqueado.js`, `ajAlvo`): só enquanto atira, sem girar a câmera (>.25 s desde o último giro), alvo já a <5° (yaw) / <7° (pitch) da mira e 1,5–45 m; puxa 3,2×dt da diferença para o peito; TRAVA no mesmo alvo até ele morrer ou sair do cone maior (12°), sem trocar. Não checa linha de visão. NÃO verificado em aparelho real: força/sensação precisam de teste humano (ajuste `f`, cones).
+- Cache: v87.

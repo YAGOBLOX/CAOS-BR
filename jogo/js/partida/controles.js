@@ -52,6 +52,7 @@ CAOS.controles={
  for(const[id,rot,x,y,d,ic,ty]of B)h+='<button class="cb cb-'+ty+'" data-id="'+id+'" data-t="'+ty+'"'+(FF?' data-ed="'+id+'"':'')+' style="left:'+x+'px;top:'+y+'px;width:'+d+'px;height:'+d+'px">'+IC[ic]+'<span>'+rot+'</span></button>';
  if(o.teste!==false)h+='<div class="cb-teste"><i>TESTE</i><button class="cb-dano" data-id="dano">'+IC.dano+'<span>TOMAR TIRO</span></button><button class="cb-morte" data-id="morte">'+IC.morte+'<span>RESET · MORRER</span></button></div>';
  const box=document.createElement('div');box.className='cb-hud';box.innerHTML=h;raiz.appendChild(box);
+ if(CAOS.mira)CAOS.mira.aplicar(raiz);
  if(FF){CAOS.controles.aplicar(raiz);if(!o.edit)CAOS.controles.vivos.add(raiz)}   // posição/tamanho/transparência salvos em 'lay2'
  if(o.edit)return{el:box};   // modo editor: só o desenho (sem toques de jogo)
  // ---- botões comuns (ação ou liga/desliga): disparam no pointerdown, sem esperar o "click" ----

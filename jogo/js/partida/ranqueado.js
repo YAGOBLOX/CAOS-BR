@@ -146,7 +146,9 @@ CAOS.abrirPartida=function(M){
   jz.addEventListener('pointermove',ev=>{if(ev.pointerId===jid)jMove(ev)});
   const jUp=ev=>{if(ev.pointerId===jid){jid=null;jx=jy=0;jk.style.transform=''}};jz.addEventListener('pointerup',jUp);jz.addEventListener('pointercancel',jUp);
   el.addEventListener('pointerdown',ev=>{if(ev.target!==el&&!ev.target.classList.contains('mp-cv'))return;if(cid!==null)return;cid=ev.pointerId;cLast=toStage(ev.clientX,ev.clientY);try{el.setPointerCapture(cid)}catch(_){}});
-  el.addEventListener('pointermove',ev=>{if(ev.pointerId!==cid)return;const p=toStage(ev.clientX,ev.clientY);yaw-=(p.x-cLast.x)*.008;pitch=cl(pitch+(p.y-cLast.y)*.005,-.35,1.2);cLast=p});
+  // v87: sensibilidade (Configurações > Controle) e marca do último giro do dedo (a ajuda de mira não age enquanto o jogador gira)
+  let tGiro=-9,ajAlvo=null;const girou=(dx,dy)=>{const mc=CAOS.mira?CAOS.mira.get():{sx:1,sy:1};yaw-=dx*.008*mc.sx;pitch=cl(pitch+dy*.005*mc.sy,-.35,1.2);if(Math.abs(dx)+Math.abs(dy)>1.2)tGiro=performance.now()/1000};
+  el.addEventListener('pointermove',ev=>{if(ev.pointerId!==cid)return;const p=toStage(ev.clientX,ev.clientY);girou((p.x-cLast.x),(p.y-cLast.y));cLast=p});
   const cUp=ev=>{if(ev.pointerId===cid)cid=null};el.addEventListener('pointerup',cUp);el.addEventListener('pointercancel',cUp);
   el.addEventListener('wheel',ev=>{ev.preventDefault();dist=cl(dist*(1+Math.sign(ev.deltaY)*.08),2.2,9)},{passive:false});
   const poseBtn=s=>{if(morto||bo||voo)return;if(s==='correr'){correr=!correr;if(correr)postura=0}else if(c.nada){return}else if(s==='agachar'){postura=postura===1?0:1;if(postura)correr=false}else{postura=postura===2?0:2;if(postura)correr=false}hud.marca(correr,postura)};
@@ -190,7 +192,7 @@ CAOS.abrirPartida=function(M){
    const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let ux=CF.x,uy=CF.y+.28,uz=CF.z;const l=Math.hypot(ux,uy,uz);gran_.lancar(c.x+fx*.6,c.y+1.5,c.z+fz*.6,ux/l,uy/l,uz/l,16,'jogador');agir('atirar')};
   const veiculoBtn=()=>{if(voo==='balao'){if(bl.aberto&&!morto)pula();return}if(voo==='queda'){abrirP=true;return}if(!barcos||morto)return;if(bo)desce(false);else{const b=barcos.perto(c.x,c.z,4.2);if(b)sobe(b)}};
   const hud=CAOS.controles.criar(el,{ff:true,armas:slotsWP.map(i=>i<0?{ic:null,n:'VAZIO',vazio:1}:{ic:WP[i].ic?WP[i].ic+'?v='+CAOS.ver:null,n:WP[i].n}),teste:false,toStage,
-   aoMirar:(dx,dy)=>{yaw-=dx*.008;pitch=cl(pitch+dy*.005,-.35,1.2)},aoFogo:on=>{fogo=on&&!morto},aoPostura:poseBtn,aoArma:trocar,aoVeiculo:veiculoBtn,
+   aoMirar:(dx,dy)=>girou(dx,dy),aoFogo:on=>{fogo=on&&!morto},aoPostura:poseBtn,aoArma:trocar,aoVeiculo:veiculoBtn,
    aoAcao:id=>{if(morto)return;if(id==='pular'){if(bo||voo)return;if(postura){postura=0;hud.marca(correr,0);return}agir('pular');return}
     if(id==='granada'){lancarG();return}
     if(id==='recarregar'){if(cb.recarregar(performance.now()/1000))agir('recarregar');return}agir(id)},
@@ -255,6 +257,15 @@ CAOS.abrirPartida=function(M){
    wr.position.set(0,0,0);   // o animador posiciona m.g em (x,z,y) dentro do grupo K
    // câmera 3ª pessoa: não atravessa parede nem chão; encurta na hora e volta devagar
    camX=c.x;camZ=c.z;camY=ys;   // câmera presa ao jogador (a altura já vem suavizada em ys)
+   // v87: AJUDA DE MIRA leve (estilo Free Fire): só enquanto atira e sem girar a câmera; puxa devagar para UM alvo já perto da mira e não troca de alvo até ele sair/morrer
+   if(CAOS.mira&&CAOS.mira.get().ajuda&&(Ky.KeyF||fogo)&&!morto&&!voo&&!bo&&cb&&cb.alvos&&performance.now()/1000-tGiro>.25){
+    const ex=c.x,ey=c.y+1.4,ez=c.z,nz=a=>{a%=6.2832;return a>3.1416?a-6.2832:a<-3.1416?a+6.2832:a};
+    const ang=al=>{const dx=al.x-ex,dz=al.z-ez,h=Math.hypot(dx,dz)||1e-6,dy=al.y+1.15-ey;return{dy:nz(Math.atan2(-dx,-dz)-yaw),dp:-Math.atan2(dy,h)-pitch,d:h}};
+    let al=ajAlvo&&ajAlvo.hp>0?ajAlvo:null,an=al&&ang(al);
+    if(an&&(Math.abs(an.dy)>.22||Math.abs(an.dp)>.3||an.d>55)){al=ajAlvo=null}
+    if(!al){let best=9;for(const t of cb.alvos){if(!(t.hp>0))continue;const q=ang(t);if(q.d>45||q.d<1.5)continue;const sc2=Math.hypot(q.dy,q.dp);if(Math.abs(q.dy)<.09&&Math.abs(q.dp)<.12&&sc2<best){best=sc2;al=t;an=q}}ajAlvo=al}
+    if(al&&an){const f=Math.min(1,dt*3.2);yaw+=an.dy*f;pitch=cl(pitch+an.dp*f,-.35,1.2)}
+   }else if(!fogo&&!Ky.KeyF)ajAlvo=null;
    const cp2=Math.cos(pitch),sp2=Math.sin(pitch),ty=camY+(bo||voo?1.5:(postura===2||c.nada)?.6:postura===1?1.05:1.3),om=(bo||voo==='balao')?0:OMBRO,tx=camX+rx*om,tz=camZ+rz*om,ddx=Math.sin(yaw)*cp2,ddy=sp2,ddz=Math.cos(yaw)*cp2,dalvo=(bo||voo)?dist*1.6:dist;
    const dd=F.camera(G,tx,ty,tz,ddx,ddy,ddz,dalvo);camD+=(dd-camD)*(dd<camD?1:1-Math.exp(-dt*5));camD=Math.min(camD,dd);
    let cx=tx+ddx*camD,cz=tz+ddz*camD,cy=ty+ddy*camD;const gc=G.altura(cx,cz);cy=Math.max(cy,gc<F.FUNDO_NADA?-3:gc+.3);cam.position.set(cx,cy,cz);cam.lookAt(tx,ty,tz);
