@@ -37,7 +37,7 @@
   // ---- dano / morte ----
   function dano(b,n,cab,por){if(!b.vivo||b.estado!=='solo'&&b.estado!=='queda'&&b.estado!=='balao')return;
    if(b.armor>0){const a=Math.min(b.armor,n*.6);b.armor-=a;n-=a}
-   b.alvo.hp=Math.max(0,b.alvo.hp-n);b.hp=b.alvo.hp;
+   b.alvo.hp=Math.max(0,b.alvo.hp-n);b.hp=b.alvo.hp;b.tDano=performance.now()/1000;b.rg=0;
    if(b.hp>0){if(Math.random()<.4)agir(b,'dano');const A=b.ia;if(A&&por&&por.x!==undefined){A.ve={x:por.x,z:por.z};A.tVis=A.tVis<0?A.tVis:A.tVis}return}
    b.vivo=false;b.estado='morto';b.alvo.hp=0;agir(b,'morrer');if(b.pq)b.pq.mostrar(false,0,0,0);
    if(b.wr)b.wr.visible=true;
@@ -98,6 +98,8 @@
     else{ // solo
      const ctx={G,agora,inimigos:ini,drops:o.drops,casas:o.casas,jogador:pp&&pj?pp:null,pontos:o.pontos,
       raio:(ox,oy,oz,dx,dy,dz,alc)=>CAOS.combate.raio(G,[],ox,oy,oz,dx,dy,dz,alc),podeCaminho:()=>{if(pode>0){pode=0;pcool=4;return true}return false},alcance:w=>CAOS.pvp.alcance(w)};
+     // v89: regeneração: 2 s sem levar dano → +5 de vida a cada .5 s (até o máximo)
+     if(b.alvo.hp<DIF.vida&&agora-(b.tDano||-99)>2){b.rg=(b.rg||0)+dt;while(b.rg>=.5){b.rg-=.5;b.alvo.hp=Math.min(DIF.vida,b.alvo.hp+5)}}
      b.hp=b.alvo.hp;const a=IA.pensar(b,ctx,dt);
      const v=a.parado?0:(a.corre?DIF.corre:DIF.anda)*(b.c.nada?.5:1),k=1-Math.exp(-dt*9);
      b.vx+=(a.dx*v-b.vx)*k;b.vz+=(a.dz*v-b.vz)*k;

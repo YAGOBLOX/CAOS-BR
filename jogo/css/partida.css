@@ -136,3 +136,12 @@
 .gm-pn button{width:42px;height:42px;border:2px solid #ffc21a;border-radius:50%;background:rgba(20,16,8,.85);color:#ffc21a;font-size:26px;font-weight:900;line-height:1;padding:0}
 .gm-pn .gm-x{width:34px;height:34px;font-size:16px;border-color:#ff6a5a;color:#ff6a5a}
 .gm-pn div{flex:1;text-align:center;color:#fff;text-shadow:0 1px 3px #000}.gm-pn b{display:block;font-size:24px;font-weight:900}.gm-pn span{font-size:11px;letter-spacing:1.5px;color:#ffe9b0}
+
+/* v89 · sinalizador de jogadores (js/partida/sinais.js) */
+.sn{position:absolute;inset:0;pointer-events:none;z-index:7}.sn[hidden]{display:none}
+.sn-av{position:absolute;left:0;right:0;top:56px;text-align:center;font:800 14px 'Barlow Condensed',Arial Narrow,sans-serif;letter-spacing:3px;color:#ffd24d;text-shadow:0 0 8px #ff9a2e,0 1px 3px #000;animation:fbp 1.2s infinite alternate}
+.sn-m{position:absolute;left:0;top:0;width:0;height:0;display:none}
+.sn-m i{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border:3px solid #ffd24d;background:rgba(255,160,40,.35);box-shadow:0 0 10px 2px #ff9a2e,0 0 0 1px #000;transform:rotate(45deg)}
+.sn-m.seta i{width:0;height:0;border:0;background:none;box-shadow:none;left:-12px;top:-10px;border-left:22px solid #ffd24d;border-top:10px solid transparent;border-bottom:10px solid transparent;filter:drop-shadow(0 0 5px #ff9a2e) drop-shadow(0 0 1px #000)}
+.sn-m b{position:absolute;left:-24px;width:48px;top:12px;text-align:center;font:800 12px 'Barlow Condensed',Arial Narrow,sans-serif;color:#fff;text-shadow:0 1px 3px #000}
+.sn-m.seta b{display:none}

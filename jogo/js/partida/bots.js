@@ -4,7 +4,7 @@
    (preferem um colete). Quando não veem o jogador lutam entre si. O nível de dificuldade está nas constantes de DIF (precisão, dano, cadência, visão). */
 (function(){
  const P=.25,SONDAS=[[0,0],[1,0],[-1,0],[0,1],[0,-1]],RC=.3;
- const DIF={dano:.55,cad:1.5,visao:95,erro:.05,erroD:.0014,vida:100,anda:2.3,corre:3.8};
+ const DIF={dano:.55,cad:1.5,visao:95,erro:.05,erroD:.0014,vida:200,anda:2.3,corre:3.8};
  // ---------- navegação ----------
  const kk=(i,j)=>i*4096+j,I=x=>Math.round((x+400)/P),X=i=>i*P-400;
  const cache=new WeakMap();
@@ -56,7 +56,7 @@
    if(best){A.alvo=best;A.dAl=Math.hypot(best.x-c.x,best.z-c.z);A.tVis=ctx.agora;A.ve={x:best.x,z:best.z}}else{A.alvo=null;A.dAl=1e9}}
   const al=A.alvo;
   // --- decidir (a cada ~.4 s; estados têm duração mínima) ---
-  if(A.tDec<=0){A.tDec=.4;const antigo=A.estado,fraco=b.hp<35;let est=antigo,meta=A.meta;
+  if(A.tDec<=0){A.tDec=.4;const antigo=A.estado,fraco=b.hp<70;let est=antigo,meta=A.meta;
    const semArma=b.arma&&b.arma.fist,armaPerto=semArma&&ctx.drops&&ctx.drops.perto(c.x,c.z,160,d=>d.tipo==='arma');
    if(armaPerto&&!(al&&A.dAl<7)){est='loot';meta=PONTO(b,armaPerto.x,armaPerto.z);meta.drop=armaPerto}
    else if(fraco&&al&&A.dAl<70){est='fugir'}

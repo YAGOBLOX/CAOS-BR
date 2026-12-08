@@ -406,3 +406,12 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - `coleta()`/laço de drops em `ranqueado.js`: a MESMA arma que o jogador já tem só enche a munição (`cb.encher()`), sem trocar; se o jogador não tem nenhuma arma, pega sozinho; arma DIFERENTE com o jogador já armado NÃO é pega: aparece o botão **TROCAR ARMA** (`.rq-troca`, `trocaBtn()`; no controle = direcional ↑). Colete e granada continuam automáticos.
 - **Granada com mira**: 1º toque em GRANADA abre a trajetória (linha amarela + anel vermelho do raio da explosão onde cai, simulada com `CAOS.granadas.passo`) e o painel `.gm-pn` (− / + de 2 em 2 m, 5–34 m, ✕ cancela); 2º toque lança na distância escolhida (ângulo fixo 40°, velocidade calculada). Controle: L1 abre/lança, direcional ←/→ distância, ○ cancela. NÃO verificado em WebGL real.
 - Cache: v89.
+
+
+## v90: vida 200 + regeneração, 27 bots, vagalumes, sinalizador
+- **Vida 200** para jogador (`VMAX` em `ranqueado.js`) e bots (`DIF.vida` em `bots.js`; bots fogem com vida < 70). Colete máx. 100 (já era). **Regeneração**: 2 s sem levar dano → +5 de vida a cada 0,5 s (jogador: `tDanoJ`/`regJ` em `quadro()`; bots: `b.tDano`/`b.rg` em `bots-3d.js`).
+- **Bots**: padrão 27 (`CAOS.gfx.bots`; + jogador = 28 vivos). Se travar, baixe em `ranqueado.js` (`:27`).
+- **Vagalumes** (`js/partida/vagalumes.js`): ~24 pontos (perto de casas e no mato), 7 vagalumes cada, um `THREE.Points` aditivo que pisca; mais fortes à noite (`amb.dia`), fracos de dia.
+- **Sinalizador** (`js/partida/sinais.js`, CSS `.sn*`): 30 s (`ESPERA`) sem NINGUÉM morrer (compara o nº de vivos) → losango dourado pulsando com distância sobre cada bot em solo; fora da tela vira seta na borda. Zera quando alguém morre; não conta no balão/queda.
+- Não verificado em WebGL real (aparência dos vagalumes e do sinalizador, desempenho com 27 bots).
+- Cache: v90.

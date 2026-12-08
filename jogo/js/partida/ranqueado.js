@@ -76,7 +76,7 @@ CAOS.abrirPartida=function(M){
   const el=document.createElement('div');el.id='pt';el.className='pt mp rq';
   el.innerHTML='<div class="mp-sub"></div><div class="mp-jz" data-ed="joy"><div class="mp-jb"><i class="mp-jk"></i></div></div>';
   st.appendChild(el);st.classList.add('em-partida');avisaSite(true);
-  let vivo=true,raf=0,r=null,ctrl=null,fogo=false,correr=false,postura=0,morto=false,vida=100,armor=0,gran=0,toast='',toastT=0,ft=0,sel=slotsWP.length-1,bo=null,ultMuni='',ultVida=-1;const Ky={};
+  let vivo=true,raf=0,r=null,ctrl=null,fogo=false,correr=false,postura=0,morto=false,vida=200,armor=0,tDanoJ=-99,regJ=0,VMAX=200,gran=0,toast='',toastT=0,ft=0,sel=slotsWP.length-1,bo=null,ultMuni='',ultVida=-1;const Ky={};
   const cv=document.createElement('canvas');cv.className='mp-cv';el.insertBefore(cv,el.firstChild);
   const W=GX.lobW(),H=Math.round(W*9/16);
   r=new R.WebGLRenderer({canvas:cv,antialias:!!GX.aa,powerPreference:'high-performance'});r.setPixelRatio(1);r.setSize(W,H,false);
@@ -117,7 +117,7 @@ CAOS.abrirPartida=function(M){
   const pegaCasas=()=>{const pg=raiz.getObjectByName('pegadas_casas');return pg&&pg.userData&&pg.userData.casas||[]};
   try{if(CAOS.drops)drops=CAOS.drops.criar({sc,G,WP,tem:temArma,casas:pegaCasas()})}catch(err){console.warn('drops falharam',err)}
   try{if(CAOS.granadas)gran_=CAOS.granadas.criar({sc,G,aoExplodir:(p,quem)=>explosao(p,quem)})}catch(err){console.warn('granadas falharam',err)}
-  try{if(CAOS.bots&&drops)bots=CAOS.bots.criar({sc,G,F,K,WP,cb,bl,drops,granadas:gran_,casas:pegaCasas(),pontos:drops.lista,SPAWNS,idxArmas:todasW,cam,n:CAOS.gfx&&CAOS.gfx.bots!==undefined?CAOS.gfx.bots:19,
+  try{if(CAOS.bots&&drops)bots=CAOS.bots.criar({sc,G,F,K,WP,cb,bl,drops,granadas:gran_,casas:pegaCasas(),pontos:drops.lista,SPAWNS,idxArmas:todasW,cam,n:CAOS.gfx&&CAOS.gfx.bots!==undefined?CAOS.gfx.bots:27,
     pqFab:()=>(CAOS.paraq&&M.paraq&&CAOS.paraq.criar(sc,M.paraq))||CAOS.balao.paraquedas(sc),
     jogador:()=>{if(morto||voo||!vivo)return null;pjCil.x=c.x;pjCil.y=c.y;pjCil.z=c.z;pjCil.hp=vida;pjCil.r=postura===2?.3:.4;return pjCil},
     jogadorPos:()=>({x:c.x,y:c.y,z:c.z}),danoJogador:n=>dano(n)})}catch(err){console.warn('bots falharam',err);bots=null}
@@ -130,7 +130,7 @@ CAOS.abrirPartida=function(M){
   const agir=n=>{if(ctrl)ctrl.fazer(n)};
   cb.trocar(WP[slotsWP[sel]]);
   // ---- morte individual: só quem morreu sai da partida (os outros jogadores continuam) ----
-  const dano=(n)=>{if(morto||!vivo)return;if(armor>0){const a=Math.min(armor,n*.6);armor-=a;n-=a}vida=Math.max(0,vida-n);if(vida>0){agir('dano');return}
+  const dano=(n)=>{if(morto||!vivo)return;tDanoJ=performance.now()/1000;regJ=0;if(armor>0){const a=Math.min(armor,n*.6);armor-=a;n-=a}vida=Math.max(0,vida-n);if(vida>0){agir('dano');return}
    morto=true;fogo=false;if(bo)desce(true);agir('morrer');
    const d=document.createElement('div');d.className='mp-morte';d.innerHTML='<b>VOCÊ FOI ELIMINADO</b><i>A partida continua para os outros jogadores</i><button type="button">VOLTAR AO LOBBY</button>';el.appendChild(d);
    d.querySelector('button').addEventListener('pointerdown',ev=>ev.stopPropagation());d.querySelector('button').onclick=sai};
@@ -212,13 +212,16 @@ CAOS.abrirPartida=function(M){
    const L=gLanc();gFecha();gran--;hud.granada(gran);gran_.lancar(L.x,L.y,L.z,L.dx,L.dy,L.dz,L.v,'jogador');agir('atirar')};
   const veiculoBtn=()=>{if(voo==='balao'){if(bl.aberto&&!morto)pula();return}if(voo==='queda'){abrirP=true;return}if(!barcos||morto)return;if(bo)desce(false);else{const b=barcos.perto(c.x,c.z,4.2);if(b)sobe(b)}};
   if(CAOS.feedback)CAOS.feedback.montar(el);
+  let vag=null,sin=null;
   const hud=CAOS.controles.criar(el,{ff:true,armas:slotsWP.map(i=>i<0?{ic:null,n:'VAZIO',vazio:1}:{ic:WP[i].ic?WP[i].ic+'?v='+CAOS.ver:null,n:WP[i].n}),teste:false,toStage,
    aoMirar:(dx,dy)=>girou(dx,dy),aoFogo:on=>{fogo=on&&!morto},aoPostura:poseBtn,aoArma:trocar,aoVeiculo:veiculoBtn,
    aoAcao:id=>{if(morto)return;if(id==='pular'){if(bo||voo)return;if(postura){postura=0;hud.marca(correr,0);return}agir('pular');return}
     if(id==='granada'){lancarG();return}
     if(id==='recarregar'){if(cb.recarregar(performance.now()/1000))agir('recarregar');return}agir(id)},
    aoConfig:()=>{if(!CAOS.abrirConfig)return;CAOS.abrirConfig();const cf=document.getElementById('cfg');if(cf&&!cf.querySelector('.cf-lobby')){const b=document.createElement('button');b.type='button';b.className='cf-lobby';b.textContent='VOLTAR AO LOBBY';b.onclick=()=>{cf.remove();sai()};cf.appendChild(b)}}});
-  hud.vida(vida,100);hud.arma(sel,cb.muni());hud.granada(0);
+  try{if(CAOS.vagalumes)vag=CAOS.vagalumes.criar({sc,G,casas:pegaCasas(),amb})}catch(err){console.warn('vagalumes falharam',err)}
+  try{if(CAOS.sinais&&bots)sin=CAOS.sinais.criar({el,cam,bots,jogador:()=>c})}catch(err){console.warn('sinais falharam',err)}
+  hud.vida(vida,VMAX);hud.arma(sel,cb.muni());hud.granada(0);
   // ---- v88: CONTROLE DE VIDEOGAME (Gamepad API: PS4/PS5, Xbox e genéricos no mapeamento "standard"). Analógico esquerdo anda, direito gira, R2 atira,
   //      ✕/A pula · ○/B agacha · □/X recarrega · △/Y troca de arma · L1 granada · R1 embarcar/saltar/paraquedas · L3 corre · direcional ←/→ arma · Options abre o menu
   const pad={x:0,y:0,fogo:false,bt:[],ativo:false};
@@ -244,7 +247,7 @@ CAOS.abrirPartida=function(M){
   const info=document.createElement('div');info.className='bl-info';info.hidden=true;el.appendChild(info);
   const sai=()=>{if(!vivo)return;vivo=false;cancelAnimationFrame(raf);removeEventListener('keydown',tKey,true);removeEventListener('keyup',tUp,true);
    try{const cf=document.getElementById('cfg');if(cf)cf.remove()}catch(_){}
-   try{CAOS.feedback&&CAOS.feedback.desmontar()}catch(_){}try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose();casasM&&casasM.dispose();drops&&drops.dispose();gran_&&gran_.dispose();bots&&bots.dispose();bl&&bl.dispose();pq&&pq.dispose()}catch(_){}
+   try{CAOS.feedback&&CAOS.feedback.desmontar();vag&&vag.dispose();sin&&sin.dispose()}catch(_){}try{cb.dispose();barcos&&barcos.dispose();amb&&amb.dispose();casasM&&casasM.dispose();drops&&drops.dispose();gran_&&gran_.dispose();bots&&bots.dispose();bl&&bl.dispose();pq&&pq.dispose()}catch(_){}
    try{raiz.traverse(o=>{if(o.isMesh){o.geometry&&o.geometry.dispose();const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(x=>{if(x){x.map&&x.map.dispose();x.dispose()}})}});m.M.forEach(x=>x.dispose());r.dispose();r.forceContextLoss&&r.forceContextLoss()}catch(_){}
    if(CAOS.missoes)CAOS.missoes.partidaFim();
    delete CAOS.partida;carga=null;el.remove();st.classList.remove('em-partida');avisaSite(false);if(CAOS.lobby)CAOS.lobby.paused=wasPaused};
@@ -322,14 +325,16 @@ CAOS.abrirPartida=function(M){
     else{const alt=postura===2?.35:postura===1?.95:1.35;mx=c.x+fx*.8+rx*.22;mz=c.z+fz*.8+rz*.22;my=c.y+alt}
     if(cb.atirar(mx,my,mz,mr,agora,null)){ft=.6;agir('atirar')}else if(cb.arma&&!cb.recarregando&&cb.mag<=0)agir('recarregar')}
    cb.atualizar(dt);
+   if(!morto&&vida<VMAX&&agora-tDanoJ>2){regJ+=dt;while(regJ>=.5){regJ-=.5;vida=Math.min(VMAX,vida+5)}}   // v89: 2 s sem levar dano → +5 de vida a cada .5 s
    if(drops){drops.atualizar(dt,c);let dTroca=null;if(!morto&&!voo&&!bo){const d=drops.perto(c.x,c.z,1.6,x=>!(x.tipo==='colete'&&armor>=100)&&!(x.tipo==='granada'&&gran>=5));
      if(d){if(d.tipo!=='arma')coleta(d);else{const i=WP.findIndex(w=>w.id===d.id),tem=slotsWP.some(x=>x>=0&&!WP[x].fist);   // v89: arma igual ou sem nenhuma arma = pega sozinho; outra arma = botão TROCAR
        if(i>=0&&(slotsWP.indexOf(i)>=0||!tem))coleta(d);else dTroca=d}}}
     trocaBtn(dTroca)}
    if(gm){if(morto||voo||bo||gran<=0)gFecha();else gDesenha()}
    if(gran_)gran_.atualizar(dt);if(bots)bots.atualizar(dt,agora,cam.position);
+   if(vag)vag.atualizar(dt);if(sin)sin.atualizar(dt,agora,1+(bots?bots.vivos():0)+(morto?100:0),!morto&&!voo);
    {if(armor!==ultAr){ultAr=armor;hud.colete(armor)}const vv='VIVOS '+(1+(bots?bots.vivos():0));if(vv!==ultVv){ultVv=vv;vvEl.textContent=vv}if(toastT>0)toastT-=dt}
-   const mu=cb.muni();if(mu!==ultMuni){ultMuni=mu;hud.arma(sel,mu)}if(vida!==ultVida){ultVida=vida;hud.vida(vida,100)}
+   const mu=cb.muni();if(mu!==ultMuni){ultMuni=mu;hud.arma(sel,mu)}if(vida!==ultVida){ultVida=vida;hud.vida(vida,VMAX)}
    // botão de veículo: aparece perto de um barco (ou dentro dele)
    hud.veiculo(voo==='balao'?(bl.aberto&&!morto?'SALTAR':null):voo==='queda'?(qs&&!qs.para&&!morto?'PARAQUEDAS':null):bo?'SAIR':(barcos&&!morto&&barcos.perto(c.x,c.z,4.2))?'EMBARCAR':null);
    // aviso do balão (tempo até abrir o chão)
