@@ -400,3 +400,9 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - **Controle de videogame** (`padPoll()` em `ranqueado.js`, Gamepad API, mapeamento "standard"): analógico esq. anda, dir. gira (usa a sensibilidade da v87), R2 atira, ✕/A pula, ○/B agacha, □/X recarrega, △/Y troca arma, L1 granada, R1 veículo/saltar/paraquedas, L3 corre, direcional ←/→ troca arma, Options abre o menu. NÃO testado com controle real (só sintaxe).
 - **Drops/ícones**: `ferramentas/icones_armas.py modelos/armas img/armas ids` agora renderiza com as CORES REAIS do GLB (antes cinza). Brilho (halo e feixe) mais forte e maior em `drops.js`.
 - Cache: v88.
+
+
+## v89: pegar armas (munição / botão TROCAR) e granada com mira
+- `coleta()`/laço de drops em `ranqueado.js`: a MESMA arma que o jogador já tem só enche a munição (`cb.encher()`), sem trocar; se o jogador não tem nenhuma arma, pega sozinho; arma DIFERENTE com o jogador já armado NÃO é pega: aparece o botão **TROCAR ARMA** (`.rq-troca`, `trocaBtn()`; no controle = direcional ↑). Colete e granada continuam automáticos.
+- **Granada com mira**: 1º toque em GRANADA abre a trajetória (linha amarela + anel vermelho do raio da explosão onde cai, simulada com `CAOS.granadas.passo`) e o painel `.gm-pn` (− / + de 2 em 2 m, 5–34 m, ✕ cancela); 2º toque lança na distância escolhida (ângulo fixo 40°, velocidade calculada). Controle: L1 abre/lança, direcional ←/→ distância, ○ cancela. NÃO verificado em WebGL real.
+- Cache: v89.

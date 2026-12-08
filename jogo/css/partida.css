@@ -127,3 +127,12 @@
 .fb-cnt{position:absolute;right:14px;top:74px;text-align:right;color:#fff;text-shadow:0 1px 3px #000;font-family:'Barlow Condensed',Arial Narrow,sans-serif}
 .fb-cnt b{font-size:22px;font-weight:900;margin-right:6px}.fb-cnt span{font-size:11px;letter-spacing:1.5px;color:#ffe9b0}.fb-cnt.pulsa{animation:fbp .4s}
 @keyframes fbp{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+
+/* v89 · botão TROCAR ARMA e mira da granada */
+.rq-troca{position:absolute;left:300px;top:330px;width:200px;padding:7px 10px;border:2px solid #ffc21a;border-radius:8px;background:rgba(20,16,8,.88);color:#fff;text-align:center;z-index:9;font-family:'Barlow Condensed',Arial Narrow,sans-serif;touch-action:none;animation:fbp .3s}
+.rq-troca b{display:block;font-size:18px;font-weight:900;letter-spacing:1.5px;color:#ffc21a}.rq-troca span{display:block;font-size:13px;letter-spacing:1px}
+.rq-troca[hidden],.gm-pn[hidden]{display:none}
+.gm-pn{position:absolute;left:290px;top:352px;width:220px;display:flex;align-items:center;gap:8px;z-index:9;touch-action:none;font-family:'Barlow Condensed',Arial Narrow,sans-serif}
+.gm-pn button{width:42px;height:42px;border:2px solid #ffc21a;border-radius:50%;background:rgba(20,16,8,.85);color:#ffc21a;font-size:26px;font-weight:900;line-height:1;padding:0}
+.gm-pn .gm-x{width:34px;height:34px;font-size:16px;border-color:#ff6a5a;color:#ff6a5a}
+.gm-pn div{flex:1;text-align:center;color:#fff;text-shadow:0 1px 3px #000}.gm-pn b{display:block;font-size:24px;font-weight:900}.gm-pn span{font-size:11px;letter-spacing:1.5px;color:#ffe9b0}

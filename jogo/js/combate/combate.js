@@ -24,6 +24,7 @@
   const C={alvos,aoDano:null,
    get arma(){return arma},get mag(){return mag},get recarregando(){return recarga>0},
    trocar(w){arma=w;mag=w&&!w.fist?w.mag:999;recarga=0;prox=0},
+   encher(){if(arma&&!arma.fist)mag=arma.mag},
    muni(){return arma&&!arma.fist?mag+'/'+arma.mag:''},
    // ponto mirado pela câmera (centro da tela). `d0` = distância câmera→jogador, para o raio não bater na parede atrás do jogador
    mirar(d0,ignorar){cam.getWorldDirection(dir);const w=arma||{},alc=P.alcance(w)+d0;const r=raio(G,alvos,cam.position.x,cam.position.y,cam.position.z,dir.x,dir.y,dir.z,alc,ignorar);return r},

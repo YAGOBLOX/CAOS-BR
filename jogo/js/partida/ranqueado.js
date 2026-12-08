@@ -184,12 +184,32 @@ CAOS.abrirPartida=function(M){
    if(r.tipo==='colete'){armor=Math.min(100,armor+40);avisa('COLETE +40 · '+Math.round(armor)+'/100')}
    else if(r.tipo==='granada'){gran=Math.min(5,gran+1);avisa('GRANADA +1');hud.granada(gran)}
    else{const i=WP.findIndex(w=>w.id===r.id);if(i<0)return;let k=slotsWP.indexOf(i);
-    if(k>=0){if(k===sel)cb.trocar(WP[i]);else trocar(k);avisa(r.nome+' · MUNIÇÃO CHEIA');return}
+    if(k>=0){if(k===sel&&cb.encher)cb.encher();avisa(r.nome+' · MUNIÇÃO CHEIA');return}   // v89: mesma arma = só munição (não troca de arma)
     k=slotsWP.findIndex(x=>x<0);if(k<0)k=slotsWP[sel]>=0&&!WP[slotsWP[sel]].fist?sel:0;   // espaço vazio primeiro; cheio = troca a arma da mão
     slotsWP[k]=i;const bt=hud.el.querySelectorAll('.cb-sl')[k];if(bt){bt.classList.remove('vz');const em=bt.querySelector('em'),ic=WP[i].ic?WP[i].ic+'?v='+CAOS.ver:'';if(em&&ic)em.outerHTML='<img src="'+ic+'">';else{const im=bt.querySelector('img');if(im&&ic)im.src=ic}const sp=bt.querySelector('span');if(sp)sp.textContent=WP[i].n}
     sel=k;e.w=i;cb.trocar(WP[i]);agir('sacar');ultMuni='';avisa(r.nome+' EQUIPADA')}}
-  const lancarG=()=>{if(morto||voo||bo||gran<=0||!gran_)return;cam.getWorldDirection(CF);gran--;hud.granada(gran);
-   const fx=-Math.sin(yaw),fz=-Math.cos(yaw);let ux=CF.x,uy=CF.y+.28,uz=CF.z;const l=Math.hypot(ux,uy,uz);gran_.lancar(c.x+fx*.6,c.y+1.5,c.z+fz*.6,ux/l,uy/l,uz/l,16,'jogador');agir('atirar')};
+  // v89: botão TROCAR ARMA (aparece perto de uma arma diferente da que o jogador já tem)
+  let dTr=null;const tb=document.createElement('button');tb.type='button';tb.className='rq-troca';tb.hidden=true;el.appendChild(tb);
+  const trocaBtn=d=>{if(d===dTr)return;dTr=d;tb.hidden=!d;if(d)tb.innerHTML='<b>TROCAR ARMA</b><span>'+d.nome+'</span>'};
+  tb.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();if(dTr&&dTr.vivo&&!morto){const d=dTr;trocaBtn(null);coleta(d)}});
+  // v89: GRANADA com mira: 1º toque abre a trajetória (linha pontilhada + marcador de onde cai) e escolhe a distância (− / +); 2º toque lança; ✕ cancela
+  let gm=false,gd=14;const GMIN=5,GMAX=34,GANG=.7;
+  const gp=document.createElement('div');gp.className='gm-pn';gp.hidden=true;gp.innerHTML='<button type="button" data-a="-">−</button><div><b>14 m</b><span>DISTÂNCIA</span></div><button type="button" data-a="+">+</button><button type="button" data-a="x" class="gm-x">✕</button>';el.appendChild(gp);
+  const gLin=new R.BufferGeometry(),gPts=new Float32Array(40*3);gLin.setAttribute('position',new R.BufferAttribute(gPts,3));
+  const gL=new R.Line(gLin,new R.LineBasicMaterial({color:0xffe14a,transparent:true,opacity:.95,depthTest:false}));gL.frustumCulled=false;gL.renderOrder=20;gL.visible=false;sc.add(gL);
+  const gA=new R.Mesh(new R.RingGeometry(.7,1,28),new R.MeshBasicMaterial({color:0xff4a2a,transparent:true,opacity:.85,side:R.DoubleSide,depthTest:false}));gA.rotation.x=-Math.PI/2;gA.renderOrder=21;gA.visible=false;sc.add(gA);
+  const gAj=()=>{gp.querySelector('b').textContent=gd+' m'};
+  const gLanc=()=>{const fx=-Math.sin(yaw),fz=-Math.cos(yaw),ca=Math.cos(GANG),v=Math.sqrt(Math.max(1,16*gd/Math.sin(2*GANG)));return{x:c.x+fx*.6,y:c.y+1.5,z:c.z+fz*.6,dx:fx*ca,dy:Math.sin(GANG),dz:fz*ca,v}};
+  function gDesenha(){const L=gLanc(),g={x:L.x,y:L.y,z:L.z,vx:L.dx*L.v,vy:L.dy*L.v,vz:L.dz*L.v};let n=0,fim=null;
+   for(let k=0;k<40;k++){gPts[k*3]=g.x;gPts[k*3+1]=g.y;gPts[k*3+2]=g.z;n=k+1;
+    if(!fim){CAOS.granadas.passo(G,g,.06);if(k>2&&g.vy<0&&g.y<Math.max(G.altura(g.x,g.z),-.3)+.15)fim={x:g.x,y:g.y,z:g.z}}else{gPts[k*3]=fim.x;gPts[k*3+1]=fim.y;gPts[k*3+2]=fim.z}}
+   gLin.attributes.position.needsUpdate=true;gLin.setDrawRange(0,n);const f=fim||g;gA.position.set(f.x,f.y+.08,f.z);const ra=CAOS.granadas.RAIO;gA.scale.set(ra,ra,1)}
+  const gFecha=()=>{gm=false;gp.hidden=true;gL.visible=gA.visible=false};
+  const gAdj=d=>{gd=Math.max(GMIN,Math.min(GMAX,gd+d));gAj()};
+  gp.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();const a=ev.target.dataset&&ev.target.dataset.a;if(a==='-')gAdj(-2);else if(a==='+')gAdj(2);else if(a==='x')gFecha()});
+  const lancarG=()=>{if(morto||voo||bo||gran<=0||!gran_)return;
+   if(!gm){gm=true;gp.hidden=false;gL.visible=gA.visible=true;gAj();return}
+   const L=gLanc();gFecha();gran--;hud.granada(gran);gran_.lancar(L.x,L.y,L.z,L.dx,L.dy,L.dz,L.v,'jogador');agir('atirar')};
   const veiculoBtn=()=>{if(voo==='balao'){if(bl.aberto&&!morto)pula();return}if(voo==='queda'){abrirP=true;return}if(!barcos||morto)return;if(bo)desce(false);else{const b=barcos.perto(c.x,c.z,4.2);if(b)sobe(b)}};
   if(CAOS.feedback)CAOS.feedback.montar(el);
   const hud=CAOS.controles.criar(el,{ff:true,armas:slotsWP.map(i=>i<0?{ic:null,n:'VAZIO',vazio:1}:{ic:WP[i].ic?WP[i].ic+'?v='+CAOS.ver:null,n:WP[i].n}),teste:false,toStage,
@@ -214,10 +234,12 @@ CAOS.abrirPartida=function(M){
    const rx=dz(g.axes[2]||0),ry=dz(g.axes[3]||0);if(rx||ry)girou(rx*Math.abs(rx)*520*dt,ry*Math.abs(ry)*330*dt);
    const f=bt(7);if(f&&!pad.fogo){pad.fogo=true;fogo=true}else if(!f&&pad.fogo){pad.fogo=false;fogo=false}
    if(bor(0)){if(!bo&&!voo){if(postura){postura=0;hud.marca(correr,0)}else agir('pular')}}
-   if(bor(1))poseBtn('agachar');if(bor(2)){if(cb.recarregar(performance.now()/1000))agir('recarregar')}
+   if(bor(1)){if(gm)gFecha();else poseBtn('agachar')}if(bor(2)){if(cb.recarregar(performance.now()/1000))agir('recarregar')}
    if(bor(3))trocar(slotsWP.findIndex((w,i)=>i!==sel&&w>=0));
+   if(bor(12)&&dTr){const d=dTr;trocaBtn(null);coleta(d)}   // direcional ↑ = TROCAR ARMA do chão
    if(bor(4))lancarG();if(bor(5))veiculoBtn();if(bor(10))poseBtn('correr');
-   if(bor(14)||bor(15)){const d=bt(15)?1:-1;let k=sel;for(let t=0;t<slotsWP.length;t++){k=(k+d+slotsWP.length)%slotsWP.length;if(slotsWP[k]>=0){trocar(k);break}}}}
+   if(gm){if(bor(14))gAdj(-2);if(bor(15))gAdj(2);}
+   else if(bor(14)||bor(15)){const d=bt(15)?1:-1;let k=sel;for(let t=0;t<slotsWP.length;t++){k=(k+d+slotsWP.length)%slotsWP.length;if(slotsWP[k]>=0){trocar(k);break}}}}
   const vvEl=document.createElement('div');vvEl.className='rq-vivos';el.appendChild(vvEl);let ultAr=-1,ultVv='';
   const info=document.createElement('div');info.className='bl-info';info.hidden=true;el.appendChild(info);
   const sai=()=>{if(!vivo)return;vivo=false;cancelAnimationFrame(raf);removeEventListener('keydown',tKey,true);removeEventListener('keyup',tUp,true);
@@ -300,7 +322,11 @@ CAOS.abrirPartida=function(M){
     else{const alt=postura===2?.35:postura===1?.95:1.35;mx=c.x+fx*.8+rx*.22;mz=c.z+fz*.8+rz*.22;my=c.y+alt}
     if(cb.atirar(mx,my,mz,mr,agora,null)){ft=.6;agir('atirar')}else if(cb.arma&&!cb.recarregando&&cb.mag<=0)agir('recarregar')}
    cb.atualizar(dt);
-   if(drops){drops.atualizar(dt,c);if(!morto&&!voo&&!bo){const d=drops.perto(c.x,c.z,1.6,x=>!(x.tipo==='colete'&&armor>=100)&&!(x.tipo==='granada'&&gran>=5));if(d)coleta(d)}}
+   if(drops){drops.atualizar(dt,c);let dTroca=null;if(!morto&&!voo&&!bo){const d=drops.perto(c.x,c.z,1.6,x=>!(x.tipo==='colete'&&armor>=100)&&!(x.tipo==='granada'&&gran>=5));
+     if(d){if(d.tipo!=='arma')coleta(d);else{const i=WP.findIndex(w=>w.id===d.id),tem=slotsWP.some(x=>x>=0&&!WP[x].fist);   // v89: arma igual ou sem nenhuma arma = pega sozinho; outra arma = botão TROCAR
+       if(i>=0&&(slotsWP.indexOf(i)>=0||!tem))coleta(d);else dTroca=d}}}
+    trocaBtn(dTroca)}
+   if(gm){if(morto||voo||bo||gran<=0)gFecha();else gDesenha()}
    if(gran_)gran_.atualizar(dt);if(bots)bots.atualizar(dt,agora,cam.position);
    {if(armor!==ultAr){ultAr=armor;hud.colete(armor)}const vv='VIVOS '+(1+(bots?bots.vivos():0));if(vv!==ultVv){ultVv=vv;vvEl.textContent=vv}if(toastT>0)toastT-=dt}
    const mu=cb.muni();if(mu!==ultMuni){ultMuni=mu;hud.arma(sel,mu)}if(vida!==ultVida){ultVida=vida;hud.vida(vida,100)}
