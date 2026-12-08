@@ -9,7 +9,7 @@ CAOS.abrirConfig=function(){
  const list=el.querySelector('.cf-list');
  // sair: o jogo roda num iframe do site; closeGame() (do site) remove o iframe e volta à seleção. Sem o site (jogo aberto direto), volta uma página.
  const sair=()=>{try{if(parent!==window&&typeof parent.closeGame==='function'){parent.closeGame();return}}catch(e){}
-  try{if(history.length>1){history.back();return}}catch(e){}location.href='../'};
+  try{if(history.length>1){history.back();return}}catch(e){}location.href='../../'};
  function render(){
   const v=M.volume,id=M.faixaId;
   list.innerHTML=

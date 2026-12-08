@@ -11,5 +11,5 @@ Jogo publicado: https://yagoblox.github.io/CAOS-BR/
 
 ## Para desenvolvedores
 
-Veja o [CLAUDE.md](CLAUDE.md) para a estrutura do projeto, o protocolo e os próximos passos.
-Testes: `node --test` (Node 20 ou superior).
+Veja o [CLAUDE.md](CLAUDE.md) (raiz) para a estrutura do site e a lista de jogos. Cada jogo fica em `jogos/<nome>/` com manual próprio; o CAOS BR FPS (`jogos/caos-br-fps/`) está finalizado.
+Testes do CAOS BR: `cd jogos/caos-br-fps && node testes/<nome>.test.js`.

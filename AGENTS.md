@@ -1,8 +1,7 @@
 # Instruções para agentes de IA
 
-Leia o arquivo [CLAUDE.md](CLAUDE.md) antes de qualquer alteração. Ele tem as regras do projeto.
+Leia o arquivo [CLAUDE.md](CLAUDE.md) (raiz) antes de qualquer alteração.
 
-Resumo das regras que mais importam:
-- O jogo é **deitado** (palco 800×450) e a tela dele é **esticada para preencher a tela inteira**, sem espaços nas laterais (`fit()` em `jogo/js/nucleo/utils.js` com `scale(sx, sy)`; não use escala uniforme).
-- O botão **JOGAR** abre o jogo em um iframe de tela cheia; o botão **VOLTAR** remove o iframe. A barra do VOLTAR deve ser pequena.
-- Teste em computador, celular em pé e celular deitado antes de enviar.
+- Este repositório é o **SITE** do dono; cada **jogo** fica na sua pasta em `jogos/`.
+- O **CAOS BR FPS** (`jogos/caos-br-fps/`) está **FINALIZADO**: não mexa nele a menos que o dono peça explicitamente. Pedido de "outro jogo" = pasta nova em `jogos/`.
+- O manual do CAOS BR é `jogos/caos-br-fps/CLAUDE.md` (só leia se for mexer nele).
