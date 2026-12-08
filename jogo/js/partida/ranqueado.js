@@ -226,15 +226,17 @@ CAOS.abrirPartida=function(M){
   //      ✕/A pula · ○/B agacha · □/X recarrega · △/Y troca de arma · L1 granada · R1 embarcar/saltar/paraquedas · L3 corre · direcional ←/→ arma · Options abre o menu
   const pad={x:0,y:0,fogo:false,bt:[],ativo:false};
   const dz=v=>Math.abs(v)<.16?0:(v-Math.sign(v)*.16)/.84;
-  function padPoll(dt){let g=null;try{const L=navigator.getGamepads?navigator.getGamepads():[];for(const q of L)if(q&&q.connected&&q.mapping==='standard'){g=q;break}}catch(_){}
+  window.addEventListener('gamepadconnected',e=>{try{avisa('CONTROLE CONECTADO')}catch(_){}});
+  function padPoll(dt){let g=null;try{const L=navigator.getGamepads?navigator.getGamepads():[];for(const q of L)if(q&&q.connected&&(!g||q.mapping==='standard'))g=q}catch(_){}   // v91: aceita QUALQUER controle (iPega e outros genéricos vêm sem o mapeamento "standard")
    if(!g){if(pad.ativo){pad.ativo=false;pad.x=pad.y=0;if(pad.fogo){pad.fogo=false;fogo=false}}return}
-   const bt=i=>!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.5)),bor=i=>{const n=bt(i),a=pad.bt[i];pad.bt[i]=n;return n&&!a};
+   const hat=g.mapping!=='standard'&&g.axes.length>9?g.axes[9]:9,hc=hat!==9&&Math.abs(hat)<=1.01?Math.round((hat+1)*3.5):-1;   // direcional como eixo (0=↑ 2=→ 4=↓ 6=←)
+   const bt=i=>i===12&&hc===0||i===15&&hc===2||i===14&&hc===6||i===13&&hc===4||!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.5)),bor=i=>{const n=bt(i),a=pad.bt[i];pad.bt[i]=n;return n&&!a};
    const aberto=!!document.getElementById('cfg')||!!document.getElementById('ce');
    if(bor(9)){if(aberto){const cf=document.getElementById('cfg');if(cf)cf.remove()}else hud.el.querySelector('.cb-gear').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))}
    if(aberto||morto){pad.x=pad.y=0;if(pad.fogo){pad.fogo=false;fogo=false}return}
    pad.ativo=true;
    let lx=dz(g.axes[0]||0),ly=-dz(g.axes[1]||0);const m=Math.hypot(lx,ly);if(m>1){lx/=m;ly/=m}pad.x=lx;pad.y=ly;
-   const rx=dz(g.axes[2]||0),ry=dz(g.axes[3]||0);if(rx||ry)girou(rx*Math.abs(rx)*520*dt,ry*Math.abs(ry)*330*dt);
+   const ri=g.mapping==='standard'||g.axes.length<6?[2,3]:[2,5],rx=dz(g.axes[ri[0]]||0),ry=dz(g.axes[ri[1]]||0);if(rx||ry)girou(rx*Math.abs(rx)*520*dt,ry*Math.abs(ry)*330*dt);
    const f=bt(7);if(f&&!pad.fogo){pad.fogo=true;fogo=true}else if(!f&&pad.fogo){pad.fogo=false;fogo=false}
    if(bor(0)){if(!bo&&!voo){if(postura){postura=0;hud.marca(correr,0)}else agir('pular')}}
    if(bor(1)){if(gm)gFecha();else poseBtn('agachar')}if(bor(2)){if(cb.recarregar(performance.now()/1000))agir('recarregar')}

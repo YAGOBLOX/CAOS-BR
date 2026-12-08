@@ -415,3 +415,9 @@ Mensagens curtas em português, no imperativo (ex.: "Corrige tela esticada no ce
 - **Sinalizador** (`js/partida/sinais.js`, CSS `.sn*`): 30 s (`ESPERA`) sem NINGUÉM morrer (compara o nº de vivos) → losango dourado pulsando com distância sobre cada bot em solo; fora da tela vira seta na borda. Zera quando alguém morre; não conta no balão/queda.
 - Não verificado em WebGL real (aparência dos vagalumes e do sinalizador, desempenho com 27 bots).
 - Cache: v90.
+
+
+## v91: controle iPega/genérico
+- Bug: `padPoll()` só aceitava controles com mapeamento "standard"; controles Bluetooth genéricos (iPega etc.) chegam sem ele e eram ignorados. Agora aceita qualquer controle (prefere o "standard"); analógico direito = eixos 2/3 (ou 2/5 se houver ≥6 eixos e não for "standard"); direcional por eixo 9 (hat) quando não vier como botões 12–15; aviso "CONTROLE CONECTADO".
+- Configurações > CONTROLE > **Teste do controle**: mostra nome, mapeamento, botões apertados e eixos em tempo real (para ajustar o mapa de um controle específico). Não testado com controle real.
+- Cache: v91.

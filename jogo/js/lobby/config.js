@@ -43,10 +43,13 @@ CAOS.abrirConfig=function(){
    '<div class="cf-row"><div class="cf-l"><b>Prévia</b><i>Como a mira fica na tela.</i></div><div class="cf-prev"><div class="cb-mira me-'+c.estilo+'" style="--mc:'+c.cor+';--ms:'+c.tam+'px;--mt:'+c.gro+'px;left:50%;top:50%"><i></i></div></div></div>'+
    sl('sx','Sensibilidade de virada','Velocidade da câmera para os lados.',n=>Math.round(n*100)+'%')+sl('sy','Sensibilidade de subida','Velocidade da câmera para cima e para baixo.',n=>Math.round(n*100)+'%')+
    '<div class="cf-row"><div class="cf-l"><b>Ajuda de mira</b><i>Só ao atirar: puxa a mira de leve para o inimigo que já está perto dela. Não age ao girar a câmera.</i></div><div class="cf-opts h"><button class="cf-opt'+(c.ajuda?' on':'')+'" data-aj="1"><span>LIGADA</span><em></em></button><button class="cf-opt'+(c.ajuda?'':' on')+'" data-aj="0"><span>DESLIGADA</span><em></em></button></div></div>'+
+   '<div class="cf-row"><div class="cf-l"><b>Teste do controle</b><i>Conecte o controle e aperte um botão. Mostra o nome, os botões e os analógicos que o celular está recebendo.</i></div><div class="cf-pad">sem controle</div></div>'+
    '<div class="cf-row"><div class="cf-l"><b>Restaurar padrão</b><i>Volta mira e sensibilidade ao original.</i></div><button class="cf-abrir cf-rst"><span>RESTAURAR</span></button></div>';
   list.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{X.set('estilo',b.dataset.e);renderControle()});
   list.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{X.set('cor',b.dataset.c);renderControle()});
   list.querySelectorAll('[data-aj]').forEach(b=>b.onclick=()=>{X.set('ajuda',+b.dataset.aj);renderControle()});
+  const pd=list.querySelector('.cf-pad');clearInterval(window.__pt);window.__pt=setInterval(()=>{if(!pd||!pd.isConnected){clearInterval(window.__pt);return}let g=null;try{for(const q of navigator.getGamepads?navigator.getGamepads():[])if(q&&q.connected){g=q;break}}catch(e){}
+   pd.textContent=g?(g.id.slice(0,42)+' · '+(g.mapping||'sem mapa')+'\nbotões: '+(g.buttons.map((b,i)=>b.pressed?i:'').filter(x=>x!=='').join(' ')||'-')+'\neixos: '+g.axes.map(a=>a.toFixed(1)).join(' ')):'sem controle (aperte um botão do controle)'},150);
   list.querySelector('.cf-rst').onclick=()=>{X.reset();renderControle()};
   list.querySelectorAll('input[type=range]').forEach(r=>r.oninput=()=>{const k=r.dataset.k,n=+r.value;X.set(k,n);const o=r.parentNode.querySelector('output');o.textContent=k==='sx'||k==='sy'?Math.round(n*100)+'%':n+' px';
    const pv=list.querySelector('.cf-prev .cb-mira');if(pv){pv.style.setProperty('--ms',X.get().tam+'px');pv.style.setProperty('--mt',X.get().gro+'px')}});

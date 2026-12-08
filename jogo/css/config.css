@@ -46,3 +46,4 @@
 .cf-prev{position:relative;width:240px;height:64px;background:linear-gradient(90deg,#5d7a52,#8aa57a);border-radius:6px;flex:none}.cf-prev .cb-mira{transition:none}
 .cf-opts.h{flex-direction:row;flex-wrap:wrap;width:400px;justify-content:flex-end}.cf-opts.h .cf-opt{min-width:120px}
 .cf-vol output{white-space:nowrap;width:56px}
+.cf-pad{white-space:pre;font:12px monospace;color:#ffe9b0;background:rgba(0,0,0,.35);padding:6px 8px;border-radius:6px;min-width:260px;max-width:360px;overflow:hidden}
