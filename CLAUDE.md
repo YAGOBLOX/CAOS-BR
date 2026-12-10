@@ -11,12 +11,14 @@ scripts.html      página de scripts
 favicon.png, caos-br-site.jpg, robots.txt, sitemap.xml   arquivos do SITE
 jogos/            UMA PASTA POR JOGO (cada uma é independente das outras)
   caos-br-fps/    jogo nº 1 — FINALIZADO (manual próprio em jogos/caos-br-fps/CLAUDE.md)
+  pipa-combate/   jogo nº 2 — EM DESENVOLVIMENTO (manual próprio em jogos/pipa-combate/CLAUDE.md)
 ```
 
 ## LISTA DE JOGOS (atualize ao criar/fechar um jogo)
 | Jogo | Pasta | Status | Observação |
 |---|---|---|---|
 | CAOS BR FPS | `jogos/caos-br-fps/` | **FINALIZADO (v91, 08/12/2026)** | Não mexer. Só reabrir se o dono disser explicitamente "volte ao CAOS BR". |
+| PIPA COMBATE | `jogos/pipa-combate/` | **EM DESENVOLVIMENTO** (início 09/12/2026) | Jogo de pipa em 1ª pessoa com potes de linha e física de corte. Manual em `jogos/pipa-combate/CLAUDE.md`. |
 
 ## REGRA DE OURO: qual jogo é este pedido?
 - **O CAOS BR FPS está ENCERRADO.** Se o dono pedir "um jogo novo", "outro jogo", "bora fazer o próximo" ou qualquer coisa que não cite o CAOS BR, o pedido é para um **NOVO JOGO**: crie `jogos/<nome-do-jogo>/` e trabalhe SÓ lá. **Não edite `jogos/caos-br-fps/`** (nem para "aproveitar" código: se precisar de algo dele, COPIE para a pasta nova).
@@ -35,7 +37,7 @@ jogos/            UMA PASTA POR JOGO (cada uma é independente das outras)
 - O iframe do jogo ocupa 100% da área disponível (`position:absolute; inset:0`, sem margens/bordas).
 - Não adicione bibliotecas por CDN sem necessidade, nem build/npm. Tudo é arquivo estático.
 - O site NÃO tem login, e-mail ou Firebase (foram removidos de propósito). Não recrie sem o dono pedir.
-- **Cache:** ao atualizar um jogo, mude o `?v=` do `GAME_URL` no `index.html` da raiz e o `?v=` dos arquivos desse jogo (o CAOS BR também usa `ver` em `jogos/caos-br-fps/js/carregamento/manifesto.js`).
+- **Cache:** ao atualizar um jogo, mude o `?v=` do jogo em `GAMES` (var no script do `index.html` da raiz; `openGame('caos')`/`openGame('pipa')`) e o `?v=` dos arquivos desse jogo (o CAOS BR também usa `ver` em `jogos/caos-br-fps/js/carregamento/manifesto.js`).
 - Testar em computador (1280×720), celular em pé (390×780) e deitado (780×390): clicar JOGAR abre o jogo preenchendo a tela, VOLTAR remove o iframe (`document.querySelector('iframe')` = `null`).
 
 ## Fluxo de publicação (regra do dono)
