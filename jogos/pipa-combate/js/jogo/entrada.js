@@ -73,7 +73,7 @@
     var bs = overlay.querySelectorAll('[data-acao]');
     Array.prototype.forEach.call(bs, function (b) {
       var a = b.getAttribute('data-acao');
-      function dn(ev) { ev.preventDefault(); E.toque = true; botoes[a] = true; if (a === 'puxao') E.e.puxao = true; if (a === 'relancar') E.e.relancar = true; if (a === 'pausa') E.e.pausa = true; if (a === 'correr') botoes.correr = !botoes.correr; b.classList.add('ativo'); }
+      function dn(ev) { ev.preventDefault(); E.toque = true; botoes[a] = true; if (a === 'puxao') E.e.puxao = true; if (a === 'relancar') E.e.relancar = true; if (a === 'pausa') E.e.pausa = true; if (a === 'camera') E.e.camera = true; if (a === 'correr') botoes.correr = !botoes.correr; b.classList.add('ativo'); }
       function up(ev) { ev.preventDefault(); if (a !== 'correr') botoes[a] = false; if (a !== 'correr') b.classList.remove('ativo'); }
       b.addEventListener('touchstart', dn, { passive: false }); b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false });
       b.addEventListener('mousedown', function (ev) { if (E.toque || !E.ativo) return; dn(ev); }); b.addEventListener('mouseup', up); b.addEventListener('mouseleave', up);

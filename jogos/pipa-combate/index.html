@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>PIPA COMBATE</title>
-<link rel="stylesheet" href="css/jogo.css?v=3">
+<link rel="stylesheet" href="css/jogo.css?v=5">
 </head>
 <body>
 <canvas id="tela"></canvas>
@@ -13,122 +13,22 @@
   <!-- MENU PRINCIPAL -->
   <section id="tela-menu" class="tela ativa">
     <div class="caixa-menu">
-      <div class="selo">EM DESENVOLVIMENTO · versão de testes</div>
       <h1>PIPA <span>COMBATE</span></h1>
-      <p class="sub">Primeira pessoa, vento de verdade e linhas que serram umas às outras.</p>
-      <button class="bt grande" data-ir="config">▶ JOGAR</button>
-      <button class="bt" data-ir="lab">🧪 LABORATÓRIO DE LINHAS</button>
-      <button class="bt" data-ir="potes">🧵 POTES DE LINHA</button>
-      <button class="bt" data-ir="ajuda">❓ COMO JOGAR</button>
-      <button class="bt" id="bt-sair-site" style="display:none" onclick="try{parent.closeGame()}catch(e){}">⬅ VOLTAR AO SITE</button>
-      <div class="rodape">Pipa disponível: <b>Pipa de Teste (curica)</b></div>
+      <p class="sub">Corte a linha do adversário antes que ele corte a sua.</p>
+      <button class="bt grande" data-ir="escolha">▶ JOGAR</button>
+      <button class="bt" id="bt-sair-site" style="display:none" onclick="try{parent.closeGame()}catch(e){}">‹ Voltar ao site</button>
     </div>
   </section>
 
-  <!-- CONFIGURAR PARTIDA -->
-  <section id="tela-config" class="tela">
-    <div class="painel larga">
-      <header><button class="voltar" data-ir="menu">‹ Voltar</button><h2>Preparar partida</h2></header>
-      <div class="corpo">
-        <div class="col">
-          <h3>1 · Escolha o pote de linha</h3>
-          <div id="escolha-pote" class="grade-potes mini"></div>
-        </div>
-        <div class="col lateral">
-          <h3>2 · Condições</h3>
-          <label>Vento <b id="v-vento">22 km/h</b><input id="c-vento" type="range" min="10" max="36" value="22"></label>
-          <label>Rajadas <b id="v-rajada">35%</b><input id="c-rajada" type="range" min="0" max="100" value="35"></label>
-          <label>Umidade <b id="v-umid">0%</b><input id="c-umid" type="range" min="0" max="100" value="0"></label>
-          <label>Linha solta no início <b id="v-metros">80 m</b><input id="c-metros" type="range" min="30" max="150" value="80"></label>
-          <h3>3 · Adversário</h3>
-          <label class="linha"><input id="c-robo" type="checkbox" checked> Robô de treino (cruza a sua linha)</label>
-          <label>Pote do robô<select id="c-robo-pote"></select></label>
-          <div id="resumo-escolha" class="resumo"></div>
-          <button class="bt grande" id="bt-comecar">▶ COMEÇAR</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- POTES -->
-  <section id="tela-potes" class="tela">
-    <div class="painel larga">
-      <header><button class="voltar" data-ir="menu">‹ Voltar</button><h2>Potes de linha</h2></header>
-      <div class="filtros" id="filtros-potes"></div>
-      <div id="catalogo" class="grade-potes"></div>
-    </div>
-  </section>
-
-  <!-- LABORATÓRIO -->
-  <section id="tela-lab" class="tela transp">
-    <div class="lab-barra">
-      <button class="voltar" data-ir="menu">‹ Sair</button>
-      <b>Laboratório de linhas</b>
-      <button class="bt peq" id="lab-alterna">⚙ Ajustes</button>
-    </div>
-    <div class="lab-painel" id="lab-painel">
-      <div class="duas">
-        <label>Linha A (fica parada)<select id="lab-a"></select></label>
-        <label>Linha B (serra a A)<select id="lab-b"></select></label>
-      </div>
-      <label>Tensão das linhas <b id="lv-tensao">25%</b><input id="l-tensao" type="range" min="5" max="60" value="25"></label>
-      <label>Pressão entre elas <b id="lv-pressao">2.5 m</b><input id="l-pressao" type="range" min="5" max="50" value="25"></label>
-      <label>Umidade <b id="lv-umid">0%</b><input id="l-umid" type="range" min="0" max="100" value="0"></label>
-      <div class="botoes">
-        <button class="bt" id="lab-rodar">▶ Rodar duelo</button>
-        <button class="bt" id="lab-pausa">⏸ Pausar</button>
-        <button class="bt" id="lab-vel">1×</button>
-      </div>
-      <div id="lab-res" class="resultado">—</div>
-      <div class="medidas">
-        <div class="med"><span>Tempo</span><b id="lab-tempo">0 s</b></div>
-        <div class="med"><span>Força de contato</span><b id="lab-n">0 N</b></div>
-        <div class="med"><span>Velocidade de serra</span><b id="lab-s">0 m/s</b></div>
-        <div class="med"><span>Tensão A / B</span><b><i id="lab-ta">0</i> · <i id="lab-tb">0</i></b></div>
-      </div>
-      <div class="barras">
-        <div class="par"><span>Integridade A</span><div class="b"><i id="lab-ia"></i></div><em id="lab-ia-v"></em></div>
-        <div class="par"><span>Integridade B</span><div class="b"><i id="lab-ib"></i></div><em id="lab-ib-v"></em></div>
-        <div class="par"><span>Calor A</span><div class="b"><i id="lab-ca"></i></div><em id="lab-ca-v"></em></div>
-        <div class="par"><span>Calor B</span><div class="b"><i id="lab-cb"></i></div><em id="lab-cb-v"></em></div>
-        <div class="par"><span>Cobertura A</span><div class="b"><i id="lab-oa"></i></div><em></em></div>
-        <div class="par"><span>Cobertura B</span><div class="b"><i id="lab-ob"></i></div><em></em></div>
-      </div>
-      <button class="bt" data-ir="matriz">📊 Tabela: todas contra todas</button>
-      <p class="dica">Arraste para girar a câmera · roda do mouse para aproximar.</p>
-    </div>
-  </section>
-
-  <!-- TABELA -->
-  <section id="tela-matriz" class="tela">
-    <div class="painel larga">
-      <header><button class="voltar" data-ir="lab">‹ Voltar</button><h2>Todas contra todas</h2></header>
-      <p class="dica" id="matriz-info"></p>
-      <div class="botoes"><button class="bt peq" id="matriz-recalc">↻ Recalcular agora</button><span id="matriz-prog"></span></div>
-      <h3>Ranking</h3>
-      <div id="ranking"></div>
-      <h3>Quem corta quem <small>(linha da esquerda × linha de cima)</small></h3>
-      <div class="rolagem"><table id="tabela-matriz"></table></div>
-    </div>
-  </section>
-
-  <!-- AJUDA -->
-  <section id="tela-ajuda" class="tela">
+  <!-- ESCOLHA DO POTE E DA PIPA -->
+  <section id="tela-escolha" class="tela">
     <div class="painel">
-      <header><button class="voltar" data-ir="menu">‹ Voltar</button><h2>Como jogar</h2></header>
-      <div class="texto">
-        <h3>Controles (computador)</h3>
-        <p><b>Clique</b> na tela para travar o mouse e olhar em volta · <b>W A S D</b> andar · <b>Shift</b> correr</p>
-        <p><b>Espaço</b> ou <b>botão esquerdo</b>: puxão (desbicar) · <b>Z</b> (ou roda para cima): recolher linha · <b>X</b> (ou roda para baixo): soltar linha</p>
-        <p><b>R</b>: relançar a pipa · <b>Esc</b>: pausa</p>
-        <h3>Controles (celular)</h3>
-        <p>Arraste a metade esquerda para andar e a direita para olhar. Use os botões <b>PUXAR</b>, <b>RECOLHER</b> e <b>SOLTAR</b>.</p>
-        <h3>Dicas</h3>
-        <p>Puxar a linha faz a pipa arrancar e subir. Soltar linha a deixa cair para trás e para longe. Andar e correr arrasta a pipa para os lados.</p>
-        <p>Para cortar o adversário, cruze a sua linha com a dele e faça a sua serrar: recolha e solte enquanto elas estão encostadas. Quanto mais forte a tensão, mais o corte aperta, mas mais perto você fica de arrebentar a sua própria linha. A barra de tensão no canto mostra o limite do seu pote.</p>
-        <p>Cada linha corta de um jeito: cerol e chilena têm abrasivo e cortam muito, mas gastam a cobertura. Linhas de Dyneema são fortíssimas, porém derretem no atrito. Veja tudo no <b>Laboratório</b>.</p>
-        <p class="aviso">Cerol e linha chilena são <b>proibidos e perigosos</b> na vida real (já causaram acidentes graves). Aqui são só fantasia de jogo.</p>
-      </div>
+      <header><button class="voltar" data-ir="menu">‹ Voltar</button><h2>Escolha seu pote e sua pipa</h2></header>
+      <h3>Pote de linha</h3>
+      <div id="lista-potes" class="lista-potes"></div>
+      <h3>Pipa</h3>
+      <div id="lista-pipas" class="lista-pipas"></div>
+      <button class="bt grande" id="bt-comecar">▶ COMEÇAR</button>
     </div>
   </section>
 
@@ -146,6 +46,7 @@
 <!-- botões de toque -->
 <div id="toque">
   <button data-acao="pausa" class="t-pausa">II</button>
+  <button data-acao="camera" class="t-camera">CÂM</button>
   <button data-acao="correr" class="t-correr">CORRER</button>
   <div class="t-dir">
     <button data-acao="puxao" class="t-puxao">PUXAR</button>
@@ -155,21 +56,20 @@
   </div>
 </div>
 
-<script src="js/nucleo/util.js?v=4"></script>
-<script src="js/dados/linhas.js?v=4"></script>
-<script src="js/dados/pipas.js?v=4"></script>
-<script src="js/fisica/vento.js?v=4"></script>
-<script src="js/fisica/linha.js?v=4"></script>
-<script src="js/fisica/pipa.js?v=4"></script>
-<script src="js/fisica/mundo.js?v=4"></script>
-<script src="js/fisica/combatente.js?v=4"></script>
-<script src="js/fisica/ensaio.js?v=4"></script>
-<script src="js/dados/matriz.js?v=4"></script>
-<script src="js/render/cena.js?v=4"></script>
-<script src="js/jogo/entrada.js?v=4"></script>
-<script src="js/jogo/partida.js?v=4"></script>
-<script src="js/jogo/laboratorio.js?v=4"></script>
-<script src="js/ui/potes.js?v=4"></script>
-<script src="js/main.js?v=4"></script>
+<script src="js/nucleo/util.js?v=5"></script>
+<script src="js/dados/linhas.js?v=5"></script>
+<script src="js/dados/pipas.js?v=5"></script>
+<script src="js/fisica/vento.js?v=5"></script>
+<script src="js/fisica/linha.js?v=5"></script>
+<script src="js/fisica/pipa.js?v=5"></script>
+<script src="js/fisica/mundo.js?v=5"></script>
+<script src="js/fisica/combatente.js?v=5"></script>
+<script src="js/render/terreno.js?v=5"></script>
+<script src="js/render/humano.js?v=5"></script>
+<script src="js/render/cena.js?v=5"></script>
+<script src="js/jogo/entrada.js?v=5"></script>
+<script src="js/jogo/som.js?v=5"></script>
+<script src="js/jogo/partida.js?v=5"></script>
+<script src="js/main.js?v=5"></script>
 </body>
 </html>

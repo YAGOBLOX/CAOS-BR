@@ -30,4 +30,12 @@
       cores: ['#ff3b6b', '#ffd23b', '#ff3b6b', '#2fd0ff']
     }
   };
+
+  /* combinações de cores (só visual; a física é a mesma) */
+  P.Pipas.variantes = [
+    { nome: 'Curica vermelha e amarela', cores: ['#ff3b6b', '#ffd23b', '#ff3b6b', '#ffb21f'] },
+    { nome: 'Azul e branca', cores: ['#2f6bff', '#ffffff', '#2f6bff', '#e8f1ff'] },
+    { nome: 'Verde e amarela', cores: ['#1fb04a', '#ffd23b', '#1fb04a', '#2f6bff'] },
+    { nome: 'Roxa e rosa', cores: ['#8a3dff', '#ff7ac8', '#8a3dff', '#ffd1ee'] }
+  ];
 })();
