@@ -10,10 +10,10 @@
     this.cfg = cfg;
     this.cena = new P.Cena({ seed: 11 });
     this.cam = new P.Camera();
-    this.jog = { x: 0, z: 0, yaw: 0, pitch: 0.42, vx: 0, vz: 0, bob: 0, fase: 0 };
+    this.jog = { x: 0, z: 0, yaw: 0, pitch: 0.42, vx: 0, vz: 0, bob: 0, fase: 0, offYaw: 0, trYaw: 0 };
     this.terceira = false;
     this.pausado = false;
-    this.t = 0; this.shake = 0; this.dica = 10;
+    this.t = 0; this.shake = 0; this.dica = 12; this.caiu = false;
     this.reiniciar();
   }
 
@@ -46,7 +46,7 @@
     var pote = lista[Math.floor(Math.random() * lista.length)];
     var x = 26, z = 0, D = [0, 0, 0], E = [0, 0, 0], eye = [x, T.altura(x, z) + 1.65, z];
     maos(eye, 0, 0.5, D, E);
-    var rb = new P.Combatente(this.mundo, { id: 2, nome: 'Robô', pote: pote, mao: D, metros: this.cfg.metros, elevacao: 0.65 });
+    var rb = new P.Combatente(this.mundo, { id: 2, nome: 'Robô', pote: pote, mao: D, metros: this.cfg.metros, elevacao: 0.65, pipa: this.pipaRobo });
     this.robo = { c: rb, x: x, z: z, yaw: 0, pitch: 0.5, fase: 0, vx: 0, vz: 0, tAcao: 2 + Math.random() * 2, dirLat: 1, tMorto: 0, cor: 1 + Math.floor(Math.random() * 3), pote: pote };
   };
 
@@ -54,15 +54,16 @@
     var c = this.cfg;
     this.mundo = new P.Mundo({ vento: { vel: VENTO.vel, dir: 0, rajada: VENTO.rajada, seed: 7 }, umidade: 0 });
     this.mundo.vento.dx = 0; this.mundo.vento.dz = 1;
-    var v = P.Pipas.variantes;
-    this.cores = {}; this.cores[1] = v[(c.corPipa || 0) % v.length].cores;
+    var v = P.Pipas.variantes, L = P.Pipas.lista;
+    this.cores = {}; this.cores[1] = c.cores || v[(c.corPipa || 0) % v.length].cores;
+    this.pipaRobo = L[Math.floor(Math.random() * L.length)];
     this.jog.x = 0; this.jog.z = 0; this.jog.yaw = 0; this.jog.pitch = 0.45;
-    this.eu = new P.Combatente(this.mundo, { id: 1, nome: 'Você', pote: c.pote, mao: this.maoMundo(), metros: c.metros, elevacao: 0.65 });
+    this.eu = new P.Combatente(this.mundo, { id: 1, nome: 'Você', pote: c.pote, mao: this.maoMundo(), metros: c.metros, elevacao: 0.65, pipa: c.pipa });
     this.robo = null;
-    if (c.robo) { this.novoRobo(); this.cores[2] = v[(2 + Math.floor(Math.random() * 2)) % v.length].cores; if (this.cores[2] === this.cores[1]) this.cores[2] = v[3].cores; }
+    if (c.robo) { this.novoRobo(); this.cores[2] = v[Math.floor(Math.random() * v.length)].cores; if (this.cores[2] === this.cores[1]) this.cores[2] = v[(v.indexOf(this.cores[1]) + 2) % v.length].cores; }
     this.evIdx = 0; this.msgs = []; this.banner = null;
     this.placar = { cortou: 0, perdeu: 0 };
-    this.olharPara(this.eu.pipa.p);
+    this.olharPara(this.eu.pipa.p); this.jog.offYaw = 0; this.jog.trYaw = this.jog.yaw;
   };
 
   Partida.prototype.olharPara = function (q) {
@@ -71,11 +72,11 @@
   };
 
   Partida.prototype.relancar = function () {
-    var antigo = this.eu, m = this.mundo;
+    var antigo = this.eu, m = this.mundo; this.caiu = false;
     m.linhas = m.linhas.filter(function (l) { return l.grupo !== 1; });
     m.combatentes = m.combatentes.filter(function (c) { return c !== antigo; });
     this.cena.rabiolas[1] = null;
-    this.eu = new P.Combatente(m, { id: 1, nome: 'Você', pote: this.cfg.pote, mao: this.maoMundo(), metros: Math.min(this.cfg.metros, 60), elevacao: 0.6 });
+    this.eu = new P.Combatente(m, { id: 1, nome: 'Você', pote: this.cfg.pote, mao: this.maoMundo(), metros: Math.min(this.cfg.metros, 60), elevacao: 0.6, pipa: this.cfg.pipa });
     this.olharPara(this.eu.pipa.p);
     this.aviso('Pipa no ar!', '#9be15d');
   };
@@ -95,8 +96,16 @@
     if (e.pausa) { this.pausado = !this.pausado; if (this.aoPausa) this.aoPausa(this.pausado); }
     if (this.pausado) { E.consumir(); return; }
     if (e.camera) this.terceira = !this.terceira;
-    // olhar
-    j.yaw += e.dYaw; j.pitch = Math.max(-1.2, Math.min(1.35, j.pitch + e.dPitch));
+    // câmera: segue a própria pipa; arrastar para os lados desloca o olhar e ele volta sozinho ao soltar
+    var K = this.eu.pipa.p, kdx = K[0] - j.x, kdz = K[2] - j.z, kd = Math.sqrt(kdx * kdx + kdz * kdz);
+    var trY = Math.atan2(kdx, kdz), trP = Math.atan2(K[1] - 1.65, Math.max(3, kd)) - 0.12;
+    trP = Math.max(-0.1, Math.min(0.95, (trP + 0.12) * 0.62 - 0.10));
+    if (this.eu.estado !== 'voando') trP = Math.min(trP, 0.15);
+    j.offYaw = Math.max(-1.3, Math.min(1.3, j.offYaw + e.dYaw));
+    if (!e.arrastando) j.offYaw *= Math.exp(-dt * 0.9);
+    var dY = ang(trY - j.trYaw); j.trYaw += dY * Math.min(1, dt * 3.2);
+    var yawAlvo = j.trYaw + j.offYaw, dd = ang(yawAlvo - j.yaw); j.yaw += dd * Math.min(1, dt * 12);
+    j.pitch += (trP - j.pitch) * Math.min(1, dt * 3.5);
     // andar
     var vel = e.correr ? 5.6 : 2.4, cy = Math.cos(j.yaw), sy = Math.sin(j.yaw);
     var alvoX = (sy * e.mz + cy * e.mx) * vel, alvoZ = (cy * e.mz - sy * e.mx) * vel;
@@ -107,8 +116,10 @@
     // mão e controles do carretel
     var eu = this.eu;
     eu.maoBase = this.maoMundo();
-    eu.entrada.carretel = e.soltar ? 1 : (e.recolher ? -1 : 0);
-    if (e.puxao && eu.puxaT <= 0) { eu.entrada.puxao = true; P.Som.puxao(); }
+    eu.entrada.carretel = e.carretel;
+    if (e.puxao && eu.puxaT <= 0) { eu.puxaForca = e.puxaForca || 2.5; eu.entrada.puxao = true; P.Som.puxao(); }
+    this.caiu = eu.estado === 'caida' || eu.estado === 'cortada';
+    document.body.classList.toggle('caida', this.caiu);
     if (e.relancar) this.relancar();
     if (this.robo) this.pensarRobo(dt);
     m.avancar(dt);
@@ -272,13 +283,22 @@
     ctx.globalAlpha = 1;
     if (eu.estado === 'caida' || eu.estado === 'cortada') {
       ctx.font = '700 ' + Math.round(16 * s) + 'px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
-      ctx.fillText(eu.estado === 'cortada' ? 'Sua pipa foi cortada · aperte R para soltar outra' : 'Pipa no chão · aperte R para soltar outra', W / 2, H * 0.84); ctx.shadowBlur = 0;
+      ctx.fillText(eu.estado === 'cortada' ? 'Sua pipa foi cortada · toque em RELANÇAR' : 'Pipa no chão · toque em RELANÇAR', W / 2, H * 0.84); ctx.shadowBlur = 0;
     } else if (this.dica > 0) {
       ctx.globalAlpha = Math.min(1, this.dica); ctx.font = '600 ' + Math.round(13 * s) + 'px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
-      var tx = P.Entrada.toque ? 'Analógico anda · arraste à direita para olhar · PUXAR dá o puxão · cruze sua linha na do robô' : 'WASD anda · Shift corre · Espaço puxa a linha · Z recolhe · X solta · C câmera · cruze sua linha na do robô';
+      var tx = 'Arraste para CIMA: dar linha  ·  para BAIXO: recolher  ·  arrancada para baixo: DESBICAR';
       ctx.fillText(tx, W / 2, H * 0.9); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     }
     this.desenharBanner(ctx, W, H);
+    var gv = P.Entrada.gestoVis();
+    if (gv) {
+      var gx = gv.x, ga = gv.ay; ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gx, ga - 110); ctx.lineTo(gx, ga + 110); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(gx, ga, 6, 0, 6.283); ctx.fill();
+      ctx.fillStyle = gv.y < ga - 8 ? 'rgba(93,220,122,0.8)' : (gv.y > ga + 8 ? 'rgba(255,170,60,0.85)' : 'rgba(255,255,255,0.5)');
+      ctx.beginPath(); ctx.arc(gx, gv.y, 16, 0, 6.283); ctx.fill();
+      ctx.font = '700 11px system-ui,sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText('+ LINHA', gx, ga - 122); ctx.fillText('RECOLHER', gx, ga + 130);
+    }
     var sv = P.Entrada.stickVis();
     if (sv) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sv.x0, sv.y0, 55, 0, 6.283); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(sv.x, sv.y, 22, 0, 6.283); ctx.fill(); }
     ctx.restore();

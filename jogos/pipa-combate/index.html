@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>PIPA COMBATE</title>
-<link rel="stylesheet" href="css/jogo.css?v=5">
+<link rel="stylesheet" href="css/jogo.css?v=6">
 </head>
 <body>
 <canvas id="tela"></canvas>
@@ -15,21 +15,38 @@
     <div class="caixa-menu">
       <h1>PIPA <span>COMBATE</span></h1>
       <p class="sub">Corte a linha do adversário antes que ele corte a sua.</p>
-      <button class="bt grande" data-ir="escolha">▶ JOGAR</button>
+      <button class="bt grande" data-ir="pipa">▶ JOGAR</button>
       <button class="bt" id="bt-sair-site" style="display:none" onclick="try{parent.closeGame()}catch(e){}">‹ Voltar ao site</button>
     </div>
   </section>
 
-  <!-- ESCOLHA DO POTE E DA PIPA -->
-  <section id="tela-escolha" class="tela">
-    <div class="painel">
-      <header><button class="voltar" data-ir="menu">‹ Voltar</button><h2>Escolha seu pote e sua pipa</h2></header>
-      <h3>Pote de linha</h3>
-      <div id="lista-potes" class="lista-potes"></div>
-      <h3>Pipa</h3>
-      <div id="lista-pipas" class="lista-pipas"></div>
-      <button class="bt grande" id="bt-comecar">▶ COMEÇAR</button>
+  <!-- ESCOLHA DA PIPA -->
+  <section id="tela-pipa" class="tela cheia">
+    <header class="topo"><button class="voltar" data-ir="menu">‹ Voltar</button><h2>Escolha sua pipa</h2><span class="passo">1 / 2</span></header>
+    <div class="duas">
+      <div class="vitrine">
+        <canvas id="retrato" class="retrato"></canvas>
+        <div class="ficha"><h3 id="pp-nome"></h3><p id="pp-desc" class="dica"></p>
+          <div id="pp-notas" class="notas"></div>
+          <div id="pp-cores" class="cores"></div></div>
+      </div>
+      <div id="lista-pipas" class="grade pipas"></div>
     </div>
+    <footer class="rodape-bt"><button class="bt grande" id="bt-linha">ESCOLHER LINHA ▶</button></footer>
+  </section>
+
+  <!-- ESCOLHA DA LINHA -->
+  <section id="tela-linha" class="tela cheia">
+    <header class="topo"><button class="voltar" data-ir="pipa">‹ Pipa</button><h2>Escolha sua linha</h2><span class="passo">2 / 2</span></header>
+    <div class="duas">
+      <div class="vitrine">
+        <canvas id="pote-view" class="retrato"></canvas>
+        <div class="ficha"><h3 id="pt-nome"></h3><p id="pt-sub" class="dica"></p><div id="pt-notas" class="notas"></div>
+          <p class="dica">Arraste o pote para girar.</p></div>
+      </div>
+      <div id="lista-potes" class="grade potes"></div>
+    </div>
+    <footer class="rodape-bt"><button class="bt grande" id="bt-comecar">▶ JOGAR</button></footer>
   </section>
 
   <!-- PAUSA -->
@@ -43,33 +60,29 @@
   </section>
 </div>
 
-<!-- botões de toque -->
+<!-- botões de toque (a pipa se controla arrastando na tela) -->
 <div id="toque">
   <button data-acao="pausa" class="t-pausa">II</button>
   <button data-acao="camera" class="t-camera">CÂM</button>
-  <button data-acao="correr" class="t-correr">CORRER</button>
-  <div class="t-dir">
-    <button data-acao="puxao" class="t-puxao">PUXAR</button>
-    <button data-acao="recolher">RECOLHER</button>
-    <button data-acao="soltar">SOLTAR</button>
-    <button data-acao="relancar" class="t-rel">RELANÇAR</button>
-  </div>
+  <button data-acao="relancar" class="t-rel">RELANÇAR</button>
 </div>
 
-<script src="js/nucleo/util.js?v=5"></script>
-<script src="js/dados/linhas.js?v=5"></script>
-<script src="js/dados/pipas.js?v=5"></script>
-<script src="js/fisica/vento.js?v=5"></script>
-<script src="js/fisica/linha.js?v=5"></script>
-<script src="js/fisica/pipa.js?v=5"></script>
-<script src="js/fisica/mundo.js?v=5"></script>
-<script src="js/fisica/combatente.js?v=5"></script>
-<script src="js/render/terreno.js?v=5"></script>
-<script src="js/render/humano.js?v=5"></script>
-<script src="js/render/cena.js?v=5"></script>
-<script src="js/jogo/entrada.js?v=5"></script>
-<script src="js/jogo/som.js?v=5"></script>
-<script src="js/jogo/partida.js?v=5"></script>
-<script src="js/main.js?v=5"></script>
+<script src="js/nucleo/util.js?v=6"></script>
+<script src="js/dados/linhas.js?v=6"></script>
+<script src="js/dados/pipas.js?v=6"></script>
+<script src="js/fisica/vento.js?v=6"></script>
+<script src="js/fisica/linha.js?v=6"></script>
+<script src="js/fisica/pipa.js?v=6"></script>
+<script src="js/fisica/mundo.js?v=6"></script>
+<script src="js/fisica/combatente.js?v=6"></script>
+<script src="js/render/terreno.js?v=6"></script>
+<script src="js/render/humano.js?v=6"></script>
+<script src="js/render/retrato.js?v=6"></script>
+<script src="js/render/pote3d.js?v=6"></script>
+<script src="js/render/cena.js?v=6"></script>
+<script src="js/jogo/entrada.js?v=6"></script>
+<script src="js/jogo/som.js?v=6"></script>
+<script src="js/jogo/partida.js?v=6"></script>
+<script src="js/main.js?v=6"></script>
 </body>
 </html>

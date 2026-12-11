@@ -15,11 +15,10 @@ HTML/CSS/JS puro, sem build, sem npm, sem bibliotecas. Render 3D próprio em Can
 - Direto: `python3 -m http.server 8765` na raiz do repositório e abrir `http://localhost:8765/jogos/pipa-combate/index.html`.
 
 ## Telas
-Menu → Escolha (lista de potes só com nome/raridade + 4 cores de pipa) → Partida → Pausa.
+Menu → **Pipa** (retrato realista animado de 6 pipas: curica, raia, papagaio, pipa de três varetas, patang, rokkaku; barras de agilidade/estabilidade/tração/velocidade; 6 combinações de cores) → **Linha** (pote 3D giratório em WebGL, arraste para girar; grade de 23 potes com miniaturas 3D e ponto de raridade) → Partida → Pausa.
 
-## Controles
-WASD andar · Shift correr · mouse olhar (trava o ponteiro) · Espaço/clique = **puxão** · Z/Q ou roda para cima = recolher · X/E ou roda para baixo = soltar · R relançar · **C troca primeira/terceira pessoa** · Esc/P pausa.
-Celular: metade esquerda = analógico, direita = olhar; botões PUXAR / RECOLHER / SOLTAR / RELANÇAR / CORRER / CÂM / pausa.
+## Controles (sem botões para empinar)
+Arrastar na tela (dedo ou mouse): **para cima = dar linha** · **para baixo devagar = recolher** · **arrancada rápida para baixo = puxão/desbicar** (força proporcional à velocidade) · para os lados = olhar em volta (a câmera volta a seguir a pipa). Celular: 34 % esquerdo da tela = analógico para andar. Teclado: WASD · Shift · Espaço puxão · Z recolhe · X solta · roda do mouse dá/recolhe · R relança · C câmera · Esc/P pausa. Botões na tela: só pausa, CÂM e RELANÇAR (aparece quando a pipa cai/é cortada).
 
 ## Visual e som
 - **Personagem 3D** (`render/humano.js`): corpo com pernas/braços por cinemática inversa, ciclo de caminhada, cabeça que olha a pipa, pote na mão esquerda e mão direita guiando a linha, animação do puxão. Em primeira pessoa aparecem os braços e o pote; em terceira, o corpo todo. O robô e os figurantes usam o mesmo modelo.
@@ -33,7 +32,9 @@ Celular: metade esquerda = analógico, direita = olhar; botões PUXAR / RECOLHER
 index.html, css/jogo.css, capa.png
 js/nucleo/util.js        namespace PIPA, constantes, ruído, vetores, quaternions
 js/dados/linhas.js       os 23 potes (cada um com nota e fonte); proibida:true = ilegal/perigosa na vida real
-js/dados/pipas.js        pipa de teste (física) + variantes de cor
+js/dados/pipas.js        6 pipas (física, malha e visual por fábrica `criar`) + 6 variantes de cor
+js/render/retrato.js     retrato 2D realista da pipa no menu
+js/render/pote3d.js      potes 3D em WebGL puro (carretel de madeira, plástico, tubo, cone, bobina de aço; fio no shader)
 js/fisica/               vento, linha (corda XPBD), pipa (aerodinâmica), mundo (contatos/desgaste/cortes), combatente
 js/render/terreno.js     relevo, trilhas e ruído do parque
 js/render/humano.js      pessoa 3D (IK, caminhada, pote)
@@ -62,8 +63,11 @@ Física ≈ 4 ms por quadro; o desenho do terreno (malha polar ~2.200 quadrilát
 
 ## Pendências / ideias
 - Testar em celular de verdade (toque, FPS, tela cheia) e ouvir o som de corte num aparelho real.
-- Mais pipas (hoje só a de teste, com 4 cores), mais mapas, modos, placar.
+- Mais mapas, modos, placar. Lagoa, mais figurantes andando e árvores variadas ainda não foram feitos.
 - IA do robô: hoje anda devagar até cruzar a sua linha e dá linha quando a tensão sobe; pode ficar mais esperta.
 
 ## Fontes da pesquisa de linhas
 Wikipedia (Manja; Fighter kite; Kite line), labra.com.br, Gomberg Kites (FK7), my-best-kite.com, Korea JoongAng Daily (fio gardênia), cartilha do Corpo de Bombeiros de MG sobre cerol/linha chilena, lojas indonésias de benang gelasan/ninja. Cada pote tem `nota` e `fonte` em `js/dados/linhas.js`.
+
+## Fontes da pesquisa de pipas e controles (10–11/12/2026)
+Wikipedia (Fighter kite), canaltech (dicas de Pipa Combate: comandos dibicar/puxar/descarregar), playgama (Patang Baaz: tunka/kheench/dheel), tipos regionais de pipa (papagaio, curica, raia, pandorga, arraia...). Testes: `node testes/pipas.js` (voo de cada pipa), `testes/pote3d.html` (galeria dos potes; precisa de servidor e WebGL).

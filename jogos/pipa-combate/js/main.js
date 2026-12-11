@@ -3,7 +3,7 @@
   var P = window.PIPA;
   var $ = function (id) { return document.getElementById(id); };
   var canvas = $('tela');
-  var estado = { modo: 'menu', partida: null, fundo: null, ultimo: 0, cfg: null, pote: 'vera-cruz-10', corPipa: 0 };
+  var estado = { modo: 'menu', partida: null, fundo: null, ultimo: 0, cfg: null, pote: 'vera-cruz-10', pipa: 'curica', corPipa: 0, viewer: null };
   var ROT = { comum: 'comum', incomum: 'incomum', rara: 'rara', 'muito rara': 'muito rara', lendaria: 'lendária' };
 
   /* ───── telas ───── */
@@ -15,7 +15,8 @@
     P.Entrada.ativo = (nome === 'jogo');
     // dentro do site: esconde a barra do site durante a partida e mostra o botão de voltar no menu
     try { if (parent !== window) { parent.postMessage({ caos: 'partida', on: nome === 'jogo' || nome === 'pausa' }, '*'); var sb = $('bt-sair-site'); if (sb) sb.style.display = ''; } } catch (e) {}
-    if (nome !== 'jogo') P.Entrada.liberarPonteiro();
+    if (nome === 'pipa') requestAnimationFrame(function () { atualizarPipa(); desenharMiniaturasPipas(); });
+    if (nome === 'linha' && !estado.viewer) { requestAnimationFrame(function () { estado.viewer = P.Pote3D.criar($('pote-view')); atualizarPote(); }); }
     if (nome !== 'jogo' && P.Som && P.Som.serrando) P.Som.serrando(0);
   }
   document.addEventListener('click', function (e) {
@@ -23,36 +24,75 @@
     if (b) { if (estado.modo === 'pausa' || estado.modo === 'jogo') estado.partida = null; ir(b.getAttribute('data-ir')); }
   });
 
-  /* ───── escolha do pote e da pipa (sem detalhes, só a lista) ───── */
-  function montarEscolha() {
-    var lp = $('lista-potes'), ordem = P.Linhas.ORDEM_RARIDADE;
-    var lista = P.Linhas.lista.slice().sort(function (a, b) { return ordem[a.raridade] - ordem[b.raridade] || a.preco - b.preco; });
-    lp.innerHTML = '';
-    lista.forEach(function (p) {
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'pt' + (p.id === estado.pote ? ' sel' : ''); b.setAttribute('data-id', p.id);
-      b.innerHTML = '<i style="background:' + p.cor + ';color:' + p.cor + '"></i><span>' + p.nome + '<br><em>' + (ROT[p.raridade] || p.raridade) + '</em></span>';
-      b.onclick = function () { estado.pote = p.id; Array.prototype.forEach.call(lp.children, function (c) { c.classList.toggle('sel', c === b); }); };
-      lp.appendChild(b);
-    });
+  /* ───── escolha da pipa (retrato realista) e da linha (pote 3D) ───── */
+  var NOTAS = [['agilidade', 'Agilidade'], ['estabilidade', 'Estabilidade'], ['tracao', 'Tração'], ['velocidade', 'Velocidade']];
+  function barras(el, lista) {
+    el.innerHTML = lista.map(function (n) { return '<div class="nota"><b>' + n[0] + '</b><i><u style="width:' + Math.round(Math.max(0.05, Math.min(1, n[1])) * 100) + '%"></u></i></div>'; }).join('');
+  }
+  function defPipa() { return P.Pipas.por(estado.pipa) || P.Pipas.lista[0]; }
+  function montarPipas() {
     var li = $('lista-pipas'); li.innerHTML = '';
-    P.Pipas.variantes.forEach(function (v, i) {
-      var c = v.cores, b = document.createElement('button'); b.type = 'button'; b.className = 'pp' + (i === estado.corPipa ? ' sel' : '');
-      b.innerHTML = '<svg viewBox="0 0 26 30"><polygon points="13,1 25,13 13,13" fill="' + c[0] + '"/><polygon points="25,13 13,29 13,13" fill="' + c[1] + '"/><polygon points="13,29 1,13 13,13" fill="' + c[2] + '"/><polygon points="1,13 13,1 13,13" fill="' + c[3] + '"/></svg>' + v.nome;
-      b.onclick = function () { estado.corPipa = i; Array.prototype.forEach.call(li.children, function (x) { x.classList.toggle('sel', x === b); }); };
+    P.Pipas.lista.forEach(function (d) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'cartao' + (d.id === estado.pipa ? ' sel' : ''); b.setAttribute('data-id', d.id);
+      b.innerHTML = '<canvas></canvas><span>' + d.nome + '</span>';
+      b.onclick = function () { estado.pipa = d.id; Array.prototype.forEach.call(li.children, function (c) { c.classList.toggle('sel', c === b); }); atualizarPipa(); };
       li.appendChild(b);
     });
+    atualizarPipa(); desenharMiniaturasPipas();
+  }
+  function desenharMiniaturasPipas() {
+    var li = $('lista-pipas');
+    Array.prototype.forEach.call(li.children, function (b) {
+      var d = P.Pipas.por(b.getAttribute('data-id')), cv = b.firstChild; if (!cv.clientWidth) return;
+      P.Retrato.pipa(cv, d, P.Pipas.variantes[estado.corPipa].cores, 0);
+    });
+  }
+  function atualizarPipa() {
+    var d = defPipa();
+    $('pp-nome').textContent = d.nome + (d.origem ? ' · ' + d.origem : ''); $('pp-desc').textContent = d.descricao || '';
+    barras($('pp-notas'), NOTAS.map(function (n) { return [n[1], (d.notas || {})[n[0]] || 0.5]; }));
+    var c = $('pp-cores'); c.innerHTML = '';
+    P.Pipas.variantes.forEach(function (v, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.title = v.nome; b.className = i === estado.corPipa ? 'sel' : '';
+      b.style.background = 'conic-gradient(' + v.cores[0] + ' 0 25%,' + v.cores[1] + ' 0 50%,' + v.cores[2] + ' 0 75%,' + v.cores[3] + ' 0)';
+      b.onclick = function () { estado.corPipa = i; Array.prototype.forEach.call(c.children, function (x, k) { x.classList.toggle('sel', k === i); }); desenharMiniaturasPipas(); };
+      c.appendChild(b);
+    });
+  }
+  function potesOrdenados() {
+    var ordem = P.Linhas.ORDEM_RARIDADE;
+    return P.Linhas.lista.slice().sort(function (a, b) { return ordem[a.raridade] - ordem[b.raridade] || a.preco - b.preco; });
+  }
+  function montarPotes() {
+    var lp = $('lista-potes'); lp.innerHTML = ''; var fila = [];
+    potesOrdenados().forEach(function (p) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'cartao' + (p.id === estado.pote ? ' sel' : ''); b.setAttribute('data-id', p.id);
+      var rc = P.Linhas.COR_RARIDADE[p.raridade] || '#ccc';
+      b.innerHTML = '<i class="rar" style="background:' + rc + ';color:' + rc + '"></i><img alt="" width="96" height="96"><span>' + p.nome.replace(/\s*\(.*\)/, '') + '</span>';
+      b.onclick = function () { estado.pote = p.id; Array.prototype.forEach.call(lp.children, function (c) { c.classList.toggle('sel', c === b); }); atualizarPote(); };
+      lp.appendChild(b); fila.push([b.querySelector('img'), p]);
+    });
+    // miniaturas 3D geradas aos poucos para não travar a tela
+    var k = 0; (function passo() { for (var n = 0; n < 3 && k < fila.length; n++, k++) { var u = P.Pote3D.disponivel() ? P.Pote3D.miniatura(fila[k][1], 150) : null; if (u) fila[k][0].src = u; else fila[k][0].style.background = fila[k][1].cor; } if (k < fila.length) requestAnimationFrame(passo); })();
+    atualizarPote();
+  }
+  function atualizarPote() {
+    var p = P.Linhas.por(estado.pote), n = P.Linhas.notas(p);
+    $('pt-nome').textContent = p.nome; $('pt-sub').textContent = p.raridade.toUpperCase() + ' · ' + p.origem + ' · ' + p.d.toFixed(2).replace('.', ',') + ' mm · ' + p.fb + ' kgf';
+    $('pt-nome').style.color = P.Linhas.COR_RARIDADE[p.raridade] || '#fff';
+    barras($('pt-notas'), [['Corte', n.corte / 10], ['Força', n.forca / 10], ['Durabilidade', n.durabilidade / 10], ['Leveza', n.leveza / 10]]);
+    if (estado.viewer) estado.viewer.definir(p);
   }
 
   function iniciarPartida() {
-    var pote = P.Linhas.por(estado.pote);
+    var pote = P.Linhas.por(estado.pote), def = defPipa();
     // vento, rajadas e metros de linha são fixos (vento ~22 km/h)
-    estado.cfg = { pote: pote, corPipa: estado.corPipa, metros: Math.min(80, Math.floor(P.Linhas.metros(pote))), robo: true };
+    estado.cfg = { pote: pote, pipa: def, cores: P.Pipas.variantes[estado.corPipa].cores, corPipa: estado.corPipa, metros: Math.min(80, Math.floor(P.Linhas.metros(pote))), robo: true };
     P.Som.ligar();
     estado.partida = new P.Partida(canvas, estado.cfg);
     estado.partida.aoPausa = function (p) { ir(p ? 'pausa' : 'jogo'); };
     P.Entrada.consumir();
     ir('jogo');
-    try { canvas.requestPointerLock && !('ontouchstart' in window) && canvas.requestPointerLock(); } catch (e) {}
   }
 
   /* ───── fundo do menu ───── */
@@ -86,13 +126,16 @@
     if (modo === 'jogo' && estado.partida) { estado.partida.passo(dt); estado.partida.desenhar(dt); }
     else if (modo === 'pausa' && estado.partida) { estado.partida.desenhar(0); }
     else desenharFundo(dt);
+    if (modo === 'pipa') P.Retrato.pipa($('retrato'), defPipa(), P.Pipas.variantes[estado.corPipa].cores, ts / 1000);
+    if (modo === 'linha' && estado.viewer) estado.viewer.quadro(dt);
     requestAnimationFrame(quadro);
   }
 
   function iniciar() {
     P.Entrada.ligar(canvas, $('toque'));
     document.body.classList.toggle('toque', 'ontouchstart' in window || navigator.maxTouchPoints > 0);
-    montarEscolha();
+    montarPipas(); montarPotes();
+    $('bt-linha').onclick = function () { ir('linha'); };
     $('bt-comecar').onclick = iniciarPartida;
     $('bt-continuar').onclick = function () { estado.partida.pausado = false; ir('jogo'); };
     $('bt-reiniciar').onclick = function () { estado.partida.reiniciar(); estado.partida.pausado = false; ir('jogo'); };

@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#1a2a44">
+<div id="g" style="display:grid;grid-template-columns:repeat(8,150px);gap:4px"></div>
+<canvas id="v" style="width:520px;height:520px"></canvas>
+<script src="../js/nucleo/util.js"></script><script src="../js/dados/linhas.js"></script><script src="../js/render/pote3d.js"></script>
+<script>
+var P=PIPA;window.ok=P.Pote3D.disponivel();
+if(ok){P.Linhas.lista.forEach(function(p){var i=new Image();i.src=P.Pote3D.miniatura(p,150);i.title=p.id;document.getElementById('g').appendChild(i);});
+var v=P.Pote3D.criar(document.getElementById('v'));v.definir(P.Linhas.por(location.hash.slice(1)||'vera-cruz-10'));v.quadro(0.5);}
+</script>

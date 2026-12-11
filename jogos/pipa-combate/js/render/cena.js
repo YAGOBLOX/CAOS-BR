@@ -440,89 +440,147 @@
     }
   };
 
-  /* ───── pipa (papagaio de papel com varetas, cabresto e rabiola) ───── */
+  /* ───── pipa (papel de seda, varetas de bambu, cabresto e rabiola) ───── */
   Cena.prototype.pipa = function (ctx, cam, pipa, id, vento, dt, esc, cores) {
-    esc = esc || 3.2;
-    var d = pipa.def, R = pipa.R, sol = this.sol, cs = cores || d.cores, a = this.tmp, b = this.tmp2;
+    esc = esc || 4.4;
+    var d = pipa.def, R = pipa.R, sol = this.sol, cs = cores || P.Pipas.variantes[0].cores, a = this.tmp, b = this.tmp2;
+    var M = P.Pipas.malha(d), v = d.visual, rv = v.rabiola;
     function W(l) { var x = l[0] * esc, y = l[1] * esc, z = l[2] * esc; return [pipa.p[0] + R[0] * x + R[1] * y + R[2] * z, pipa.p[1] + R[3] * x + R[4] * y + R[5] * z, pipa.p[2] + R[6] * x + R[7] * y + R[8] * z]; }
-    var topo = W(d.topo), base = W(d.base), pe = W(d.pontaE), pd = W(d.pontaD), cen = W([0, 0.053, 0.035]), cab = W(d.cabresto);
+    var cab = W(d.cabresto), i, k;
     // sombra no chão
     var gx = pipa.p[0] - sol[0] / sol[1] * pipa.p[1], gz = pipa.p[2] - sol[2] / sol[1] * pipa.p[1];
     if (cam.projetar(gx, T.altura(gx, gz), gz, a)) {
-      var sr = Math.max(2, 0.6 * esc * cam.foco / a[2]);
+      var sr = Math.max(2, 0.6 * esc * d.w * cam.foco / a[2]);
       ctx.fillStyle = 'rgba(15,35,15,0.20)'; ctx.beginPath(); ctx.ellipse(a[0], a[1], sr, sr * 0.3, 0, 0, 6.283); ctx.fill();
     }
-    // rabiola: tiras de pano, simulada só para o desenho
-    var rb = this.rabiolas[id], ancora = W([0, d.base[1], -0.02]);
-    if (!rb) { rb = this.rabiolas[id] = []; for (var i = 0; i < 12; i++) rb.push([ancora[0], ancora[1] - i * 0.14 * esc, ancora[2]]); }
+    // rabiola (só para o desenho)
+    var rb = this.rabiolas[id], ancora = W(M.ancora), seg = rv.seg * esc;
+    if (!rb || rb.length !== rv.n) { rb = this.rabiolas[id] = []; for (i = 0; i < rv.n; i++) rb.push([ancora[0], ancora[1] - i * seg, ancora[2]]); }
     rb[0] = ancora;
     var wx = vento ? vento.dx : 0, wz = vento ? vento.dz : 1, vs = vento ? vento.vel : 5;
-    for (var k = 1; k < rb.length; k++) {
+    for (k = 1; k < rb.length; k++) {
       var q = rb[k];
       q[0] += (wx * vs * 0.1 + (Math.sin(this.t * 5 + k) * 0.25)) * dt - pipa.v[0] * dt * 0.05;
       q[1] -= 1.2 * dt; q[2] += (wz * vs * 0.1 + Math.cos(this.t * 4.3 + k * 1.3) * 0.25) * dt;
-      var p0 = rb[k - 1], dx = q[0] - p0[0], dy = q[1] - p0[1], dz = q[2] - p0[2], L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, seg = 0.14 * esc;
+      var p0 = rb[k - 1], dx = q[0] - p0[0], dy = q[1] - p0[1], dz = q[2] - p0[2], L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
       q[0] = p0[0] + dx / L * seg; q[1] = p0[1] + dy / L * seg; q[2] = p0[2] + dz / L * seg;
     }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     for (var m = 1; m < rb.length; m++) {
       if (!cam.projetar(rb[m - 1][0], rb[m - 1][1], rb[m - 1][2], a) || !cam.projetar(rb[m][0], rb[m][1], rb[m][2], b)) continue;
-      ctx.strokeStyle = cs[(m >> 1) % 4]; ctx.lineWidth = Math.max(2, 0.05 * esc * cam.foco / b[2]) * (1 - m * 0.02);
+      var lw = Math.max(1.8, rv.larg * esc * cam.foco / b[2]) * (1 - m * 0.015);
+      ctx.strokeStyle = rv.estilo === 'fita' ? cs[(m >> 2) % 2 ? 1 : 0] : cs[(m >> 1) % 4]; ctx.lineWidth = lw;
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      if (rv.estilo === 'tiras' && (m & 1) === 0) {                      // lacinhos de pano
+        ctx.strokeStyle = cs[(m >> 1) % 4]; ctx.lineWidth = Math.max(1, lw * 0.55);
+        ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] - lw * 1.3, b[1] + lw * 0.8); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] + lw * 1.3, b[1] + lw * 0.8); ctx.stroke();
+      }
     }
-    // lado da frente é +z do corpo
     var nz = [R[2], R[5], R[8]];
     var vis = (cam.pos[0] - pipa.p[0]) * nz[0] + (cam.pos[1] - pipa.p[1]) * nz[1] + (cam.pos[2] - pipa.p[2]) * nz[2] > 0;
-    // varetas atrás do papel
-    var arco = [], t;
-    for (t = -1; t <= 1.001; t += 0.25) arco.push(W([t * 0.40, 0.053, 0.035 - 0.125 * t * t]));
+    cam.cam(pipa.p[0], pipa.p[1], pipa.p[2], this.tmp3); var zc = Math.max(0.5, this.tmp3[2]);
     var pa = [0, 0, 0], pb = [0, 0, 0], pc = [0, 0, 0];
-    var varetas = (function () {
-      return function (alfa) {
-        ctx.strokeStyle = 'rgba(196,150,84,' + alfa + ')'; ctx.lineWidth = Math.max(1.2, 0.011 * esc * cam.foco / pipa._z);
-        ctx.beginPath(); if (cam.projetar(topo[0], topo[1], topo[2], pa) && cam.projetar(base[0], base[1], base[2], pb)) { ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); }
-        var up = true; for (var z = 0; z < arco.length; z++) { if (cam.projetar(arco[z][0], arco[z][1], arco[z][2], pc)) { if (up) { ctx.moveTo(pc[0], pc[1]); up = false; } else ctx.lineTo(pc[0], pc[1]); } else up = true; }
-        ctx.stroke();
-      };
-    })();
-    cam.cam(pipa.p[0], pipa.p[1], pipa.p[2], this.tmp3); pipa._z = Math.max(0.5, this.tmp3[2]);
-    if (!vis) varetas(0.95);
-    // quatro painéis de papel com sombreamento e translucidez
-    var tris = [[topo, pd, cen, 0], [pd, base, cen, 1], [base, pe, cen, 2], [pe, topo, cen, 3]];
-    var A = [0, 0, 0], B = [0, 0, 0], Cc = [0, 0, 0];
-    for (var tt = 0; tt < 4; tt++) {
-      var T3 = tris[tt];
-      if (!cam.projetar(T3[0][0], T3[0][1], T3[0][2], pa) || !cam.projetar(T3[1][0], T3[1][1], T3[1][2], pb) || !cam.projetar(T3[2][0], T3[2][1], T3[2][2], pc)) continue;
-      var ux = T3[1][0] - T3[0][0], uy = T3[1][1] - T3[0][1], uz = T3[1][2] - T3[0][2], vx = T3[2][0] - T3[0][0], vy = T3[2][1] - T3[0][1], vz = T3[2][2] - T3[0][2];
+    var vareta = function (alfa) {
+      ctx.strokeStyle = 'rgba(196,150,84,' + alfa + ')'; ctx.lineWidth = Math.max(1.2, 0.011 * esc * cam.foco / zc);
+      ctx.beginPath();
+      for (var s = 0; s < M.varetas.length; s++) {
+        var up = true, vp = M.varetas[s];
+        for (var z = 0; z < vp.length; z++) { var wp = W(vp[z]); if (cam.projetar(wp[0], wp[1], wp[2], pc)) { if (up) { ctx.moveTo(pc[0], pc[1]); up = false; } else ctx.lineTo(pc[0], pc[1]); } else up = true; }
+      }
+      ctx.stroke();
+    };
+    if (!vis) vareta(0.95);
+    // painéis de papel, com luz e translucidez
+    var P3 = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], bordaCor = 'rgba(255,255,255,0.75)';
+    for (var tt = 0; tt < M.tris.length; tt++) {
+      var T3 = M.tris[tt], w0 = W(T3.p[0]), w1 = W(T3.p[1]), w2 = W(T3.p[2]);
+      if (!cam.projetar(w0[0], w0[1], w0[2], pa) || !cam.projetar(w1[0], w1[1], w1[2], pb) || !cam.projetar(w2[0], w2[1], w2[2], pc)) continue;
+      var ux = w1[0] - w0[0], uy = w1[1] - w0[1], uz = w1[2] - w0[2], vx = w2[0] - w0[0], vy = w2[1] - w0[1], vz = w2[2] - w0[2];
       var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nzz = ux * vy - uy * vx, nl = Math.sqrt(nx * nx + ny * ny + nzz * nzz) || 1; nx /= nl; ny /= nl; nzz /= nl;
-      if (nx * (cam.pos[0] - T3[0][0]) + ny * (cam.pos[1] - T3[0][1]) + nzz * (cam.pos[2] - T3[0][2]) < 0) { nx = -nx; ny = -ny; nzz = -nzz; }
+      if (nx * (cam.pos[0] - w0[0]) + ny * (cam.pos[1] - w0[1]) + nzz * (cam.pos[2] - w0[2]) < 0) { nx = -nx; ny = -ny; nzz = -nzz; }
       var ld = nx * sol[0] + ny * sol[1] + nzz * sol[2];
-      var col = P.Humano ? P.Humano.mod(cs[T3[3]], ld >= 0 ? 0.66 + 0.46 * ld : 1.16 + 0.22 * Math.min(1, -ld)) : cs[T3[3]];
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.lineTo(pc[0], pc[1]); ctx.closePath(); ctx.fill();
-      // enfeite: triângulo menor mais claro, como o recorte de papel colado na pipa
+      var cor = cs[T3.c % cs.length];
+      ctx.fillStyle = P.Humano.mod(cor, ld >= 0 ? 0.66 + 0.46 * ld : 1.16 + 0.22 * Math.min(1, -ld));
+      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.lineTo(pc[0], pc[1]); ctx.closePath(); ctx.fill();
       var cx = (pa[0] + pb[0] + pc[0]) / 3, cy = (pa[1] + pb[1] + pc[1]) / 3;
-      ctx.fillStyle = 'rgba(255,255,255,0.26)'; ctx.beginPath();
-      ctx.moveTo(cx + (pa[0] - cx) * 0.46, cy + (pa[1] - cy) * 0.46); ctx.lineTo(cx + (pb[0] - cx) * 0.46, cy + (pb[1] - cy) * 0.46); ctx.lineTo(cx + (pc[0] - cx) * 0.46, cy + (pc[1] - cy) * 0.46); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(30,20,20,0.28)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.lineTo(pc[0], pc[1]); ctx.closePath(); ctx.stroke();
+      if (v.enfeite === 'losango' || v.enfeite === 'borda') {
+        var kk = v.enfeite === 'borda' ? 0.72 : 0.46;
+        ctx.fillStyle = 'rgba(255,255,255,' + (v.enfeite === 'borda' ? 0.20 : 0.26) + ')'; ctx.beginPath();
+        ctx.moveTo(cx + (pa[0] - cx) * kk, cy + (pa[1] - cy) * kk); ctx.lineTo(cx + (pb[0] - cx) * kk, cy + (pb[1] - cy) * kk); ctx.lineTo(cx + (pc[0] - cx) * kk, cy + (pc[1] - cy) * kk); ctx.closePath(); ctx.fill();
+      } else if (v.enfeite === 'listras') {
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        for (var ls = 0.75; ls > 0.3; ls -= 0.3) { ctx.beginPath(); ctx.moveTo(cx + (pa[0] - cx) * ls, cy + (pa[1] - cy) * ls); ctx.lineTo(cx + (pb[0] - cx) * ls, cy + (pb[1] - cy) * ls); ctx.lineTo(cx + (pc[0] - cx) * ls, cy + (pc[1] - cy) * ls); ctx.closePath(); ctx.fill(); }
+      }
+      ctx.strokeStyle = 'rgba(30,20,20,0.26)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.lineTo(pc[0], pc[1]); ctx.closePath(); ctx.stroke();
     }
-    // borda de papel dobrada (contorno claro)
-    if (cam.projetar(topo[0], topo[1], topo[2], pa) && cam.projetar(pd[0], pd[1], pd[2], pb) && cam.projetar(base[0], base[1], base[2], pc) && cam.projetar(pe[0], pe[1], pe[2], A)) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = Math.max(1, 0.006 * esc * cam.foco / pipa._z * 2);
-      ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]); ctx.lineTo(pc[0], pc[1]); ctx.lineTo(A[0], A[1]); ctx.closePath(); ctx.stroke();
+    if (v.enfeite === 'estrela') {                                        // estrela de papel colada no meio
+      ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath();
+      for (k = 0; k < 8; k++) { var rr = (k & 1) ? 0.035 : 0.09, an = k * Math.PI / 4, wp = W([M.centro[0] + Math.cos(an) * rr * d.w, M.centro[1] + Math.sin(an) * rr * d.h, 0.04]); if (!cam.projetar(wp[0], wp[1], wp[2], pa)) continue; if (k) ctx.lineTo(pa[0], pa[1]); else ctx.moveTo(pa[0], pa[1]); }
+      ctx.closePath(); ctx.fill();
     }
-    if (vis) varetas(0.38);
-    // cabresto: dois fios do ponto de amarração até as pontas da vareta central
+    // borda de papel dobrada
+    ctx.strokeStyle = bordaCor; ctx.lineWidth = Math.max(1, 0.012 * esc * cam.foco / zc * (v.enfeite === 'borda' ? 1.7 : 1)); ctx.beginPath();
+    var upc = true;
+    for (k = 0; k <= M.cont.length; k++) { var wc = W(M.cont[k % M.cont.length]); if (cam.projetar(wc[0], wc[1], wc[2], pa)) { if (upc) { ctx.moveTo(pa[0], pa[1]); upc = false; } else ctx.lineTo(pa[0], pa[1]); } else upc = true; }
+    ctx.stroke();
+    if (vis) vareta(0.38);
+    // cabresto
     ctx.strokeStyle = 'rgba(240,240,240,0.8)'; ctx.lineWidth = 1;
     if (cam.projetar(cab[0], cab[1], cab[2], pc)) {
       ctx.beginPath();
-      if (cam.projetar(topo[0], topo[1], topo[2], pa)) { ctx.moveTo(pc[0], pc[1]); ctx.lineTo(pa[0], pa[1]); }
-      if (cam.projetar(base[0], base[1], base[2], pb)) { ctx.moveTo(pc[0], pc[1]); ctx.lineTo(pb[0], pb[1]); }
+      for (k = 0; k < M.cabrestoPts.length; k++) { var wb = W(M.cabrestoPts[k]); if (cam.projetar(wb[0], wb[1], wb[2], pa)) { ctx.moveTo(pc[0], pc[1]); ctx.lineTo(pa[0], pa[1]); } }
       ctx.stroke();
     }
     pipa._tela = cam.projetar(pipa.p[0], pipa.p[1], pipa.p[2], a) ? [a[0], a[1], a[2]] : null;
   };
 
   /* ───── quadro completo ───── */
+  /* ───── vida no parque: bando de pássaros, borboletas e pólen no ar ───── */
+  Cena.prototype.vida = function (ctx, cam, vento) {
+    var t = this.t, p = [0, 0, 0], q = [0, 0, 0], i, k;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // bando de pássaros em círculos largos, com batida de asas
+    for (k = 0; k < 2; k++) {
+      var cx0 = k ? -60 : 70, cz0 = k ? 120 : 160, rr = k ? 40 : 55, w = k ? 0.11 : -0.08;
+      for (i = 0; i < 7; i++) {
+        var a = t * w + i * 0.22 + k * 2, x = cx0 + Math.cos(a) * rr + i * 1.3, z = cz0 + Math.sin(a) * rr, y = 34 + k * 9 + Math.sin(t * 0.3 + i) * 3 + i * 0.7;
+        if (!cam.projetar(x, y, z, p)) continue;
+        var s = Math.max(2, 150 / p[2]), fl = Math.sin(t * (7 + i * 0.4) + i * 1.7), hd = -Math.sin(a) * (w > 0 ? 1 : -1);
+        var ca = Math.cos(hd), sa = Math.sin(hd);
+        ctx.strokeStyle = 'rgba(25,30,40,0.85)'; ctx.lineWidth = Math.max(1, s * 0.22);
+        ctx.beginPath(); ctx.moveTo(p[0] - s * ca, p[1] - s * 0.3 * fl - s * sa * 0.2); ctx.quadraticCurveTo(p[0] - s * 0.4, p[1] - s * (0.28 + 0.25 * fl), p[0], p[1]);
+        ctx.quadraticCurveTo(p[0] + s * 0.4, p[1] - s * (0.28 + 0.25 * fl), p[0] + s * ca, p[1] - s * 0.3 * fl + s * sa * 0.2); ctx.stroke();
+      }
+    }
+    // borboletas perto do chão, voando em oito
+    var gy = P.Terreno ? 0 : 0;
+    for (i = 0; i < 6; i++) {
+      var bx = -14 + i * 7.5 + Math.sin(t * 0.5 + i) * 3, bz = 8 + (i % 3) * 7 + Math.cos(t * 0.37 + i * 2) * 3, by = 1.0 + 0.5 * Math.sin(t * 1.3 + i * 3);
+      if (!cam.projetar(bx, by, bz, p) || p[2] > 40) continue;
+      var bs = Math.max(1.5, 14 / p[2]), ba = Math.abs(Math.sin(t * 14 + i * 5)), cor = ['#ffb43b', '#ffffff', '#ff7ab8', '#7ad0ff', '#ffe14b', '#ffffff'][i];
+      ctx.fillStyle = cor; ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.6;
+      ctx.beginPath(); ctx.ellipse(p[0] - bs * 0.5 * ba, p[1], bs * 0.6 * ba + 0.3, bs * 0.8, -0.4, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(p[0] + bs * 0.5 * ba, p[1], bs * 0.6 * ba + 0.3, bs * 0.8, 0.4, 0, 6.283); ctx.fill();
+    }
+    // pólen/fiapos de grama levados pelo vento
+    var vx = vento ? vento.dx : 0, vz = vento ? vento.dz : 1;
+    for (i = 0; i < 40; i++) {
+      var ph = (t * 0.045 + hash(i, 1)) % 1, px = cam.pos[0] + (hash(i, 2) - 0.5) * 36 + vx * (ph - 0.5) * 30, pz = cam.pos[2] + 3 + hash(i, 3) * 34 + vz * (ph - 0.5) * 30, py = 0.4 + hash(i, 4) * 6 + Math.sin(t + i) * 0.3;
+      if (!cam.projetar(px, py, pz, p)) continue;
+      ctx.fillStyle = 'rgba(255,255,235,' + (0.55 * Math.sin(Math.PI * ph)) + ')'; ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(0.8, 5 / p[2]), 0, 6.283); ctx.fill();
+    }
+    ctx.restore();
+  };
+
+  /* acabamento: calor do sol no canto e vinheta suave */
+  Cena.prototype.acabamento = function (ctx, cam) {
+    var w = cam.w, h = cam.h;
+    var g = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.45, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,20,30,0.34)'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    var sx = cam.cam(cam.pos[0] + this.sol[0] * 100, cam.pos[1] + this.sol[1] * 100, cam.pos[2] + this.sol[2] * 100, [0, 0, 0]);
+    if (sx[2] > 0) { var px = w / 2 + sx[0] / sx[2] * cam.foco, py = h / 2 - sx[1] / sx[2] * cam.foco, gg = ctx.createRadialGradient(px, py, 0, px, py, Math.max(w, h) * 0.6); gg.addColorStop(0, 'rgba(255,240,200,0.30)'); gg.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = gg; ctx.fillRect(0, 0, w, h); }
+  };
+
   Cena.prototype.desenhar = function (ctx, cam, mundo, o) {
     o = o || {};
     this.t += o.dt || 0;
@@ -535,7 +593,8 @@
     var itens = [], i;
     var pessoas = o.pessoas || null;
     this.cenario(ctx, cam, this.vento, pessoas);
-    if (!mundo) return;
+    this.vida(ctx, cam, this.vento);
+    if (!mundo) { this.acabamento(ctx, cam); return; }
     for (i = 0; i < mundo.linhas.length; i++) { var l = mundo.linhas[i], mid = l.n >> 1; itens.push({ d: Math.pow(l.X[mid] - cam.pos[0], 2) + Math.pow(l.Y[mid] - cam.pos[1], 2) + Math.pow(l.Z[mid] - cam.pos[2], 2), l: l }); }
     for (i = 0; i < mundo.combatentes.length; i++) { var c = mundo.combatentes[i]; itens.push({ d: Math.pow(c.pipa.p[0] - cam.pos[0], 2) + Math.pow(c.pipa.p[1] - cam.pos[1], 2) + Math.pow(c.pipa.p[2] - cam.pos[2], 2), c: c }); }
     itens.sort(function (a, b) { return b.d - a.d; });
@@ -544,6 +603,7 @@
       else if (!o.semPipas) this.pipa(ctx, cam, itens[i].c.pipa, itens[i].c.id, mundo.vento, o.dt || 0, o.escalaPipa, o.coresPipa ? o.coresPipa[itens[i].c.id] : null);
     }
     this.contatos(ctx, cam, mundo, o.dt || 0);
+    this.acabamento(ctx, cam);
   };
 
   P.Camera = Camera;
