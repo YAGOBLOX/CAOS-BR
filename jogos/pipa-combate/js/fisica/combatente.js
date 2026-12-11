@@ -121,7 +121,7 @@
   Combatente.prototype.puxarGesto = function (dir) {
     var suave = Math.max(0.3, 1 - 1.2 * this.fracTensao());
     this.pend = Math.max(this.pend, 0) - 2.2 * suave;
-    this.puxaDur = 0.55; this.puxaForca = 1.0 * suave; this.entrada.puxao = true;
+    this.puxaDur = 0.55; this.puxaForca = 1.0 * suave; this.entrada.puxao = true; this.puxaTipo = 'puxar';
     var pp = this.pipa;
     if (this.giroT > 0 || this.tDesb > 0) {          // puxar durante giro/desbicada segue a direção do movimento
       var d = this.giroDir, lx = pp.R[0], ly = pp.R[3], lz = pp.R[6];
@@ -136,7 +136,7 @@
   Combatente.prototype.desbicarGesto = function (dir) {
     if (dir) this.giroDir = dir;
     var suave = Math.max(0.35, 1 - 1.3 * this.fracTensao()), pp = this.pipa, d = this.giroDir, forte = this.tSolta > 0 ? 1 : 0;
-    this.puxaDur = 0.26; this.puxaForca = 1.6 * suave; this.entrada.puxao = true; this.tDesb = 0.7;
+    this.puxaDur = 0.26; this.puxaForca = 1.6 * suave; this.entrada.puxao = true; this.tDesb = 0.7; this.puxaTipo = 'desbicar';
     // estalo: a pipa dá um tranco na direção da mão, joga o nariz para o lado e desliza
     var dx = this.maoPos[0] - pp.p[0], dy = this.maoPos[1] - pp.p[1], dz = this.maoPos[2] - pp.p[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     pp.v[0] += dx / l * 2.2 * suave + pp.R[0] * d * 1.4; pp.v[1] += dy / l * 2.2 * suave + pp.R[3] * d * 1.4; pp.v[2] += dz / l * 2.2 * suave + pp.R[6] * d * 1.4;

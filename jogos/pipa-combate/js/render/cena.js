@@ -374,8 +374,16 @@
       }
     }
     // projeta a linha como curva suave (Catmull-Rom) pelos nós, para não aparecer em "gomos"; a ponta da mão pode ser a mão desenhada
+    // suaviza o ziguezague de nós (sobras de oscilação do fio frouxo) antes de traçar a curva: 2 passadas de média 1-2-1
+    var SX = this._sx || (this._sx = new Float32Array(MAXN)), SY = this._sy || (this._sy = new Float32Array(MAXN)), SZ = this._sz || (this._sz = new Float32Array(MAXN)), TX = this._tx || (this._tx = new Float32Array(MAXN)), TY = this._ty || (this._ty = new Float32Array(MAXN)), TZ = this._tz || (this._tz = new Float32Array(MAXN));
+    for (k = 0; k < n; k++) { SX[k] = l.X[k]; SY[k] = l.Y[k]; SZ[k] = l.Z[k]; }
+    if (l.maoVis) { SX[n - 1] = l.maoVis[0]; SY[n - 1] = l.maoVis[1]; SZ[n - 1] = l.maoVis[2]; }
+    for (var sm = 0; sm < 2; sm++) {
+      for (k = 1; k < n - 1; k++) { TX[k] = 0.25 * SX[k - 1] + 0.5 * SX[k] + 0.25 * SX[k + 1]; TY[k] = 0.25 * SY[k - 1] + 0.5 * SY[k] + 0.25 * SY[k + 1]; TZ[k] = 0.25 * SZ[k - 1] + 0.5 * SZ[k] + 0.25 * SZ[k + 1]; }
+      for (k = 1; k < n - 1; k++) { SX[k] = TX[k]; SY[k] = TY[k]; SZ[k] = TZ[k]; }
+    }
     var SUB = 3, tot = (n - 1) * SUB + 1, ps = this._ps || (this._ps = new Float32Array((MAXN * 4) * 3)), pk = this._pk || (this._pk = new Uint8Array(MAXN * 4));
-    function nx(k, c3) { var kk = k < 0 ? 0 : (k > n - 1 ? n - 1 : k); if (c3 === 0) return (kk === n - 1 && l.maoVis) ? l.maoVis[0] : l.X[kk]; if (c3 === 1) return (kk === n - 1 && l.maoVis) ? l.maoVis[1] : l.Y[kk]; return (kk === n - 1 && l.maoVis) ? l.maoVis[2] : l.Z[kk]; }
+    function nx(k, c3) { var kk = k < 0 ? 0 : (k > n - 1 ? n - 1 : k); return c3 === 0 ? SX[kk] : (c3 === 1 ? SY[kk] : SZ[kk]); }
     var m3 = [0, 0, 0];
     for (k = 0; k < tot; k++) {
       var seg = Math.min(n - 2, Math.floor(k / SUB)), u = k / SUB - seg, u2 = u * u, u3 = u2 * u;

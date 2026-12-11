@@ -33,7 +33,25 @@
   };
 
   Partida.prototype.puxaVis = function () {
-    var c = this.eu; return c && c.puxaT > 0 ? Math.sin(Math.PI * (1 - c.puxaT / c.puxaDur)) : 0;
+    var c = this.eu; return c && c.puxaT > 0 && c.puxaTipo !== 'puxar' ? Math.sin(Math.PI * (1 - c.puxaT / c.puxaDur)) : 0;
+  };
+
+  /* animação das mãos nos gestos (só visual): puxar = mão sobe, agarra a linha e puxa para o corpo, duas vezes, com a mão do pote
+     acompanhando; soltar = mão desliza para frente deixando a linha correr; desbicar = tranco curto (ver puxaVis) */
+  function suave(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  Partida.prototype.animMaos = function (dt, D, E) {
+    var a = this.anim, j = this.jog; if (!a) return;
+    a.t += dt; if (a.t >= a.dur) { this.anim = null; return; }
+    var k = a.t / a.dur, sy = Math.sin(j.yaw), cy = Math.cos(j.yaw), sp = Math.sin(j.pitch), cp = Math.cos(j.pitch);
+    var f = [sy * cp, sp, cy * cp], u = [-sy * sp, cp, -cy * sp], r = [cy, 0, -sy], s = 0, s2 = 0;
+    if (a.tipo === 'puxar') {            // dois ciclos "alcança → puxa → volta"
+      var q = (k * 2) % 1, ciclo = q < 0.25 ? suave(q / 0.25) : (q < 0.8 ? 1 - 1.8 * suave((q - 0.25) / 0.55) : -0.8 + 0.8 * suave((q - 0.8) / 0.2));
+      s = ciclo; s2 = -ciclo * 0.5;
+      for (var i = 0; i < 3; i++) { D[i] += f[i] * 0.11 * s + u[i] * 0.09 * s - r[i] * 0.03 * s; E[i] += f[i] * 0.06 * s2 + u[i] * 0.05 * s2; }
+    } else {                              // soltar: a mão vai para frente e sobe, depois volta
+      s = k < 0.35 ? suave(k / 0.35) : (k < 0.55 ? 1 : 1 - suave((k - 0.55) / 0.45));
+      for (var m = 0; m < 3; m++) { D[m] += f[m] * 0.14 * s + u[m] * 0.10 * s + r[m] * 0.02 * s; E[m] -= f[m] * 0.02 * s; }
+    }
   };
 
   Partida.prototype.maoMundo = function () {
@@ -114,8 +132,8 @@
     var eu = this.eu;
     eu.maoBase = this.maoMundo();
     // cada gesto = um comando individual
-    if (e.soltar) eu.soltarGesto(e.dirGesto);
-    if (e.puxar) eu.puxarGesto(e.dirGesto);
+    if (e.soltar) { eu.soltarGesto(e.dirGesto); this.anim = { tipo: 'soltar', t: 0, dur: 0.9 }; }
+    if (e.puxar) { eu.puxarGesto(e.dirGesto); this.anim = { tipo: 'puxar', t: 0, dur: 1.0 }; }
     if (e.desbicar) { eu.desbicarGesto(e.dirGesto); P.Som.puxao(); }
     this.caiu = eu.estado === 'caida' || eu.estado === 'cortada';
     document.body.classList.toggle('caida', this.caiu);
@@ -203,6 +221,7 @@
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     var eye = this.olho(), pul = this.puxaVis(), D = [0, 0, 0], E = [0, 0, 0];
     maos(eye, j.yaw, j.pitch, D, E);
+    this.animMaos(dt, D, E);
     // a mão desenhada vai um pouco para trás no puxão (a física é a da mão de verdade)
     var pd = eu.puxaDir, Dvis = [D[0] + pd[0] * 0.34 * pul, D[1] + pd[1] * 0.34 * pul, D[2] + pd[2] * 0.34 * pul];
     if (eu.linhaMao) eu.linhaMao.maoVis = Dvis;
