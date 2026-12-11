@@ -3,7 +3,7 @@
 (function () {
   var G = window, P = G.PIPA = G.PIPA || {};
   var RAD = Math.PI / 180, T = P.Terreno;
-  var VENTO = { vel: 6, rajada: 0.25 };                     // ~22 km/h, constante em todas as partidas
+  var VENTO = { vel: 5, rajada: 0.25 };                     // ~22 km/h, constante em todas as partidas
 
   function Partida(canvas, cfg) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d');

@@ -83,8 +83,8 @@
     if (this.tDesb > 0) this.tDesb -= dt;
     if (this.giroT > 0) this.giroT -= dt;
     if (this.pend !== 0) {
-      var dirp = this.pend > 0 ? 1 : -1, vm = this.pend > 0 ? 6 : 3, vt = Math.min(vm, Math.sqrt(2 * 10 * Math.abs(this.pend)) + 0.4);
-      this.entrada.carretel = dirp * vt / (this.pend > 0 ? 9 : 3);
+      var dirp = this.pend > 0 ? 1 : -1, vm = this.pend > 0 ? 6 : 2.2 * Math.max(0.25, 1 - 1.3 * this.fracTensao()), vt = Math.min(vm, Math.sqrt(2 * 10 * Math.abs(this.pend)) + 0.4);
+      this.entrada.carretel = dirp * vt / (this.pend > 0 ? 9 : 3);   // soltar até 9 m/s e recolher até 3 m/s no carretel
       this.pend -= this.vCarr * dt;
       if (this.pend * dirp <= 0.02) { this.pend = 0; this.entrada.carretel = 0; }
     }
@@ -103,6 +103,15 @@
     }
   };
 
+  /* fração da resistência da linha em uso agora (0..1): gestos suavizam quando a linha já está no limite */
+  Combatente.prototype.fracTensao = function () {
+    var fb = this.linhaMao ? this.linhaMao.fb : this.pote.fb * 9.81, f = this.ultimaTensaoPipa / (fb || 1);
+    return Math.max(0, Math.min(1, f));
+  };
+  Combatente.prototype.limitarGiro = function (max) {
+    var w = this.pipa.w, l = Math.sqrt(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+    if (l > max) { var k = max / l; w[0] *= k; w[1] *= k; w[2] *= k; }
+  };
   /* SOLTAR: um gesto de baixo para cima solta uma quantidade pequena de linha */
   Combatente.prototype.soltarGesto = function (dir) {
     this.pend = Math.min(this.pend, 0) + 3.0; this.tSolta = 1.3;
@@ -110,24 +119,31 @@
   };
   /* PUXAR: um gesto de cima para baixo é uma puxada (recolhe um pouco e a mão vai para trás, devagar) */
   Combatente.prototype.puxarGesto = function (dir) {
-    this.pend = Math.max(this.pend, 0) - 2.2;
-    this.puxaDur = 0.55; this.puxaForca = 1.2; this.entrada.puxao = true;
+    var suave = Math.max(0.3, 1 - 1.2 * this.fracTensao());
+    this.pend = Math.max(this.pend, 0) - 2.2 * suave;
+    this.puxaDur = 0.55; this.puxaForca = 1.0 * suave; this.entrada.puxao = true;
     var pp = this.pipa;
     if (this.giroT > 0 || this.tDesb > 0) {          // puxar durante giro/desbicada segue a direção do movimento
       var d = this.giroDir, lx = pp.R[0], ly = pp.R[3], lz = pp.R[6];
-      pp.v[0] += lx * d * 2.4; pp.v[1] += ly * d * 2.4 + 0.6; pp.v[2] += lz * d * 2.4;
-      pp.w[0] += pp.R[2] * d * 2.2; pp.w[1] += pp.R[5] * d * 2.2; pp.w[2] += pp.R[8] * d * 2.2;
+      pp.v[0] += lx * d * 1.8 * suave; pp.v[1] += ly * d * 1.8 * suave + 0.4; pp.v[2] += lz * d * 1.8 * suave;
+      pp.w[0] += pp.R[2] * d * 1.8; pp.w[1] += pp.R[5] * d * 1.8; pp.w[2] += pp.R[8] * d * 1.8;
+      this.limitarGiro(5.5);
       this.giroT = Math.max(this.giroT, 0.8);
     }
   };
-  /* DESBICAR: cada toque é uma desbicada; se a linha acabou de ser solta, a pipa gira para o lado do giro */
+  /* DESBICAR: cada toque é uma desbicada: a mão dá um tranco e a pipa estala (dá um "tranco" para o lado e mergulha);
+     se a linha acabou de ser solta, ela GIRA no sentido do giro */
   Combatente.prototype.desbicarGesto = function (dir) {
     if (dir) this.giroDir = dir;
-    this.puxaDur = 0.28; this.puxaForca = 2.2; this.entrada.puxao = true; this.tDesb = 0.7;
-    var pp = this.pipa, d = this.giroDir, forte = this.tSolta > 0 ? 1 : 0.35;
-    pp.w[0] += pp.R[2] * d * 4.2 * forte; pp.w[1] += pp.R[5] * d * 4.2 * forte; pp.w[2] += pp.R[8] * d * 4.2 * forte;
-    pp.w[0] += pp.R[0] * 0.6 * d; pp.w[1] += pp.R[3] * 0.6 * d; pp.w[2] += pp.R[6] * 0.6 * d;
-    if (forte === 1) this.giroT = 1.2;
+    var suave = Math.max(0.35, 1 - 1.3 * this.fracTensao()), pp = this.pipa, d = this.giroDir, forte = this.tSolta > 0 ? 1 : 0;
+    this.puxaDur = 0.26; this.puxaForca = 1.6 * suave; this.entrada.puxao = true; this.tDesb = 0.7;
+    // estalo: a pipa dá um tranco na direção da mão, joga o nariz para o lado e desliza
+    var dx = this.maoPos[0] - pp.p[0], dy = this.maoPos[1] - pp.p[1], dz = this.maoPos[2] - pp.p[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    pp.v[0] += dx / l * 2.2 * suave + pp.R[0] * d * 1.4; pp.v[1] += dy / l * 2.2 * suave + pp.R[3] * d * 1.4; pp.v[2] += dz / l * 2.2 * suave + pp.R[6] * d * 1.4;
+    var ga = 3.6 * suave, gn = forte ? 4.4 : 1.6;
+    pp.w[0] += pp.R[0] * ga * 0.8 + pp.R[2] * d * gn; pp.w[1] += pp.R[3] * ga * 0.8 + pp.R[5] * d * gn; pp.w[2] += pp.R[6] * ga * 0.8 + pp.R[8] * d * gn;
+    this.limitarGiro(5.5);
+    if (forte) this.giroT = 1.2;
   };
 
   Combatente.prototype.amostrarPipa = function (vento, t) {

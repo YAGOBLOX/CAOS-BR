@@ -6,7 +6,7 @@
 ## O que é
 Jogo de **pipa combate** em primeira pessoa, num **parque aberto** (grama com pequenos relevos, trilhas de terra, poucas árvores, bancos, postes, figurantes empinando pipa ao longe, sol e nuvens). O jogador anda e corre, solta, recolhe e "dá puxões" na linha e tenta **cortar a linha do robô** serrando-a com a sua, sem ter a própria cortada. O coração do jogo é o sistema de **potes de linha** (23 tipos reais, de algodão cru a fio de aço), com física de corda, contato, atrito, desgaste, calor e ruptura.
 
-Decisões do dono (09–10/12/2026): **interface mínima** (JOGAR → escolher pote e pipa → jogar), **vento fixo** (6 m/s ≈ 22 km/h, rajadas 25 %, em `partida.js`), **um único mapa**, sem laboratório/matriz/catálogo na interface. As propriedades dos potes continuam valendo na física (para testar).
+Decisões do dono (09–10/12/2026): **interface mínima** (JOGAR → escolher pote e pipa → jogar), **vento fixo** (5 m/s ≈ 18 km/h, rajadas 25 %, em `partida.js`), **um único mapa**, sem laboratório/matriz/catálogo na interface. As propriedades dos potes continuam valendo na física (para testar).
 
 HTML/CSS/JS puro, sem build, sem npm, sem bibliotecas. Render 3D próprio em Canvas 2D (esquerdo: x direita, y cima, z frente; yaw 0 olha para +z).
 
