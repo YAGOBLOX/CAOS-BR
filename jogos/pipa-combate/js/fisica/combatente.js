@@ -19,6 +19,9 @@
     this.puxaT = 0; this.puxaDur = 0.28; this.puxaForca = 2.5;   // curso (m) e duração (s) do puxão
     this.vCarr = 0;                                // velocidade atual do carretel (suavizada)
     this.entrada = { carretel: 0, puxao: false };
+    this.pend = 0;                                 // linha a soltar (+) ou recolher (−) ainda por fazer, em metros (um gesto = uma quantidade fixa)
+    this.giroDir = 1; this.giroT = 0; this.tSolta = 0; this.tDesb = 0;   // giro da pipa: desbicadas somadas a linha solta
+    this.tSolto = 0;
     this.metros = o.metros || 60;
     this.vivo = true;
     this.estado = 'voando';                        // voando | cortada | caida
@@ -54,7 +57,7 @@
   Combatente.prototype.antes = function (dt, mundo) {
     // mão: base + puxão (movimento para trás e volta) + entrada do carretel
     var puxo = 0, vp = 0;
-    if (this.entrada.puxao && this.puxaT <= 0) {
+    if (this.entrada.puxao && this.puxaT <= 0.06) {
       this.puxaT = this.puxaDur; this.entrada.puxao = false;
       // o puxão segue meio a meio a direção da linha (a mão se afasta da pipa) e o "para trás" horizontal
       var pp = this.pipa.p, dx = this.maoPos[0] - pp[0], dy = this.maoPos[1] - pp[1], dz = this.maoPos[2] - pp[2];
@@ -75,6 +78,16 @@
     this.maoVel[0] = (nx - this.maoPos[0]) / dt; this.maoVel[1] = (ny - this.maoPos[1]) / dt; this.maoVel[2] = (nz - this.maoPos[2]) / dt;
     this.maoPos[0] = nx; this.maoPos[1] = ny; this.maoPos[2] = nz;
 
+    // gestos: cada um vira uma quantidade fixa de linha; o carretel desacelera até zerar
+    if (this.tSolta > 0) this.tSolta -= dt;
+    if (this.tDesb > 0) this.tDesb -= dt;
+    if (this.giroT > 0) this.giroT -= dt;
+    if (this.pend !== 0) {
+      var dirp = this.pend > 0 ? 1 : -1, vm = this.pend > 0 ? 6 : 3, vt = Math.min(vm, Math.sqrt(2 * 10 * Math.abs(this.pend)) + 0.4);
+      this.entrada.carretel = dirp * vt / (this.pend > 0 ? 9 : 3);
+      this.pend -= this.vCarr * dt;
+      if (this.pend * dirp <= 0.02) { this.pend = 0; this.entrada.carretel = 0; }
+    }
     var lm = this.linhaMao;
     if (lm) {
       lm.mao = this.maoPos; lm.maoV = this.maoVel;
@@ -88,6 +101,33 @@
     if (lp && lp.prendePipa) {
       this.pipa.pontoCabresto(lp.cab); this.pipa.velCabresto(lp.cabV);
     }
+  };
+
+  /* SOLTAR: um gesto de baixo para cima solta uma quantidade pequena de linha */
+  Combatente.prototype.soltarGesto = function (dir) {
+    this.pend = Math.min(this.pend, 0) + 3.0; this.tSolta = 1.3;
+    if (dir) this.giroDir = dir;
+  };
+  /* PUXAR: um gesto de cima para baixo é uma puxada (recolhe um pouco e a mão vai para trás, devagar) */
+  Combatente.prototype.puxarGesto = function (dir) {
+    this.pend = Math.max(this.pend, 0) - 2.2;
+    this.puxaDur = 0.55; this.puxaForca = 1.2; this.entrada.puxao = true;
+    var pp = this.pipa;
+    if (this.giroT > 0 || this.tDesb > 0) {          // puxar durante giro/desbicada segue a direção do movimento
+      var d = this.giroDir, lx = pp.R[0], ly = pp.R[3], lz = pp.R[6];
+      pp.v[0] += lx * d * 2.4; pp.v[1] += ly * d * 2.4 + 0.6; pp.v[2] += lz * d * 2.4;
+      pp.w[0] += pp.R[2] * d * 2.2; pp.w[1] += pp.R[5] * d * 2.2; pp.w[2] += pp.R[8] * d * 2.2;
+      this.giroT = Math.max(this.giroT, 0.8);
+    }
+  };
+  /* DESBICAR: cada toque é uma desbicada; se a linha acabou de ser solta, a pipa gira para o lado do giro */
+  Combatente.prototype.desbicarGesto = function (dir) {
+    if (dir) this.giroDir = dir;
+    this.puxaDur = 0.28; this.puxaForca = 2.2; this.entrada.puxao = true; this.tDesb = 0.7;
+    var pp = this.pipa, d = this.giroDir, forte = this.tSolta > 0 ? 1 : 0.35;
+    pp.w[0] += pp.R[2] * d * 4.2 * forte; pp.w[1] += pp.R[5] * d * 4.2 * forte; pp.w[2] += pp.R[8] * d * 4.2 * forte;
+    pp.w[0] += pp.R[0] * 0.6 * d; pp.w[1] += pp.R[3] * 0.6 * d; pp.w[2] += pp.R[6] * 0.6 * d;
+    if (forte === 1) this.giroT = 1.2;
   };
 
   Combatente.prototype.amostrarPipa = function (vento, t) {
@@ -104,6 +144,8 @@
       F = [d[0] * T, d[1] * T, d[2] * T];
       this.ultimaTensaoPipa = T;
     } else this.ultimaTensaoPipa = 0;
+    if (this.estado === 'cortada' || (this.linhaPipa !== this.linhaMao)) this.pipa.pesoExtra = Math.min(4, this.pipa.pesoExtra + dt * 1.2);
+    else this.pipa.pesoExtra = 0;
     this.pipa.passo(dt, F);
     if (this.estado === 'voando' && this.pipa.noChao && this.pipa.p[1] < 0.5) this.estado = 'caida';
     else if (this.estado === 'caida' && !this.pipa.noChao) this.estado = this.linhaPipa === this.linhaMao ? 'voando' : 'cortada';

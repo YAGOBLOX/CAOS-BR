@@ -52,20 +52,42 @@
     function esfera(c, ra, col, tipo) { partes.push({ k: 1, a: [c[0], c[1], c[2]], r: ra, c: col, tipo: tipo || 0 }); }
 
     // manga comprida até o pulso, punho de pele
-    function braco(ombro, cotovelo, punho, cr) {
+    function braco(ombro, cotovelo, punho, cr, lado) {
       var dx = punho[0] - cotovelo[0], dy = punho[1] - cotovelo[1], dz = punho[2] - cotovelo[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
       var pul = [punho[0] - dx / l * 0.075, punho[1] - dy / l * 0.075, punho[2] - dz / l * 0.075];
       cap(ombro, cotovelo, 0.037, cr.camisa); cap(cotovelo, pul, 0.032, cr.camisa);
-      cap(pul, punho, 0.03, cr.pele); esfera(punho, 0.04, cr.pele);
+      cap(pul, punho, 0.03, cr.pele);
+      mao(cotovelo, punho, cr, lado);
+    }
+    // mão com palma, quatro dedos curvados em volta da linha/pote e polegar; pele com sombra nas juntas
+    function mao(cotovelo, punho, cr, lado) {
+      var ux = punho[0] - cotovelo[0], uy = punho[1] - cotovelo[1], uz = punho[2] - cotovelo[2], ul = Math.sqrt(ux * ux + uy * uy + uz * uz) || 1;
+      ux /= ul; uy /= ul; uz /= ul;
+      var sx = uz, sz = -ux, sl = Math.sqrt(sx * sx + sz * sz) || 1; sx /= sl; sz /= sl;            // lado (horizontal, perpendicular ao antebraço)
+      var nx = uy * sz, ny = uz * sx - ux * sz, nz = -uy * sx;                                          // normal da palma = u × lado
+      if (ny > 0) { nx = -nx; ny = -ny; nz = -nz; }                                                      // dedos curvam para baixo
+      var pe = [punho[0] + ux * 0.075, punho[1] + uy * 0.075, punho[2] + uz * 0.075];
+      cap(punho, pe, 0.036, cr.pele);
+      var k, off = [-0.027, -0.009, 0.009, 0.027], comp = [0.034, 0.040, 0.037, 0.03];
+      for (k = 0; k < 4; k++) {
+        var o = off[k] * lado, b0 = [pe[0] + sx * o, pe[1], pe[2] + sz * o];
+        var b1 = [b0[0] + ux * comp[k] + nx * 0.014, b0[1] + uy * comp[k] + ny * 0.014, b0[2] + uz * comp[k] + nz * 0.014];
+        var b2 = [b1[0] + ux * 0.012 + nx * comp[k] * 0.75, b1[1] + uy * 0.012 + ny * comp[k] * 0.75, b1[2] + uz * 0.012 + nz * comp[k] * 0.75];
+        cap(b0, b1, 0.0125, cr.pele); cap(b1, b2, 0.0108, mod(cr.pele, 0.93));
+      }
+      var t0 = [punho[0] + ux * 0.03 - sx * 0.032 * lado, punho[1] + uy * 0.03, punho[2] + uz * 0.03 - sz * 0.032 * lado];
+      var t1 = [t0[0] + ux * 0.04 - sx * 0.012 * lado + nx * 0.012, t0[1] + uy * 0.04 + ny * 0.012, t0[2] + uz * 0.04 - sz * 0.012 * lado + nz * 0.012];
+      var t2 = [t1[0] + ux * 0.028 + sx * 0.012 * lado + nx * 0.016, t1[1] + uy * 0.028 + ny * 0.016, t1[2] + uz * 0.028 + sz * 0.012 * lado + nz * 0.016];
+      cap(t0, t1, 0.014, cr.pele); cap(t1, t2, 0.012, cr.pele);
     }
     // ───── braços ─────
-    var cot = [0, 0, 0], mao = [0, 0, 0];
-    ik(sR, est.maoD, 0.30, 0.29, [r[0] * 0.5, -0.9, r[2] * 0.5], cot, mao);
-    braco(sR, cot, mao, cor);
-    var maoDes = [mao[0], mao[1], mao[2]];
+    var cot = [0, 0, 0], maoR = [0, 0, 0];
+    ik(sR, est.maoD, 0.30, 0.29, [r[0] * 0.5, -0.9, r[2] * 0.5], cot, maoR);
+    braco(sR, cot, maoR, cor, 1);
+    var maoDes = [maoR[0], maoR[1], maoR[2]];
     var cot2 = [0, 0, 0], mao2 = [0, 0, 0];
     ik(sL, est.maoE, 0.30, 0.29, [-r[0] * 0.5, -0.9, -r[2] * 0.5], cot2, mao2);
-    braco(sL, cot2, mao2, cor);
+    braco(sL, cot2, mao2, cor, -1);
     // pote de linha na mão esquerda (eixo = direita do corpo)
     var ce = [mao2[0] + f[0] * 0.025, mao2[1] + 0.012, mao2[2] + f[2] * 0.025];
     var e1 = [ce[0] - r[0] * 0.05, ce[1], ce[2] - r[2] * 0.05], e2 = [ce[0] + r[0] * 0.05, ce[1], ce[2] + r[2] * 0.05];

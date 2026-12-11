@@ -99,10 +99,9 @@
     // câmera: segue a própria pipa; arrastar para os lados desloca o olhar e ele volta sozinho ao soltar
     var K = this.eu.pipa.p, kdx = K[0] - j.x, kdz = K[2] - j.z, kd = Math.sqrt(kdx * kdx + kdz * kdz);
     var trY = Math.atan2(kdx, kdz), trP = Math.atan2(K[1] - 1.65, Math.max(3, kd)) - 0.12;
-    trP = Math.max(-0.1, Math.min(0.95, (trP + 0.12) * 0.62 - 0.10));
+    trP = Math.max(-0.1, Math.min(0.95, (trP + 0.12) * 0.72 - 0.08));
     if (this.eu.estado !== 'voando') trP = Math.min(trP, 0.15);
-    j.offYaw = Math.max(-1.3, Math.min(1.3, j.offYaw + e.dYaw));
-    if (!e.arrastando) j.offYaw *= Math.exp(-dt * 0.9);
+    j.offYaw *= Math.exp(-dt * 2);
     var dY = ang(trY - j.trYaw); j.trYaw += dY * Math.min(1, dt * 3.2);
     var yawAlvo = j.trYaw + j.offYaw, dd = ang(yawAlvo - j.yaw); j.yaw += dd * Math.min(1, dt * 12);
     j.pitch += (trP - j.pitch) * Math.min(1, dt * 3.5);
@@ -116,8 +115,10 @@
     // mão e controles do carretel
     var eu = this.eu;
     eu.maoBase = this.maoMundo();
-    eu.entrada.carretel = e.carretel;
-    if (e.puxao && eu.puxaT <= 0) { eu.puxaForca = e.puxaForca || 2.5; eu.entrada.puxao = true; P.Som.puxao(); }
+    // cada gesto = um comando individual
+    if (e.soltar) eu.soltarGesto(e.dirGesto);
+    if (e.puxar) eu.puxarGesto(e.dirGesto);
+    if (e.desbicar) { eu.desbicarGesto(e.dirGesto); P.Som.puxao(); }
     this.caiu = eu.estado === 'caida' || eu.estado === 'cortada';
     document.body.classList.toggle('caida', this.caiu);
     if (e.relancar) this.relancar();
@@ -286,21 +287,31 @@
       ctx.fillText(eu.estado === 'cortada' ? 'Sua pipa foi cortada · toque em RELANÇAR' : 'Pipa no chão · toque em RELANÇAR', W / 2, H * 0.84); ctx.shadowBlur = 0;
     } else if (this.dica > 0) {
       ctx.globalAlpha = Math.min(1, this.dica); ctx.font = '600 ' + Math.round(13 * s) + 'px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 4;
-      var tx = 'Arraste para CIMA: dar linha  ·  para BAIXO: recolher  ·  arrancada para baixo: DESBICAR';
+      var tx = 'Arraste p/ CIMA: soltar linha  ·  p/ BAIXO: puxar  ·  TOQUES: desbicar  ·  solte + desbique = giro';
       ctx.fillText(tx, W / 2, H * 0.9); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     }
     this.desenharBanner(ctx, W, H);
-    var gv = P.Entrada.gestoVis();
-    if (gv) {
-      var gx = gv.x, ga = gv.ay; ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gx, ga - 110); ctx.lineTo(gx, ga + 110); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(gx, ga, 6, 0, 6.283); ctx.fill();
-      ctx.fillStyle = gv.y < ga - 8 ? 'rgba(93,220,122,0.8)' : (gv.y > ga + 8 ? 'rgba(255,170,60,0.85)' : 'rgba(255,255,255,0.5)');
-      ctx.beginPath(); ctx.arc(gx, gv.y, 16, 0, 6.283); ctx.fill();
-      ctx.font = '700 11px system-ui,sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText('+ LINHA', gx, ga - 122); ctx.fillText('RECOLHER', gx, ga + 130);
+    var gv = P.Entrada.gestoVis(), En = P.Entrada;
+    // região dos gestos: contorno discreto no começo da partida
+    if (En.toque && this.dica > 0) {
+      var z = En.zona; ctx.save(); ctx.globalAlpha = Math.min(0.5, this.dica / 4); ctx.setLineDash([8, 7]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.strokeRect(z.x0 * W, z.y0 * H, (z.x1 - z.x0) * W, (z.y1 - z.y0) * H); ctx.restore();
     }
-    var sv = P.Entrada.stickVis();
-    if (sv) { ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sv.x0, sv.y0, 55, 0, 6.283); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(sv.x, sv.y, 22, 0, 6.283); ctx.fill(); }
+    if (gv) {   // rastro do dedo (só feedback)
+      ctx.lineCap = 'round'; ctx.strokeStyle = gv.feito ? 'rgba(255,210,59,0.7)' : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(gv.x0, gv.y0); ctx.lineTo(gv.x, gv.y); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.arc(gv.x, gv.y, 12, 0, 6.283); ctx.fill();
+    }
+    if (En.ult && performance.now() - En.ult.t < 900) {   // texto do último comando
+      var lbl = { soltar: 'SOLTOU LINHA', puxar: 'PUXOU', desbicar: 'DESBICOU' }[En.ult.tipo], k2 = 1 - (performance.now() - En.ult.t) / 900;
+      ctx.globalAlpha = k2; ctx.font = '800 ' + Math.round(17 * s) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(lbl, W * 0.68 + 1, H * 0.58 + 1); ctx.fillStyle = En.ult.tipo === 'soltar' ? '#9be15d' : (En.ult.tipo === 'puxar' ? '#ffb84d' : '#ff6b5a'); ctx.fillText(lbl, W * 0.68, H * 0.58); ctx.globalAlpha = 1; ctx.textAlign = 'start';
+    }
+    if (En.toque || 'ontouchstart' in window) {   // analógico fixo (sempre no mesmo lugar)
+      var sv = En.stickVis(W, H);
+      ctx.fillStyle = 'rgba(10,20,40,0.35)'; ctx.beginPath(); ctx.arc(sv.x0, sv.y0, sv.r, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = sv.ativo ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(sv.x, sv.y, sv.r * 0.42, 0, 6.283); ctx.fill();
+    }
     ctx.restore();
   };
 

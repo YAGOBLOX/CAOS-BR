@@ -21,6 +21,8 @@
     this.noChao = false;
     this.alfa = 0;               // ângulo de ataque médio (rad), para o HUD
     this.rabiolaPts = null;
+    this.pesoExtra = 0;          // pipa solta (linha cortada): cai de forma natural, balançando
+    this.tFlut = 0;
   }
 
   function clFun(p, x) {            // x >= 0
@@ -66,7 +68,7 @@
   /* dt passo fixo; fLinha = força da linha (N, mundo) aplicada no cabresto */
   Pipa.prototype.passo = function (dt, fLinha) {
     var d = this.def, R = this.R, w = this.w, v = this.v, wind = this.vento;
-    var fx = 0, fy = -this.m * P.G, fz = 0, tx = 0, ty = 0, tz = 0;
+    var fx = 0, fy = -this.m * P.G * (1 + this.pesoExtra), fz = 0, tx = 0, ty = 0, tz = 0;
     var rho = P.RHO, i;
     var sumAlfa = 0;
 
@@ -137,6 +139,14 @@
       tx += cy * fLinha[2] - cz * fLinha[1];
       ty += cz * fLinha[0] - cx * fLinha[2];
       tz += cx * fLinha[1] - cy * fLinha[0];
+    }
+
+    /* pipa solta: balança e roda enquanto cai (folha de papel) */
+    if (this.pesoExtra > 0) {
+      this.tFlut += dt;
+      var fa = Math.min(1, this.pesoExtra / 3) * this.m * 0.9;
+      tx += Math.sin(this.tFlut * 3.1 + 1) * fa * 0.35; ty += Math.sin(this.tFlut * 2.3) * fa * 0.25; tz += Math.sin(this.tFlut * 4.1 + 2) * fa * 0.45;
+      var ah = Math.exp(-0.35 * this.pesoExtra * dt); v[0] *= ah; v[2] *= ah;
     }
 
     /* amortecimento angular */

@@ -17,8 +17,15 @@ HTML/CSS/JS puro, sem build, sem npm, sem bibliotecas. Render 3D próprio em Can
 ## Telas
 Menu → **Pipa** (retrato realista animado de 6 pipas: curica, raia, papagaio, pipa de três varetas, patang, rokkaku; barras de agilidade/estabilidade/tração/velocidade; 6 combinações de cores) → **Linha** (pote 3D giratório em WebGL, arraste para girar; grade de 23 potes com miniaturas 3D e ponto de raridade) → Partida → Pausa.
 
-## Controles (sem botões para empinar)
-Arrastar na tela (dedo ou mouse): **para cima = dar linha** · **para baixo devagar = recolher** · **arrancada rápida para baixo = puxão/desbicar** (força proporcional à velocidade) · para os lados = olhar em volta (a câmera volta a seguir a pipa). Celular: 34 % esquerdo da tela = analógico para andar. Teclado: WASD · Shift · Espaço puxão · Z recolhe · X solta · roda do mouse dá/recolhe · R relança · C câmera · Esc/P pausa. Botões na tela: só pausa, CÂM e RELANÇAR (aparece quando a pipa cai/é cortada).
+## Controles (gestos individuais; sem botões para a pipa)
+Cada gesto é UM comando (nada contínuo/automático), só dentro da região `PIPA.Entrada.zona` (frações da tela, hoje x 36–100 %, y 14–97 %; **ajustar quando o dono indicar a região**):
+- arrastar de **baixo para cima** = soltar (+3 m de linha por gesto; repetir para soltar mais);
+- arrastar de **cima para baixo** = puxar (uma puxada: recolhe 2,2 m, mão vai para trás devagar);
+- **toques** repetidos = desbicar (uma desbicada por toque);
+- desbicar logo depois de soltar linha (≤ 1,3 s) faz a pipa **girar**; puxar durante o giro/desbicada empurra a pipa no sentido do giro (lado = inclinação do arrasto ou lado do toque).
+- **Analógico fixo** no canto inferior esquerdo (não aparece onde toca; independente dos gestos).
+Teclado: WASD · Shift · Espaço desbicar · X soltar · Z puxar · roda do mouse (soltar/puxar) · R relança · C câmera · Esc/P pausa. Botões na tela: só pausa, CÂM e RELANÇAR (quando a pipa cai/é cortada).
+Física dos gestos em `fisica/combatente.js` (`soltarGesto`, `puxarGesto`, `desbicarGesto`); teste: `node testes/gestos.js`. Pipa cortada: ganha peso e balanço gradualmente e cai (`node testes/queda.js`). A linha é desenhada como curva suave (Catmull-Rom) e a mão tem palma, dedos e polegar.
 
 ## Visual e som
 - **Personagem 3D** (`render/humano.js`): corpo com pernas/braços por cinemática inversa, ciclo de caminhada, cabeça que olha a pipa, pote na mão esquerda e mão direita guiando a linha, animação do puxão. Em primeira pessoa aparecem os braços e o pote; em terceira, o corpo todo. O robô e os figurantes usam o mesmo modelo.

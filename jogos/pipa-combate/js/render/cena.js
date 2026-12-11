@@ -373,7 +373,18 @@
         }
       }
     }
-    // projeta os nós (a ponta da mão pode ser substituída pela mão desenhada)
+    // projeta a linha como curva suave (Catmull-Rom) pelos nós, para não aparecer em "gomos"; a ponta da mão pode ser a mão desenhada
+    var SUB = 3, tot = (n - 1) * SUB + 1, ps = this._ps || (this._ps = new Float32Array((MAXN * 4) * 3)), pk = this._pk || (this._pk = new Uint8Array(MAXN * 4));
+    function nx(k, c3) { var kk = k < 0 ? 0 : (k > n - 1 ? n - 1 : k); if (c3 === 0) return (kk === n - 1 && l.maoVis) ? l.maoVis[0] : l.X[kk]; if (c3 === 1) return (kk === n - 1 && l.maoVis) ? l.maoVis[1] : l.Y[kk]; return (kk === n - 1 && l.maoVis) ? l.maoVis[2] : l.Z[kk]; }
+    var m3 = [0, 0, 0];
+    for (k = 0; k < tot; k++) {
+      var seg = Math.min(n - 2, Math.floor(k / SUB)), u = k / SUB - seg, u2 = u * u, u3 = u2 * u;
+      for (var c3 = 0; c3 < 3; c3++) {
+        var p0 = nx(seg - 1, c3), p1 = nx(seg, c3), p2 = nx(seg + 1, c3), p3 = nx(seg + 2, c3);
+        m3[c3] = 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3);
+      }
+      if (cam.projetar(m3[0], Math.max(0.02, m3[1]), m3[2], a)) { ps[k * 3] = a[0]; ps[k * 3 + 1] = a[1]; ps[k * 3 + 2] = a[2]; pk[k] = 1; } else pk[k] = 0;
+    }
     var px = this._px || (this._px = new Float32Array(MAXN * 3)), ok = this._ok || (this._ok = new Uint8Array(MAXN));
     for (k = 0; k < n; k++) {
       var X = l.X[k], Y = l.Y[k], Z = l.Z[k];
@@ -383,11 +394,11 @@
     // espessura exagerada de propósito: precisa dar para ver a linha de longe
     for (var pass = 0; pass < 3; pass++) {
       ctx.strokeStyle = pass === 0 ? 'rgba(8,18,36,0.60)' : (pass === 1 ? cor : 'rgba(255,255,255,0.38)');
-      for (k = 0; k < n - 1; k++) {
-        if (!ok[k] || !ok[k + 1]) continue;
-        var z = (px[k * 3 + 2] + px[k * 3 + 5]) * 0.5, wpx = Math.max(2.1, Math.min(5.0, 0.016 * cam.foco / z)) * esp * (l.pote.d > 0.6 ? 1.25 : 1);
+      for (k = 0; k < tot - 1; k++) {
+        if (!pk[k] || !pk[k + 1]) continue;
+        var z = (ps[k * 3 + 2] + ps[k * 3 + 5]) * 0.5, wpx = Math.max(2.1, Math.min(5.0, 0.016 * cam.foco / z)) * esp * (l.pote.d > 0.6 ? 1.25 : 1);
         ctx.lineWidth = pass === 0 ? wpx + 1.8 : (pass === 1 ? wpx : Math.max(0.7, wpx * 0.28));
-        ctx.beginPath(); ctx.moveTo(px[k * 3], px[k * 3 + 1]); ctx.lineTo(px[k * 3 + 3], px[k * 3 + 4]); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ps[k * 3], ps[k * 3 + 1]); ctx.lineTo(ps[k * 3 + 3], ps[k * 3 + 4]); ctx.stroke();
       }
     }
     // trechos muito gastos ou quentes ganham uma marca discreta
