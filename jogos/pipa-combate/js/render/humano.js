@@ -91,9 +91,12 @@
     // pote de linha na mão esquerda (eixo = direita do corpo)
     var ce = [mao2[0] + f[0] * 0.025, mao2[1] + 0.012, mao2[2] + f[2] * 0.025];
     var e1 = [ce[0] - r[0] * 0.05, ce[1], ce[2] - r[2] * 0.05], e2 = [ce[0] + r[0] * 0.05, ce[1], ce[2] + r[2] * 0.05];
-    cap(e1, e2, 0.062, est.corLinha || '#ff8a3d', 1);
-    cap([ce[0] - r[0] * 0.062, ce[1], ce[2] - r[2] * 0.062], [ce[0] - r[0] * 0.062, ce[1], ce[2] - r[2] * 0.062], 0.078, '#8a5a3a', 1);
-    cap([ce[0] + r[0] * 0.062, ce[1], ce[2] + r[2] * 0.062], [ce[0] + r[0] * 0.062, ce[1], ce[2] + r[2] * 0.062], 0.078, '#8a5a3a', 1);
+    if (est.pote && P.Pote3D && P.Pote3D.disponivel()) partes.push({ k: 4, a: [ce[0], ce[1] + 0.085, ce[2]], r: 0.20, pote: est.pote, carr: est.carr || 0, zoff: 0.06 });
+    else {
+      cap(e1, e2, 0.062, est.corLinha || '#ff8a3d', 1);
+      cap([ce[0] - r[0] * 0.062, ce[1], ce[2] - r[2] * 0.062], [ce[0] - r[0] * 0.062, ce[1], ce[2] - r[2] * 0.062], 0.078, '#8a5a3a', 1);
+      cap([ce[0] + r[0] * 0.062, ce[1], ce[2] + r[2] * 0.062], [ce[0] + r[0] * 0.062, ce[1], ce[2] + r[2] * 0.062], 0.078, '#8a5a3a', 1);
+    }
 
     if (!opt.soBracos) {
       // ───── pernas ─────
@@ -118,14 +121,14 @@
       cap(sR, [sR[0] - r[0] * 0.05, sR[1] - 0.02, sR[2] - r[2] * 0.05], 0.06, cor.camisa);
     }
     // fio saindo do pote até a mão que guia
-    partes.push({ k: 3, a: [ce[0], ce[1] + 0.07, ce[2]], b: maoDes, c: est.corLinha || '#ff8a3d' });
+    partes.push({ k: 3, a: [ce[0], ce[1] + 0.17, ce[2]], b: maoDes, c: est.corLinha || '#ff8a3d', carr: est.carr || 0 });
 
     // ordena do mais distante para o mais perto e desenha
     var i2, p, z;
     for (i2 = 0; i2 < partes.length; i2++) {
       p = partes[i2];
       var mx = p.b ? (p.a[0] + p.b[0]) * 0.5 : p.a[0], my = p.b ? (p.a[1] + p.b[1]) * 0.5 : p.a[1], mz = p.b ? (p.a[2] + p.b[2]) * 0.5 : p.a[2];
-      cam.cam(mx, my, mz, C); p.z = C[2];
+      cam.cam(mx, my, mz, C); p.z = C[2] + (p.zoff || 0);
     }
     partes.sort(function (u, v) { return v.z - u.z; });
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -139,7 +142,16 @@
         if (C[2] < NEAR) { var tc = (NEAR - C[2]) / (C2[2] - C[2]); C[0] += (C2[0] - C[0]) * tc; C[1] += (C2[1] - C[1]) * tc; C[2] = NEAR; }
         else if (C2[2] < NEAR) { var td = (NEAR - C2[2]) / (C[2] - C2[2]); C2[0] += (C[0] - C2[0]) * td; C2[1] += (C[1] - C2[1]) * td; C2[2] = NEAR; }
         cam.tela(C, S1); cam.tela(C2, S2);
-        if (p.k === 3) { ctx.strokeStyle = p.c; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.lineTo(S2[0], S2[1]); ctx.stroke(); continue; }
+        if (p.k === 3) {      // fio entre o pote e a mão: grosso, com barriga (curva) e brilho que corre quando a linha é solta/recolhida
+          var zz = Math.max(NEAR, (C[2] + C2[2]) * 0.5), lw = Math.max(3, Math.min(7, 0.011 * cam.foco / zz)), sag = 0.10 * lw * 6 + Math.abs(p.carr || 0) * 3;
+          var mxs = (S1[0] + S2[0]) / 2, mys = (S1[1] + S2[1]) / 2 + sag;
+          ctx.strokeStyle = 'rgba(8,18,36,0.7)'; ctx.lineWidth = lw + 2; ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.quadraticCurveTo(mxs, mys, S2[0], S2[1]); ctx.stroke();
+          ctx.strokeStyle = p.c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.quadraticCurveTo(mxs, mys, S2[0], S2[1]); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = Math.max(1, lw * 0.3);
+          var fl = (G.performance.now() / 1000) * (p.carr || 0) * 0.9;
+          ctx.setLineDash([lw * 3, lw * 5]); ctx.lineDashOffset = -fl * lw * 8; ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.quadraticCurveTo(mxs, mys, S2[0], S2[1]); ctx.stroke(); ctx.setLineDash([]);
+          continue;
+        }
         var w = Math.max(1.5, 2 * p.r * cam.foco / ((C[2] + C2[2]) * 0.5));
         ctx.strokeStyle = mod(p.c, 0.45); ctx.lineWidth = w + 2.2;
         ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.lineTo(S2[0], S2[1]); ctx.stroke();
@@ -147,6 +159,13 @@
         ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.lineTo(S2[0], S2[1]); ctx.stroke();
         ctx.strokeStyle = mod(p.c, 1.28); ctx.lineWidth = Math.max(1, w * 0.3);       // brilho
         var o = w * 0.2; ctx.beginPath(); ctx.moveTo(S1[0] - o, S1[1] - o); ctx.lineTo(S2[0] - o, S2[1] - o); ctx.stroke();
+      } else if (p.k === 4) {   // o pote escolhido, em 3D (sprite renderizado pelo WebGL), girando um pouco quando a linha corre
+        cam.cam(p.a[0], p.a[1], p.a[2], C); if (C[2] < NEAR) continue; cam.tela(C, S1);
+        var im = H.sprite(p.pote);
+        if (im && im.complete && im.naturalWidth) {
+          var sz = p.r * 2 * cam.foco / C[2], vib = Math.sin(G.performance.now() / 45) * Math.min(1, Math.abs(p.carr) / 5) * sz * 0.012;
+          ctx.drawImage(im, S1[0] - sz / 2 + vib, S1[1] - sz * 0.56, sz, sz);
+        }
       } else {
         cam.cam(p.a[0], p.a[1], p.a[2], C);
         if (C[2] < NEAR) continue;
@@ -160,6 +179,13 @@
         }
       }
     }
+  };
+
+  var sprites = {};
+  H.sprite = function (pote) {
+    var im = sprites[pote.id]; if (im) return im;
+    var u = P.Pote3D.miniatura(pote, 256); if (!u) return null;
+    im = new Image(); im.src = u; sprites[pote.id] = im; return im;
   };
 
   /* cabeça com cabelo, olhos e boné */

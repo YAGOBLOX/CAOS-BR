@@ -29,7 +29,7 @@
 
   Partida.prototype.olho = function () {
     var j = this.jog, gy = T.altura(j.x, j.z), amp = Math.min(1, Math.hypot(j.vx, j.vz) / 3);
-    return [j.x, gy + 1.65 + Math.sin(j.bob * 2) * 0.03 * amp - (this.eu ? 0.04 * this.puxaVis() : 0), j.z];
+    return [j.x, gy + 1.65 + Math.sin(j.bob * 2) * 0.03 * amp , j.z];
   };
 
   Partida.prototype.puxaVis = function () {
@@ -63,12 +63,12 @@
     if (c.robo) { this.novoRobo(); this.cores[2] = v[Math.floor(Math.random() * v.length)].cores; if (this.cores[2] === this.cores[1]) this.cores[2] = v[(v.indexOf(this.cores[1]) + 2) % v.length].cores; }
     this.evIdx = 0; this.msgs = []; this.banner = null;
     this.placar = { cortou: 0, perdeu: 0 };
-    this.olharPara(this.eu.pipa.p); this.jog.offYaw = 0; this.jog.trYaw = this.jog.yaw;
+    this.olharPara(this.eu.pipa.p); this.jog.pitch = Math.min(1.1, this.jog.pitch); this.jog.offYaw = 0; this.jog.trYaw = this.jog.yaw;
   };
 
   Partida.prototype.olharPara = function (q) {
     var j = this.jog, dx = q[0] - j.x, dy = q[1] - 1.65, dz = q[2] - j.z;
-    j.yaw = Math.atan2(dx, dz); j.pitch = Math.max(-0.3, Math.min(0.42, Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+    j.yaw = Math.atan2(dx, dz); j.pitch = Math.max(-0.3, Math.min(1.1, Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 0.86 - 0.04));
   };
 
   Partida.prototype.relancar = function () {
@@ -96,15 +96,13 @@
     if (e.pausa) { this.pausado = !this.pausado; if (this.aoPausa) this.aoPausa(this.pausado); }
     if (this.pausado) { E.consumir(); return; }
     if (e.camera) this.terceira = !this.terceira;
-    // câmera: segue a própria pipa; arrastar para os lados desloca o olhar e ele volta sozinho ao soltar
+    // câmera estável: não se mexe com soltar/puxar/desbicar; só gira devagar quando a pipa sai da área central
     var K = this.eu.pipa.p, kdx = K[0] - j.x, kdz = K[2] - j.z, kd = Math.sqrt(kdx * kdx + kdz * kdz);
-    var trY = Math.atan2(kdx, kdz), trP = Math.atan2(K[1] - 1.65, Math.max(3, kd)) - 0.12;
-    trP = Math.max(-0.1, Math.min(0.95, (trP + 0.12) * 0.72 - 0.08));
-    if (this.eu.estado !== 'voando') trP = Math.min(trP, 0.15);
-    j.offYaw *= Math.exp(-dt * 2);
-    var dY = ang(trY - j.trYaw); j.trYaw += dY * Math.min(1, dt * 3.2);
-    var yawAlvo = j.trYaw + j.offYaw, dd = ang(yawAlvo - j.yaw); j.yaw += dd * Math.min(1, dt * 12);
-    j.pitch += (trP - j.pitch) * Math.min(1, dt * 3.5);
+    var trY = Math.atan2(kdx, kdz), trP = Math.max(-0.1, Math.min(1.15, Math.atan2(K[1] - 1.65, Math.max(3, kd)) * 0.86 - 0.04));
+    if (this.eu.estado !== 'voando') trP = Math.min(trP, 0.2);
+    var eY = ang(trY - j.yaw), DZY = 0.38, eP = trP - j.pitch, DZP = 0.14;
+    if (Math.abs(eY) > DZY) j.yaw += (eY - Math.sign(eY) * DZY * 0.6) * Math.min(1, dt * 1.1);
+    if (Math.abs(eP) > DZP) j.pitch += (eP - Math.sign(eP) * DZP * 0.6) * Math.min(1, dt * 1.1);
     // andar
     var vel = e.correr ? 5.6 : 2.4, cy = Math.cos(j.yaw), sy = Math.sin(j.yaw);
     var alvoX = (sy * e.mz + cy * e.mx) * vel, alvoZ = (cy * e.mz - sy * e.mx) * vel;
@@ -196,7 +194,7 @@
 
   Partida.prototype.estJogador = function (eye, Dvis, E, pul) {
     var j = this.jog;
-    return { x: j.x, z: j.z, yaw: j.yaw, pitch: j.pitch, fase: j.fase, vx: j.vx, vz: j.vz, olho: eye, maoD: Dvis, maoE: E, puxa: pul, cor: P.Humano.CORES[0], corLinha: this.eu.pote.cor };
+    return { x: j.x, z: j.z, yaw: j.yaw, pitch: j.pitch, fase: j.fase, vx: j.vx, vz: j.vz, olho: eye, maoD: Dvis, maoE: E, puxa: pul, cor: P.Humano.CORES[0], corLinha: this.eu.pote.cor, pote: this.eu.pote, carr: this.eu.vCarr };
   };
 
   Partida.prototype.desenhar = function (dt) {
@@ -217,12 +215,12 @@
         var rD = [r.D[0] + rd[0] * 0.34 * rp, r.D[1] + rd[1] * 0.34 * rp, r.D[2] + rd[2] * 0.34 * rp];
         if (rr.linhaMao) rr.linhaMao.maoVis = rD;
         if (rr.linhaPipa && rr.linhaPipa !== rr.linhaMao) rr.linhaPipa.maoVis = null;
-        pessoas.push({ est: { x: r.x, z: r.z, yaw: r.yaw, pitch: r.pitch, fase: r.fase, vx: r.vx, vz: r.vz, olho: r.eye, maoD: rD, maoE: r.E, puxa: rp, cor: P.Humano.CORES[r.cor], corLinha: r.pote.cor }, opt: {} });
+        pessoas.push({ est: { x: r.x, z: r.z, yaw: r.yaw, pitch: r.pitch, fase: r.fase, vx: r.vx, vz: r.vz, olho: r.eye, maoD: rD, maoE: r.E, puxa: rp, cor: P.Humano.CORES[r.cor], corLinha: r.pote.cor, pote: r.pote, carr: rr.vCarr }, opt: {} });
       }
     }
     if (this.terceira) pessoas.push({ est: this.estJogador(eye, Dvis, E, pul), opt: {} });
     // câmera
-    var fov = (eu.puxaT > 0 ? 72 : 70) * RAD;
+    var fov = 70 * RAD;
     if (this.terceira) {
       var cp = Math.cos(j.pitch), sp = Math.sin(j.pitch), cy = Math.cos(j.yaw), sy = Math.sin(j.yaw);
       var cx = eye[0] - sy * cp * 3.1 + cy * 0.6, cyy = eye[1] - sp * 3.1 + 0.2, cz = eye[2] - cy * cp * 3.1 - sy * 0.6;
@@ -248,14 +246,6 @@
     var W = this.W, H = this.H, eu = this.eu, t = eu.telemetria(), s = Math.max(0.8, Math.min(1.4, W / 900));
     ctx.save();
     ctx.font = '600 ' + Math.round(13 * s) + 'px system-ui, sans-serif'; ctx.textBaseline = 'top';
-    var x = 12, y = 12, bw = 170 * s, ph = 66 * s;
-    ctx.fillStyle = 'rgba(8,16,30,0.55)'; ctx.fillRect(x - 6, y - 6, bw + 12, ph);
-    ctx.fillStyle = eu.pote.cor; ctx.fillRect(x - 6, y - 6, 4, ph);
-    ctx.fillStyle = '#fff'; ctx.fillText(eu.pote.nome, x + 4, y);
-    var res = eu.linhaMao ? eu.linhaMao.fb : eu.pote.fb * 9.81, f = t.tensao / res;
-    barra(ctx, x + 4, y + 22 * s, bw, 8 * s, f, f > 0.8 ? '#ff4b4b' : (f > 0.55 ? '#ffd23b' : '#5ddc7a'));
-    var integ = eu.linhaPipa ? eu.linhaPipa.integridadeMin() : 1, integM = eu.linhaMao ? eu.linhaMao.integridadeMin() : 1, ig = Math.min(integ, integM);
-    barra(ctx, x + 4, y + 36 * s, bw, 8 * s, ig, ig < 0.4 ? '#ff4b4b' : '#59b6ff');
     // placar
     var tw = 150 * s;
     ctx.fillStyle = 'rgba(8,16,30,0.55)'; ctx.fillRect(W - tw - 12, 6, tw + 6, 30 * s);
@@ -291,21 +281,7 @@
       ctx.fillText(tx, W / 2, H * 0.9); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     }
     this.desenharBanner(ctx, W, H);
-    var gv = P.Entrada.gestoVis(), En = P.Entrada;
-    // região dos gestos: contorno discreto no começo da partida
-    if (En.toque && this.dica > 0) {
-      var z = En.zona; ctx.save(); ctx.globalAlpha = Math.min(0.5, this.dica / 4); ctx.setLineDash([8, 7]); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-      ctx.strokeRect(z.x0 * W, z.y0 * H, (z.x1 - z.x0) * W, (z.y1 - z.y0) * H); ctx.restore();
-    }
-    if (gv) {   // rastro do dedo (só feedback)
-      ctx.lineCap = 'round'; ctx.strokeStyle = gv.feito ? 'rgba(255,210,59,0.7)' : 'rgba(255,255,255,0.4)'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(gv.x0, gv.y0); ctx.lineTo(gv.x, gv.y); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.arc(gv.x, gv.y, 12, 0, 6.283); ctx.fill();
-    }
-    if (En.ult && performance.now() - En.ult.t < 900) {   // texto do último comando
-      var lbl = { soltar: 'SOLTOU LINHA', puxar: 'PUXOU', desbicar: 'DESBICOU' }[En.ult.tipo], k2 = 1 - (performance.now() - En.ult.t) / 900;
-      ctx.globalAlpha = k2; ctx.font = '800 ' + Math.round(17 * s) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(lbl, W * 0.68 + 1, H * 0.58 + 1); ctx.fillStyle = En.ult.tipo === 'soltar' ? '#9be15d' : (En.ult.tipo === 'puxar' ? '#ffb84d' : '#ff6b5a'); ctx.fillText(lbl, W * 0.68, H * 0.58); ctx.globalAlpha = 1; ctx.textAlign = 'start';
-    }
+    var En = P.Entrada;
     if (En.toque || 'ontouchstart' in window) {   // analógico fixo (sempre no mesmo lugar)
       var sv = En.stickVis(W, H);
       ctx.fillStyle = 'rgba(10,20,40,0.35)'; ctx.beginPath(); ctx.arc(sv.x0, sv.y0, sv.r, 0, 6.283); ctx.fill();

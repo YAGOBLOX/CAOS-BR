@@ -23,6 +23,7 @@ Cada gesto é UM comando (nada contínuo/automático), só dentro da região `PI
 - arrastar de **cima para baixo** = puxar (uma puxada: recolhe 2,2 m, mão vai para trás devagar);
 - **toques** repetidos = desbicar (uma desbicada por toque);
 - desbicar logo depois de soltar linha (≤ 1,3 s) faz a pipa **girar**; puxar durante o giro/desbicada empurra a pipa no sentido do giro (lado = inclinação do arrasto ou lado do toque).
+- Câmera estável: só gira devagar quando a pipa sai da área central (zona morta); sem painel de força na tela.
 - **Analógico fixo** no canto inferior esquerdo (não aparece onde toca; independente dos gestos).
 Teclado: WASD · Shift · Espaço desbicar · X soltar · Z puxar · roda do mouse (soltar/puxar) · R relança · C câmera · Esc/P pausa. Botões na tela: só pausa, CÂM e RELANÇAR (quando a pipa cai/é cortada).
 Física dos gestos em `fisica/combatente.js` (`soltarGesto`, `puxarGesto`, `desbicarGesto`); teste: `node testes/gestos.js`. Pipa cortada: ganha peso e balanço gradualmente e cai (`node testes/queda.js`). A linha é desenhada como curva suave (Catmull-Rom) e a mão tem palma, dedos e polegar.
