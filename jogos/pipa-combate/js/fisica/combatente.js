@@ -21,7 +21,7 @@
     this.entrada = { carretel: 0, puxao: false };
     this.pend = 0;                                 // linha a soltar (+) ou recolher (−) ainda por fazer, em metros (um gesto = uma quantidade fixa)
     this.giroDir = 1; this.giroT = 0; this.tSolta = 0; this.tDesb = 0;   // giro da pipa: desbicadas somadas a linha solta
-    this.tSolto = 0;
+    this.tSolto = 0; this.arrancoK = 1.8;
     this.metros = o.metros || 60;
     this.vivo = true;
     this.estado = 'voando';                        // voando | cortada | caida
@@ -81,6 +81,7 @@
     // gestos: cada um vira uma quantidade fixa de linha; o carretel desacelera até zerar
     if (this.tSolta > 0) this.tSolta -= dt;
     if (this.tDesb > 0) this.tDesb -= dt;
+    this.pipa.arranco = this.tDesb > 0 ? this.arrancoK * Math.min(1, this.tDesb / 0.35) : 0;
     if (this.giroT > 0) this.giroT -= dt;
     if (this.pend !== 0) {
       var dirp = this.pend > 0 ? 1 : -1, vm = this.pend > 0 ? 6 : 2.2 * Math.max(0.25, 1 - 1.3 * this.fracTensao()), vt = Math.min(vm, Math.sqrt(2 * 10 * Math.abs(this.pend)) + 0.4);
@@ -142,6 +143,9 @@
     pp.v[0] += dx / l * 2.2 * suave + pp.R[0] * d * 1.4; pp.v[1] += dy / l * 2.2 * suave + pp.R[3] * d * 1.4; pp.v[2] += dz / l * 2.2 * suave + pp.R[6] * d * 1.4;
     var ga = 3.6 * suave, gn = forte ? 4.4 : 1.6;
     pp.w[0] += pp.R[0] * ga * 0.8 + pp.R[2] * d * gn; pp.w[1] += pp.R[3] * ga * 0.8 + pp.R[5] * d * gn; pp.w[2] += pp.R[6] * ga * 0.8 + pp.R[8] * d * gn;
+    // cada desbicada faz a pipa dar um arranco para cima (sobe a cada toque) e libera um pouco de linha para ela correr
+    pp.v[1] += 2.4 * suave; pp.v[0] += pp.R[3] * 0.0;
+    if (this.pend >= 0) this.pend = Math.min(this.pend + 2.0, 5);
     this.limitarGiro(5.5);
     if (forte) this.giroT = 1.2;
   };

@@ -60,7 +60,13 @@
   };
 
   Partida.prototype.novoRobo = function () {
-    var lista = P.Linhas.lista.filter(function (p) { return !p.proibida && p.fb >= 6; });
+    // o robô nunca usa linha melhor que a sua: só potes com corte e força menores ou iguais (e que não arrebentem sozinhos)
+    var meu = P.Linhas.notas(this.cfg.pote);
+    var lista = P.Linhas.lista.filter(function (p) {
+      if (p.proibida || p.fb < 6) return false; var n = P.Linhas.notas(p);
+      return n.corte <= meu.corte && n.forca <= meu.forca + 0.5;
+    });
+    if (!lista.length) lista = P.Linhas.lista.filter(function (p) { return !p.proibida && p.fb >= 6; }).sort(function (a, b) { return P.Linhas.notas(a).corte - P.Linhas.notas(b).corte; }).slice(0, 4);
     var pote = lista[Math.floor(Math.random() * lista.length)];
     var x = 26, z = 0, D = [0, 0, 0], E = [0, 0, 0], eye = [x, T.altura(x, z) + 1.65, z];
     maos(eye, 0, 0.5, D, E);
@@ -165,12 +171,13 @@
       var alvoX = eu.pipa.p[0] + (r.dirLat > 0 ? 7 : -7), dx = alvoX - c.pipa.p[0];
       // anda devagar e dá linha quando a tensão sobe, para não arrebentar a própria linha
       var tel = c.telemetria(), fr = tel.tensao / (c.linhaMao ? c.linhaMao.fb : 1e9);
-      var vmax = Math.min(1.8, this.t * 0.5), passo = Math.max(-vmax, Math.min(vmax, dx * 0.3));
+      // nos primeiros 40 s o robô só empina (dá tempo de você subir a pipa)
+      var vmax = Math.max(0, Math.min(1.3, (this.t - 40) * 0.2)), passo = Math.max(-vmax, Math.min(vmax, dx * 0.3));
       if (fr > 0.5) passo = 0; else if (fr > 0.35) passo *= 0.4;
       var nx = Math.max(-70, Math.min(70, r.x + passo * dt));
       r.vx = (nx - r.x) / dt; r.vz = 0; r.x = nx;
       var dh = (eu.pipa.p[1] + 6) - c.pipa.p[1];
-      c.entrada.carretel = fr > 0.45 ? 1 : (dh > 6 ? -1 : (dh < -6 ? 1 : 0));
+      c.entrada.carretel = fr > 0.45 ? 1 : (dh > 6 ? 1 : (dh < -6 ? -1 : 0));   // robô mais baixo que a sua pipa: dá linha; mais alto: recolhe
       if (r.tAcao <= 0) { c.entrada.puxao = true; r.tAcao = 2.5 + Math.random() * 3; if (Math.random() < 0.35) r.dirLat = -r.dirLat; }
       c.puxaForca = 2.5;
     }

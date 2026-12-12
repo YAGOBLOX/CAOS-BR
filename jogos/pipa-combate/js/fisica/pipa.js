@@ -21,6 +21,7 @@
     this.noChao = false;
     this.alfa = 0;               // ângulo de ataque médio (rad), para o HUD
     this.rabiolaPts = null;
+    this.arranco = 0;            // 0..1: arranco para cima logo depois de desbicar (em múltiplos do peso)
     this.pesoExtra = 0;          // pipa solta (linha cortada): cai de forma natural, balançando
     this.tFlut = 0;
   }
@@ -68,7 +69,7 @@
   /* dt passo fixo; fLinha = força da linha (N, mundo) aplicada no cabresto */
   Pipa.prototype.passo = function (dt, fLinha) {
     var d = this.def, R = this.R, w = this.w, v = this.v, wind = this.vento;
-    var fx = 0, fy = -this.m * P.G * (1 + this.pesoExtra), fz = 0, tx = 0, ty = 0, tz = 0;
+    var fx = 0, fy = -this.m * P.G * (1 + this.pesoExtra) + this.m * P.G * (this.arranco || 0), fz = 0, tx = 0, ty = 0, tz = 0;
     var rho = P.RHO, i;
     var sumAlfa = 0;
 
