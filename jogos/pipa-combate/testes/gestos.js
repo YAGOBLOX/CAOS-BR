@@ -12,3 +12,4 @@ c.puxarGesto(1); rodar(2); est('1 puxar (-2,2 m)');
 c.soltarGesto(1); var wmax = 0; c.desbicarGesto(1); for (var i = 0; i < 6; i++) { rodar(0.25); wmax = Math.max(wmax, Math.hypot.apply(null, c.pipa.w)); if (i % 2) c.desbicarGesto(1); }
 console.log('giro: w máx', wmax.toFixed(1), 'rad/s'); est('após desbicadas');
 c.puxarGesto(1); rodar(1); est('puxar durante giro'); rodar(8); est('8 s depois');
+for (var q = 0; q < 6; q++) { rodar(5); est('+' + (8 + 5 * (q + 1)) + ' s'); }
