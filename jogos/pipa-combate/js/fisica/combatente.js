@@ -84,8 +84,8 @@
     this.pipa.arranco = this.tDesb > 0 ? this.arrancoK * Math.min(1, this.tDesb / 0.35) : 0;
     if (this.giroT > 0) this.giroT -= dt;
     if (this.pend !== 0) {
-      var dirp = this.pend > 0 ? 1 : -1, vm = this.pend > 0 ? 6 : 2.2 * Math.max(0.25, 1 - 1.3 * this.fracTensao()), vt = Math.min(vm, Math.sqrt(2 * 10 * Math.abs(this.pend)) + 0.4);
-      this.entrada.carretel = dirp * vt / (this.pend > 0 ? 9 : 3);   // soltar até 9 m/s e recolher até 3 m/s no carretel
+      var dirp = this.pend > 0 ? 1 : -1, vm = this.pend > 0 ? 7 : 4.6 * Math.max(0.3, 1 - 1.3 * this.fracTensao()), vt = Math.min(vm, Math.sqrt(2 * 10 * Math.abs(this.pend)) + 0.4);
+      this.entrada.carretel = dirp * vt / (this.pend > 0 ? 9 : 5);   // soltar até 9 m/s e recolher até 3 m/s no carretel
       this.pend -= this.vCarr * dt;
       if (this.pend * dirp <= 0.02) { this.pend = 0; this.entrada.carretel = 0; }
     }
@@ -93,8 +93,8 @@
     if (lm) {
       lm.mao = this.maoPos; lm.maoV = this.maoVel;
       // carretel com limite humano: recolhe até 3 m/s (puxando linha mão sobre mão), solta até 9 m/s; rampa de 14 m/s²
-      var alvo = this.entrada.carretel > 0 ? this.entrada.carretel * 9 : this.entrada.carretel * 3;
-      var dv = alvo - this.vCarr, mx = 14 * dt;
+      var alvo = this.entrada.carretel > 0 ? this.entrada.carretel * 9 : this.entrada.carretel * 5;
+      var dv = alvo - this.vCarr, mx = 22 * dt;
       this.vCarr += dv > mx ? mx : (dv < -mx ? -mx : dv);
       lm.vCarretel = this.vCarr;
     }
@@ -115,13 +115,19 @@
   };
   /* SOLTAR: um gesto de baixo para cima solta uma quantidade pequena de linha */
   Combatente.prototype.soltarGesto = function (dir) {
-    this.pend = Math.min(this.pend, 0) + 3.0; this.tSolta = 1.3;
+    this.pend = Math.min(this.pend, 0) + 4.0; this.tSolta = 1.3;
+    // a pipa "corre" para longe da mão quando a linha é solta
+    var pp = this.pipa, dx = pp.p[0] - this.maoPos[0], dy = pp.p[1] - this.maoPos[1], dz = pp.p[2] - this.maoPos[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    pp.v[0] += dx / l * 1.6; pp.v[1] += dy / l * 1.6; pp.v[2] += dz / l * 1.6;
     if (dir) this.giroDir = dir;
   };
   /* PUXAR: um gesto de cima para baixo é uma puxada (recolhe um pouco e a mão vai para trás, devagar) */
   Combatente.prototype.puxarGesto = function (dir) {
     var suave = Math.max(0.3, 1 - 1.2 * this.fracTensao());
-    this.pend = Math.max(this.pend, 0) - 2.2 * suave;
+    this.pend = Math.max(this.pend, 0) - 4.5 * suave;
+    // a pipa vem na direção da mão a cada puxada
+    var q = this.pipa, ex = this.maoPos[0] - q.p[0], ey = this.maoPos[1] - q.p[1], ez = this.maoPos[2] - q.p[2], el = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1;
+    q.v[0] += ex / el * 2.0 * suave; q.v[1] += ey / el * 2.0 * suave + 0.8 * suave; q.v[2] += ez / el * 2.0 * suave;
     this.puxaDur = 0.55; this.puxaForca = 1.0 * suave; this.entrada.puxao = true; this.puxaTipo = 'puxar';
     var pp = this.pipa;
     if (this.giroT > 0 || this.tDesb > 0) {          // puxar durante giro/desbicada segue a direção do movimento
@@ -135,13 +141,15 @@
   /* DESBICAR: cada toque é uma desbicada: a mão dá um tranco e a pipa estala (dá um "tranco" para o lado e mergulha);
      se a linha acabou de ser solta, ela GIRA no sentido do giro */
   Combatente.prototype.desbicarGesto = function (dir) {
+    var forte = this.tSolta > 0 ? 1 : 0;
     if (dir) this.giroDir = dir;
-    var suave = Math.max(0.35, 1 - 1.3 * this.fracTensao()), pp = this.pipa, d = this.giroDir, forte = this.tSolta > 0 ? 1 : 0;
+    else if (!forte && !(this.giroT > 0)) this.giroDir = -(this.giroDir || 1);   // toques seguidos: a pipa balança para um lado e para o outro (sobe em zigue-zague)
+    var suave = Math.max(0.35, 1 - 1.3 * this.fracTensao()), pp = this.pipa, d = this.giroDir;
     this.puxaDur = 0.26; this.puxaForca = 1.6 * suave; this.entrada.puxao = true; this.tDesb = 0.7; this.puxaTipo = 'desbicar';
     // estalo: a pipa dá um tranco na direção da mão, joga o nariz para o lado e desliza
     var dx = this.maoPos[0] - pp.p[0], dy = this.maoPos[1] - pp.p[1], dz = this.maoPos[2] - pp.p[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
-    pp.v[0] += dx / l * 2.2 * suave + pp.R[0] * d * 1.4; pp.v[1] += dy / l * 2.2 * suave + pp.R[3] * d * 1.4; pp.v[2] += dz / l * 2.2 * suave + pp.R[6] * d * 1.4;
-    var ga = 3.6 * suave, gn = forte ? 4.4 : 1.6;
+    pp.v[0] += dx / l * 2.2 * suave + pp.R[0] * d * 6.5; pp.v[1] += dy / l * 2.2 * suave + pp.R[3] * d * 6.5; pp.v[2] += dz / l * 2.2 * suave + pp.R[6] * d * 6.5;
+    var ga = 2.4 * suave, gn = forte ? 4.4 : 0.7;
     pp.w[0] += pp.R[0] * ga * 0.8 + pp.R[2] * d * gn; pp.w[1] += pp.R[3] * ga * 0.8 + pp.R[5] * d * gn; pp.w[2] += pp.R[6] * ga * 0.8 + pp.R[8] * d * gn;
     // cada desbicada faz a pipa dar um arranco para cima (sobe a cada toque) e libera um pouco de linha para ela correr
     pp.v[1] += 2.4 * suave; pp.v[0] += pp.R[3] * 0.0;

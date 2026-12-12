@@ -58,7 +58,7 @@ testes/                  scripts Node/Playwright (veja abaixo); testes/ensaio.js
 - Linha: nós a cada ~1,5 m; restrições de distância exatas (Thomas). Contato entre segmentos só vale se o cruzamento dos segmentos reais estiver dentro dos dois (tolerância 0,03), lado do contato persistente; atrito de Coulomb; força normal N = λ/dt².
 - Desgaste da linha: `dInteg = KW·N·s·dt·abr·fino/(resAbr·d)`; abrasividade = base + cobertura (cerol/vidro) × direção × (1 − 0,5·umidade); revestimento gasta com N·s; calor = μ·N·s/d² (fios de Dyneema/nylon derretem; é o que faz o Dyneema perder para algodão barato, como relatado por fontes).
 - Ruptura: tensão > resistência × integridade (× umidade) ou integridade < 4 %. Evento `{tipo:'corte', causa:'corte'|'tensao', ...}`.
-- Pipa: estável a ~60–68° de elevação com 3–8 m/s de vento; puxar a linha a faz subir/disparar; 11 m/s já arrebenta linha. Recolhe a 3 m/s, solta a 9 m/s, rampa de 14 m/s².
+- Pipa: estável a ~60–68° de elevação com 3–8 m/s de vento; puxar a linha a faz subir/disparar; 11 m/s já arrebenta linha. Recolhe a 5 m/s, solta a 9 m/s, rampa de 22 m/s².
 - Equilíbrio (`node testes/matriz.js`): topo = aço, kevlar, chilena, tar afegão, fio coreano gardênia, cerol; fundo = algodão cru, seda, nylon lazer, Dyneema.
 
 ## Testes
@@ -86,3 +86,9 @@ Wikipedia (Fighter kite), canaltech (dicas de Pipa Combate: comandos dibicar/pux
 - Mapa: grama mais densa e em duas cores (base escura, ponta clara) e skyline de cidade ao longe (`Cena.skyline`).
 - Teste automático de partida: `node testes/piloto.js <segundos> <pote> <pipa> pe|cel|pc` (Playwright; capturas em /tmp/claude-0/shots/piloto_*).
 - Pesquisa: Wikipedia (Fighter kite), kiteplans.org, playgama (Patang Baaz), App Store (Pipa Combate 3D), VICE Brasil, canaltech.
+
+## v13 (12/12/2026)
+- Desbicar: toques seguidos balançam a pipa para um lado e para o outro (zigue-zague, sobe), sem círculo grande; giro só logo depois de soltar linha. Teste: `node testes/desbica.js`.
+- Puxar: recolhe 4,5 m (até 5 m/s) e a pipa vem na direção da mão. Soltar: +4 m e a pipa corre para longe.
+- Linha mais fina (1,1–2,4 px) e fio entre as mãos mais fino; pipa desenhada 7× (antes 4,4×).
+- Removidos os marcadores (anel/seta) da pipa do robô e da própria pipa.

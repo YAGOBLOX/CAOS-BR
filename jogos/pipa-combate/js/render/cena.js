@@ -428,8 +428,8 @@
       ctx.strokeStyle = pass === 0 ? 'rgba(8,18,36,0.60)' : (pass === 1 ? cor : 'rgba(255,255,255,0.38)');
       for (k = 0; k < tot - 1; k++) {
         if (!pk[k] || !pk[k + 1]) continue;
-        var z = (ps[k * 3 + 2] + ps[k * 3 + 5]) * 0.5, wpx = Math.max(2.1, Math.min(5.0, 0.016 * cam.foco / z)) * esp * (l.pote.d > 0.6 ? 1.25 : 1);
-        ctx.lineWidth = pass === 0 ? wpx + 1.8 : (pass === 1 ? wpx : Math.max(0.7, wpx * 0.28));
+        var z = (ps[k * 3 + 2] + ps[k * 3 + 5]) * 0.5, wpx = Math.max(1.1, Math.min(2.4, 0.008 * cam.foco / z)) * esp * (l.pote.d > 0.6 ? 1.25 : 1);
+        ctx.lineWidth = pass === 0 ? wpx + 0.9 : (pass === 1 ? wpx : Math.max(0.7, wpx * 0.28));
         ctx.beginPath(); ctx.moveTo(ps[k * 3], ps[k * 3 + 1]); ctx.lineTo(ps[k * 3 + 3], ps[k * 3 + 4]); ctx.stroke();
       }
     }
@@ -485,7 +485,7 @@
 
   /* ───── pipa (papel de seda, varetas de bambu, cabresto e rabiola) ───── */
   Cena.prototype.pipa = function (ctx, cam, pipa, id, vento, dt, esc, cores) {
-    esc = esc || 4.4;
+    esc = esc || 7.0;
     var d = pipa.def, R = pipa.R, sol = this.sol, cs = cores || P.Pipas.variantes[0].cores, a = this.tmp, b = this.tmp2;
     var M = P.Pipas.malha(d), v = d.visual, rv = v.rabiola;
     function W(l) { var x = l[0] * esc, y = l[1] * esc, z = l[2] * esc; return [pipa.p[0] + R[0] * x + R[1] * y + R[2] * z, pipa.p[1] + R[3] * x + R[4] * y + R[5] * z, pipa.p[2] + R[6] * x + R[7] * y + R[8] * z]; }

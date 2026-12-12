@@ -143,7 +143,7 @@
         else if (C2[2] < NEAR) { var td = (NEAR - C2[2]) / (C[2] - C2[2]); C2[0] += (C[0] - C2[0]) * td; C2[1] += (C[1] - C2[1]) * td; C2[2] = NEAR; }
         cam.tela(C, S1); cam.tela(C2, S2);
         if (p.k === 3) {      // fio entre o pote e a mão: grosso, com barriga (curva) e brilho que corre quando a linha é solta/recolhida
-          var zz = Math.max(NEAR, (C[2] + C2[2]) * 0.5), lw = Math.max(3, Math.min(7, 0.011 * cam.foco / zz)), sag = 0.10 * lw * 6 + Math.abs(p.carr || 0) * 3;
+          var zz = Math.max(NEAR, (C[2] + C2[2]) * 0.5), lw = Math.max(1.6, Math.min(3.2, 0.005 * cam.foco / zz)), sag = 0.10 * lw * 8 + Math.abs(p.carr || 0) * 3;
           var mxs = (S1[0] + S2[0]) / 2, mys = (S1[1] + S2[1]) / 2 + sag;
           ctx.strokeStyle = 'rgba(8,18,36,0.7)'; ctx.lineWidth = lw + 2; ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.quadraticCurveTo(mxs, mys, S2[0], S2[1]); ctx.stroke();
           ctx.strokeStyle = p.c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.quadraticCurveTo(mxs, mys, S2[0], S2[1]); ctx.stroke();

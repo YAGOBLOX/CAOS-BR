@@ -296,11 +296,6 @@
       }
       ctx.textAlign = 'start';
     }
-    marcador(eu.pipa.p, 'rgba(255,255,255,0.6)', '');
-    if (this.robo && this.robo.c.estado === 'voando') {
-      var rp = this.robo.c.pipa.p, dd = Math.round(Math.hypot(rp[0] - this.jog.x, rp[2] - this.jog.z));
-      marcador(rp, 'rgba(255,92,80,0.9)', 'ROBÔ ' + dd + ' m');
-    }
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(W / 2, H / 2, 3, 0, 6.283); ctx.stroke();
     // avisos pequenos
     ctx.textAlign = 'center'; ctx.font = '800 ' + Math.round(20 * s) + 'px system-ui, sans-serif';
