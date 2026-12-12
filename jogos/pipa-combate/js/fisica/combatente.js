@@ -81,6 +81,7 @@
     // gestos: cada um vira uma quantidade fixa de linha; o carretel desacelera até zerar
     if (this.tSolta > 0) this.tSolta -= dt;
     if (this.tDesb > 0) this.tDesb -= dt;
+    if (this.latT > 0) { this.latT -= dt; var q = this.pipa, vl = this.latAc; q.p[0] += vl[0] * dt; q.p[1] += vl[1] * dt; q.p[2] += vl[2] * dt; q.v[0] = q.v[0] * 0.8 + vl[0] * 0.2; q.v[1] = q.v[1] * 0.8 + vl[1] * 0.2; q.v[2] = q.v[2] * 0.8 + vl[2] * 0.2; }
     this.pipa.arranco = this.tDesb > 0 ? this.arrancoK * Math.min(1, this.tDesb / 0.35) : 0;
     if (this.giroT > 0) this.giroT -= dt;
     if (this.pend !== 0) {
@@ -146,14 +147,19 @@
     else if (!forte && !(this.giroT > 0)) this.giroDir = -(this.giroDir || 1);   // toques seguidos: a pipa balança para um lado e para o outro (sobe em zigue-zague)
     var suave = Math.max(0.35, 1 - 1.3 * this.fracTensao()), pp = this.pipa, d = this.giroDir;
     this.puxaDur = 0.26; this.puxaForca = 1.6 * suave; this.entrada.puxao = true; this.tDesb = 0.7; this.puxaTipo = 'desbicar';
-    // estalo: a pipa dá um tranco na direção da mão, joga o nariz para o lado e desliza
+    if (!forte) {
+      // desbicada comum: a pipa é puxada para o lado (um toque para cada lado, em zigue-zague), sem girar, e segue subindo
+      var lx = pp.R[0], ly = pp.R[3], lz = pp.R[6], ll = Math.sqrt(lx * lx + ly * ly + lz * lz) || 1;
+      this.latAc = [lx / ll * d * 12 * suave, ly / ll * d * 12 * suave + 5 * suave, lz / ll * d * 12 * suave]; this.latT = 0.25;
+      pp.w[0] *= 0.2; pp.w[1] *= 0.2; pp.w[2] *= 0.2;
+      this.giroT = 0;
+      return;
+    }
+    // desbicar logo depois de soltar linha: a pipa GIRA
     var dx = this.maoPos[0] - pp.p[0], dy = this.maoPos[1] - pp.p[1], dz = this.maoPos[2] - pp.p[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
-    pp.v[0] += dx / l * 2.2 * suave + pp.R[0] * d * 6.5; pp.v[1] += dy / l * 2.2 * suave + pp.R[3] * d * 6.5; pp.v[2] += dz / l * 2.2 * suave + pp.R[6] * d * 6.5;
-    var ga = 2.4 * suave, gn = forte ? 4.4 : 0.7;
-    pp.w[0] += pp.R[0] * ga * 0.8 + pp.R[2] * d * gn; pp.w[1] += pp.R[3] * ga * 0.8 + pp.R[5] * d * gn; pp.w[2] += pp.R[6] * ga * 0.8 + pp.R[8] * d * gn;
-    // cada desbicada faz a pipa dar um arranco para cima (sobe a cada toque) e libera um pouco de linha para ela correr
-    pp.v[1] += 2.4 * suave; pp.v[0] += pp.R[3] * 0.0;
-    if (this.pend >= 0) this.pend = Math.min(this.pend + 2.0, 5);
+    pp.v[0] += dx / l * 2.2 * suave + pp.R[0] * d * 3; pp.v[1] += dy / l * 2.2 * suave + pp.R[3] * d * 3; pp.v[2] += dz / l * 2.2 * suave + pp.R[6] * d * 3;
+    pp.w[0] += pp.R[2] * d * 4.4; pp.w[1] += pp.R[5] * d * 4.4; pp.w[2] += pp.R[8] * d * 4.4;
+    pp.v[1] += 2.4 * suave;
     this.limitarGiro(5.5);
     if (forte) this.giroT = 1.2;
   };

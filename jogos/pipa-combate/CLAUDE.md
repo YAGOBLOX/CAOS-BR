@@ -92,3 +92,7 @@ Wikipedia (Fighter kite), canaltech (dicas de Pipa Combate: comandos dibicar/pux
 - Puxar: recolhe 4,5 m (até 5 m/s) e a pipa vem na direção da mão. Soltar: +4 m e a pipa corre para longe.
 - Linha mais fina (1,1–2,4 px) e fio entre as mãos mais fino; pipa desenhada 7× (antes 4,4×).
 - Removidos os marcadores (anel/seta) da pipa do robô e da própria pipa.
+
+## v14 (12/12/2026)
+- Desbicar comum NÃO gira: cada toque desloca a pipa ~3 m para um lado (alternando) e ela sobe um pouco (`latAc/latT` em `combatente.js`). Só gira se desbicar logo depois de soltar linha (≤ 1,3 s).
+- Pipa desenhada 12× (antes 7×).

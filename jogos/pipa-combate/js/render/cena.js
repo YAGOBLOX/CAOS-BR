@@ -485,7 +485,7 @@
 
   /* ───── pipa (papel de seda, varetas de bambu, cabresto e rabiola) ───── */
   Cena.prototype.pipa = function (ctx, cam, pipa, id, vento, dt, esc, cores) {
-    esc = esc || 7.0;
+    esc = esc || 12.0;
     var d = pipa.def, R = pipa.R, sol = this.sol, cs = cores || P.Pipas.variantes[0].cores, a = this.tmp, b = this.tmp2;
     var M = P.Pipas.malha(d), v = d.visual, rv = v.rabiola;
     function W(l) { var x = l[0] * esc, y = l[1] * esc, z = l[2] * esc; return [pipa.p[0] + R[0] * x + R[1] * y + R[2] * z, pipa.p[1] + R[3] * x + R[4] * y + R[5] * z, pipa.p[2] + R[6] * x + R[7] * y + R[8] * z]; }
