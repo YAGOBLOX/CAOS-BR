@@ -82,6 +82,7 @@
     if (this.tSolta > 0) this.tSolta -= dt;
     if (this.tDesb > 0) this.tDesb -= dt;
     if (this.latT > 0) { this.latT -= dt; var q = this.pipa, vl = this.latAc; q.p[0] += vl[0] * dt; q.p[1] += vl[1] * dt; q.p[2] += vl[2] * dt; q.v[0] = q.v[0] * 0.8 + vl[0] * 0.2; q.v[1] = q.v[1] * 0.8 + vl[1] * 0.2; q.v[2] = q.v[2] * 0.8 + vl[2] * 0.2; }
+    if (this.tDesb > 0 && !(this.giroT > 0) && this.pipa) { var ka = Math.exp(-14 * dt), ww = this.pipa.w; ww[0] *= ka; ww[1] *= ka; ww[2] *= ka; }   // desbicada comum: não deixa a pipa rodar
     this.pipa.arranco = this.tDesb > 0 ? this.arrancoK * Math.min(1, this.tDesb / 0.35) : 0;
     if (this.giroT > 0) this.giroT -= dt;
     if (this.pend !== 0) {
@@ -147,12 +148,13 @@
     else if (dir) this.giroDir = dir;
     if (false) ;   // toques seguidos: a pipa balança para um lado e para o outro (sobe em zigue-zague)
     var suave = Math.max(0.35, 1 - 1.3 * this.fracTensao()), pp = this.pipa, d = this.giroDir;
+    if (!(this.tDesb > 0) || !this.qRef) this.qRef = pp.q.slice();   // começo de uma sequência de toques: guarda a postura
     this.puxaDur = 0.26; this.puxaForca = 1.6 * suave; this.entrada.puxao = true; this.tDesb = 0.7; this.puxaTipo = 'desbicar';
     if (!forte) {
       // desbicada comum: a pipa é puxada para o lado (um toque para cada lado, em zigue-zague), sem girar, e segue subindo
       // lateral = horizontal, perpendicular à direção mão→pipa (não depende da inclinação da pipa)
       var hx = pp.p[0] - this.maoPos[0], hz = pp.p[2] - this.maoPos[2], hl = Math.sqrt(hx * hx + hz * hz) || 1, lx = hz / hl, ly = 0, lz = -hx / hl, ll = 1;
-      this.latAc = [lx / ll * d * 12 * suave, ly / ll * d * 12 * suave + 5 * suave, lz / ll * d * 12 * suave]; this.latT = 0.25;
+      this.latAc = [lx / ll * d * 12 * suave, ly / ll * d * 12 * suave + 5 * suave, lz / ll * d * 12 * suave]; this.latT = 0.25; this.tDesb = 1.0;
       pp.w[0] *= 0.2; pp.w[1] *= 0.2; pp.w[2] *= 0.2;
       this.giroT = 0;
       return;
@@ -183,6 +185,13 @@
     if (this.estado === 'cortada' || (this.linhaPipa !== this.linhaMao)) this.pipa.pesoExtra = Math.min(4, this.pipa.pesoExtra + dt * 1.2);
     else this.pipa.pesoExtra = 0;
     this.pipa.passo(dt, F);
+    // desbicada comum: a pipa mantém a postura que tinha (balança de lado, mas não rola nem gira)
+    if (this.tDesb > 0 && !(this.giroT > 0) && this.qRef) {
+      var qp = this.pipa.q, qr = this.qRef, dot = qp[0] * qr[0] + qp[1] * qr[1] + qp[2] * qr[2] + qp[3] * qr[3], sg = dot < 0 ? -1 : 1, kk = Math.min(1, 14 * dt), nn = 0, i;
+      for (i = 0; i < 4; i++) { qp[i] = qp[i] * (1 - kk) + qr[i] * sg * kk; nn += qp[i] * qp[i]; }
+      nn = 1 / Math.sqrt(nn); for (i = 0; i < 4; i++) qp[i] *= nn;
+      this.pipa.R = P.q.matriz(qp); this.pipa.w[0] = this.pipa.w[1] = this.pipa.w[2] = 0;
+    }
     if (this.estado === 'voando' && this.pipa.noChao && this.pipa.p[1] < 0.5) this.estado = 'caida';
     else if (this.estado === 'caida' && !this.pipa.noChao) this.estado = this.linhaPipa === this.linhaMao ? 'voando' : 'cortada';
   };
