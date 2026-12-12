@@ -96,3 +96,4 @@ Wikipedia (Fighter kite), canaltech (dicas de Pipa Combate: comandos dibicar/pux
 ## v14 (12/12/2026)
 - Desbicar comum NÃO gira: cada toque desloca a pipa ~3 m para um lado (alternando) e ela sobe um pouco (`latAc/latT` em `combatente.js`). Só gira se desbicar logo depois de soltar linha (≤ 1,3 s).
 - Pipa desenhada 12× (antes 7×).
+- v15: desbicar comum ignora a direção do toque e sempre alterna esquerda/direita; o lado é horizontal e perpendicular à linha (não depende da inclinação da pipa).

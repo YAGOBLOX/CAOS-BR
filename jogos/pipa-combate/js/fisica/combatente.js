@@ -143,13 +143,15 @@
      se a linha acabou de ser solta, ela GIRA no sentido do giro */
   Combatente.prototype.desbicarGesto = function (dir) {
     var forte = this.tSolta > 0 ? 1 : 0;
-    if (dir) this.giroDir = dir;
-    else if (!forte && !(this.giroT > 0)) this.giroDir = -(this.giroDir || 1);   // toques seguidos: a pipa balança para um lado e para o outro (sobe em zigue-zague)
+    if (!forte) this.giroDir = -(this.giroDir || 1);   // desbicada comum: ignora a direção do toque e alterna sempre
+    else if (dir) this.giroDir = dir;
+    if (false) ;   // toques seguidos: a pipa balança para um lado e para o outro (sobe em zigue-zague)
     var suave = Math.max(0.35, 1 - 1.3 * this.fracTensao()), pp = this.pipa, d = this.giroDir;
     this.puxaDur = 0.26; this.puxaForca = 1.6 * suave; this.entrada.puxao = true; this.tDesb = 0.7; this.puxaTipo = 'desbicar';
     if (!forte) {
       // desbicada comum: a pipa é puxada para o lado (um toque para cada lado, em zigue-zague), sem girar, e segue subindo
-      var lx = pp.R[0], ly = pp.R[3], lz = pp.R[6], ll = Math.sqrt(lx * lx + ly * ly + lz * lz) || 1;
+      // lateral = horizontal, perpendicular à direção mão→pipa (não depende da inclinação da pipa)
+      var hx = pp.p[0] - this.maoPos[0], hz = pp.p[2] - this.maoPos[2], hl = Math.sqrt(hx * hx + hz * hz) || 1, lx = hz / hl, ly = 0, lz = -hx / hl, ll = 1;
       this.latAc = [lx / ll * d * 12 * suave, ly / ll * d * 12 * suave + 5 * suave, lz / ll * d * 12 * suave]; this.latT = 0.25;
       pp.w[0] *= 0.2; pp.w[1] *= 0.2; pp.w[2] *= 0.2;
       this.giroT = 0;
