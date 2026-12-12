@@ -79,3 +79,10 @@ Wikipedia (Manja; Fighter kite; Kite line), labra.com.br, Gomberg Kites (FK7), m
 
 ## Fontes da pesquisa de pipas e controles (10–11/12/2026)
 Wikipedia (Fighter kite), canaltech (dicas de Pipa Combate: comandos dibicar/puxar/descarregar), playgama (Patang Baaz: tunka/kheench/dheel), tipos regionais de pipa (papagaio, curica, raia, pandorga, arraia...). Testes: `node testes/pipas.js` (voo de cada pipa), `testes/pote3d.html` (galeria dos potes; precisa de servidor e WebGL).
+
+## v12 (12/12/2026)
+- HUD: marcador da pipa do robô (anel/seta vermelha com distância "ROBÔ n m"); campo de visão 80° e câmera inclinada para mostrar o horizonte; câmera lenta (~1,2 s) depois de um corte.
+- Robô: só empina nos primeiros 22 s e depois se aproxima.
+- Mapa: grama mais densa e em duas cores (base escura, ponta clara) e skyline de cidade ao longe (`Cena.skyline`).
+- Teste automático de partida: `node testes/piloto.js <segundos> <pote> <pipa> pe|cel|pc` (Playwright; capturas em /tmp/claude-0/shots/piloto_*).
+- Pesquisa: Wikipedia (Fighter kite), kiteplans.org, playgama (Patang Baaz), App Store (Pipa Combate 3D), VICE Brasil, canaltech.

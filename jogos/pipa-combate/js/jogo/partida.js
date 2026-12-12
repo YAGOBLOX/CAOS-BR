@@ -92,7 +92,7 @@
 
   Partida.prototype.olharPara = function (q) {
     var j = this.jog, dx = q[0] - j.x, dy = q[1] - 1.65, dz = q[2] - j.z;
-    j.yaw = Math.atan2(dx, dz); j.pitch = Math.max(-0.3, Math.min(1.1, Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 0.86 - 0.04));
+    j.yaw = Math.atan2(dx, dz); j.pitch = Math.max(-0.3, Math.min(1.1, Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * 0.62 - 0.02));
   };
 
   Partida.prototype.relancar = function () {
@@ -119,10 +119,11 @@
     var E = P.Entrada, e = E.ler(), j = this.jog, m = this.mundo;
     if (e.pausa) { this.pausado = !this.pausado; if (this.aoPausa) this.aoPausa(this.pausado); }
     if (this.pausado) { E.consumir(); return; }
+    if (this.lento > 0) { this.lento -= dt; dt *= 0.3 + 0.7 * Math.max(0, 1 - this.lento / 1.2); }   // câmera lenta depois de um corte
     if (e.camera) this.terceira = !this.terceira;
     // câmera estável: não se mexe com soltar/puxar/desbicar; só gira devagar quando a pipa sai da área central
     var K = this.eu.pipa.p, kdx = K[0] - j.x, kdz = K[2] - j.z, kd = Math.sqrt(kdx * kdx + kdz * kdz);
-    var trY = Math.atan2(kdx, kdz), trP = Math.max(-0.1, Math.min(1.15, Math.atan2(K[1] - 1.65, Math.max(3, kd)) * 0.86 - 0.04));
+    var trY = Math.atan2(kdx, kdz), trP = Math.max(-0.1, Math.min(1.15, Math.atan2(K[1] - 1.65, Math.max(3, kd)) * 0.62 - 0.02));
     if (this.eu.estado !== 'voando') trP = Math.min(trP, 0.2);
     var eY = ang(trY - j.yaw), DZY = 0.38, eP = trP - j.pitch, DZP = 0.14;
     if (Math.abs(eY) > DZY) j.yaw += (eY - Math.sign(eY) * DZY * 0.6) * Math.min(1, dt * 1.1);
@@ -196,12 +197,12 @@
     while (this.evIdx < ev.length) {
       var e = ev[this.evIdx++];
       if (e.grupo === 1) {
-        this.placar.perdeu++; this.shake = 0.7;
+        this.placar.perdeu++; this.shake = 0.7; this.lento = 1.2;
         this.banner = { t: 0, dur: 2.8, tipo: 'perdeu', txt: e.causa === 'corte' ? 'LINHA CORTADA!' : 'ARREBENTOU!', sub: 'Aperte R para soltar outra pipa' };
         P.Som.perdeu();
       } else if (e.grupo === 2) {
         if (e.agressor === 1) {
-          this.placar.cortou++; this.shake = 0.8;
+          this.placar.cortou++; this.shake = 0.8; this.lento = 1.2;
           this.banner = { t: 0, dur: 2.6, tipo: 'ganhou', txt: 'CORTOU!', sub: 'Você cortou a pipa do robô · ' + (this.robo ? this.robo.pote.nome : '') };
           P.Som.corte();
         } else this.aviso('A linha do robô arrebentou', '#cfd8ff');
@@ -246,7 +247,7 @@
     }
     if (this.terceira) pessoas.push({ est: this.estJogador(eye, Dvis, E, pul), opt: {} });
     // câmera
-    var fov = 70 * RAD;
+    var fov = 80 * RAD;
     if (this.terceira) {
       var cp = Math.cos(j.pitch), sp = Math.sin(j.pitch), cy = Math.cos(j.yaw), sy = Math.sin(j.yaw);
       var cx = eye[0] - sy * cp * 3.1 + cy * 0.6, cyy = eye[1] - sp * 3.1 + 0.2, cz = eye[2] - cy * cp * 3.1 - sy * 0.6;
@@ -277,18 +278,28 @@
     ctx.fillStyle = 'rgba(8,16,30,0.55)'; ctx.fillRect(W - tw - 12, 6, tw + 6, 30 * s);
     ctx.fillStyle = '#ffd23b'; ctx.textAlign = 'right'; ctx.fillText('Cortes ' + this.placar.cortou + '   ·   Perdas ' + this.placar.perdeu, W - 12, 12);
     ctx.textAlign = 'start';
-    // indicador da pipa: círculo se visível; seta na borda se estiver fora da tela
-    var cc = P.Camera._t2 || (P.Camera._t2 = [0, 0, 0]);
-    this.cam.cam(eu.pipa.p[0], eu.pipa.p[1], eu.pipa.p[2], cc);
-    var sx = W / 2 + cc[0] / Math.max(0.1, cc[2]) * this.cam.foco, sy = H / 2 - cc[1] / Math.max(0.1, cc[2]) * this.cam.foco;
-    if (cc[2] > 0.5 && sx > 20 && sx < W - 20 && sy > 20 && sy < H - 20) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(sx, sy, 28 * s, 0, 6.283); ctx.stroke();
-    } else {
-      var vx = cc[0], vy = cc[1]; if (cc[2] < 0) { vx = -vx; vy = -vy; }
-      var vl = Math.sqrt(vx * vx + vy * vy) || 1; vx /= vl; vy /= vl;
-      var ex = W / 2 + vx * (W / 2 - 36), ey = H / 2 - vy * (H / 2 - 36), an = Math.atan2(-vy, vx);
-      ctx.save(); ctx.translate(ex, ey); ctx.rotate(an); ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.lineTo(-8 * s, -9 * s); ctx.lineTo(-8 * s, 9 * s); ctx.closePath(); ctx.fill(); ctx.restore();
+    // marcadores: círculo sobre a pipa se visível; seta na borda da tela (com distância) se estiver fora
+    var self = this, cc = P.Camera._t2 || (P.Camera._t2 = [0, 0, 0]);
+    function marcador(K, cor, rotulo) {
+      self.cam.cam(K[0], K[1], K[2], cc);
+      var sx = W / 2 + cc[0] / Math.max(0.1, cc[2]) * self.cam.foco, sy = H / 2 - cc[1] / Math.max(0.1, cc[2]) * self.cam.foco;
+      if (cc[2] > 0.5 && sx > 20 && sx < W - 20 && sy > 20 && sy < H - 20) {
+        ctx.strokeStyle = cor; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(sx, sy, 24 * s, 0, 6.283); ctx.stroke();
+        if (rotulo) { ctx.fillStyle = cor; ctx.textAlign = 'center'; ctx.font = '700 ' + Math.round(11 * s) + 'px system-ui,sans-serif'; ctx.fillText(rotulo, sx, sy + 28 * s); }
+      } else {
+        var vx = cc[0], vy = cc[1]; if (cc[2] < 0) { vx = -vx; vy = -vy; }
+        var vl = Math.sqrt(vx * vx + vy * vy) || 1; vx /= vl; vy /= vl;
+        var ex = W / 2 + vx * (W / 2 - 40), ey = H / 2 - vy * (H / 2 - 40), an = Math.atan2(-vy, vx);
+        ctx.save(); ctx.translate(ex, ey); ctx.rotate(an); ctx.fillStyle = cor;
+        ctx.beginPath(); ctx.moveTo(14 * s, 0); ctx.lineTo(-8 * s, -9 * s); ctx.lineTo(-8 * s, 9 * s); ctx.closePath(); ctx.fill(); ctx.restore();
+        if (rotulo) { ctx.fillStyle = cor; ctx.textAlign = 'center'; ctx.font = '700 ' + Math.round(11 * s) + 'px system-ui,sans-serif'; ctx.fillText(rotulo, Math.max(40, Math.min(W - 40, ex - vx * 28 * s)), Math.max(16, Math.min(H - 16, ey + vy * 28 * s))); }
+      }
+      ctx.textAlign = 'start';
+    }
+    marcador(eu.pipa.p, 'rgba(255,255,255,0.6)', '');
+    if (this.robo && this.robo.c.estado === 'voando') {
+      var rp = this.robo.c.pipa.p, dd = Math.round(Math.hypot(rp[0] - this.jog.x, rp[2] - this.jog.z));
+      marcador(rp, 'rgba(255,92,80,0.9)', 'ROBÔ ' + dd + ' m');
     }
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(W / 2, H / 2, 3, 0, 6.283); ctx.stroke();
     // avisos pequenos

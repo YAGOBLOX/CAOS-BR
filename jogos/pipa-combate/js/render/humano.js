@@ -184,7 +184,7 @@
   var sprites = {};
   H.sprite = function (pote) {
     var im = sprites[pote.id]; if (im) return im;
-    var u = P.Pote3D.miniatura(pote, 256); if (!u) return null;
+    var u = P.Pote3D.miniatura(pote, 256, true); if (!u) return null;
     im = new Image(); im.src = u; sprites[pote.id] = im; return im;
   };
 

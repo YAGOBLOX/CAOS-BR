@@ -288,12 +288,12 @@
   };
 
   var cacheMini = {};
-  X.miniatura = function (p, tam) {
-    var k = p.id + ':' + tam; if (cacheMini[k]) return cacheMini[k];
+  X.miniatura = function (p, tam, semSombra) {
+    var k = p.id + ':' + tam + (semSombra ? 's' : ''); if (cacheMini[k]) return cacheMini[k];
     if (!iniciarGL()) return null;
     var cv = document.createElement('canvas'); cv.width = cv.height = tam; var c = cv.getContext('2d');
     renderizar(p, tam, tam, 0.7, 0.42, 0, 24);
-    sombra(c, tam, tam); c.drawImage(glc, 0, 0);
+    if (!semSombra) sombra(c, tam, tam); c.drawImage(glc, 0, 0);
     return (cacheMini[k] = cv.toDataURL('image/png'));
   };
 })();
