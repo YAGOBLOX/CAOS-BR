@@ -86,8 +86,8 @@
     this.pipa.arranco = this.tDesb > 0 ? this.arrancoK * Math.min(1, this.tDesb / 0.35) : 0;
     if (this.giroT > 0) this.giroT -= dt;
     if (this.pend !== 0) {
-      var dirp = this.pend > 0 ? 1 : -1, vm = this.pend > 0 ? 7 : 4.6 * Math.max(0.3, 1 - 1.3 * this.fracTensao()), vt = Math.min(vm, Math.sqrt(2 * 10 * Math.abs(this.pend)) + 0.4);
-      this.entrada.carretel = dirp * vt / (this.pend > 0 ? 9 : 5);   // soltar até 9 m/s e recolher até 3 m/s no carretel
+      var dirp = this.pend > 0 ? 1 : -1, vm = this.pend > 0 ? 14 : 8.5 * Math.max(0.3, 1 - 1.3 * this.fracTensao()), vt = Math.min(vm, Math.sqrt(2 * 30 * Math.abs(this.pend)) + 0.6);
+      this.entrada.carretel = dirp * vt / (this.pend > 0 ? 14 : 9);   // soltar até 9 m/s e recolher até 3 m/s no carretel
       this.pend -= this.vCarr * dt;
       if (this.pend * dirp <= 0.02) { this.pend = 0; this.entrada.carretel = 0; }
     }
@@ -95,8 +95,8 @@
     if (lm) {
       lm.mao = this.maoPos; lm.maoV = this.maoVel;
       // carretel com limite humano: recolhe até 3 m/s (puxando linha mão sobre mão), solta até 9 m/s; rampa de 14 m/s²
-      var alvo = this.entrada.carretel > 0 ? this.entrada.carretel * 9 : this.entrada.carretel * 5;
-      var dv = alvo - this.vCarr, mx = 22 * dt;
+      var alvo = this.entrada.carretel > 0 ? this.entrada.carretel * 14 : this.entrada.carretel * 9;
+      var dv = alvo - this.vCarr, mx = 45 * dt;
       this.vCarr += dv > mx ? mx : (dv < -mx ? -mx : dv);
       lm.vCarretel = this.vCarr;
     }
@@ -117,7 +117,8 @@
   };
   /* SOLTAR: um gesto de baixo para cima solta uma quantidade pequena de linha */
   Combatente.prototype.soltarGesto = function (dir) {
-    this.pend = Math.min(this.pend, 0) + 4.0; this.tSolta = 1.3;
+    this.pend = Math.min(this.pend, 0) + 7.0; this.tSolta = 1.3;
+    this.tDesb = 0; this.latT = 0; this.qRef = null; this.pipa.acLat = null;   // soltar libera a pipa de qualquer trava da desbicada
     // a pipa "corre" para longe da mão quando a linha é solta
     var pp = this.pipa, dx = pp.p[0] - this.maoPos[0], dy = pp.p[1] - this.maoPos[1], dz = pp.p[2] - this.maoPos[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     pp.v[0] += dx / l * 1.6; pp.v[1] += dy / l * 1.6; pp.v[2] += dz / l * 1.6;
@@ -126,7 +127,8 @@
   /* PUXAR: um gesto de cima para baixo é uma puxada (recolhe um pouco e a mão vai para trás, devagar) */
   Combatente.prototype.puxarGesto = function (dir) {
     var suave = Math.max(0.3, 1 - 1.2 * this.fracTensao());
-    this.pend = Math.max(this.pend, 0) - 4.5 * suave;
+    this.pend = Math.max(this.pend, 0) - 6.5 * suave;
+    this.latT = 0; this.qRef = null;
     // a pipa vem na direção da mão a cada puxada
     var q = this.pipa, ex = this.maoPos[0] - q.p[0], ey = this.maoPos[1] - q.p[1], ez = this.maoPos[2] - q.p[2], el = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1;
     q.v[0] += ex / el * 2.0 * suave; q.v[1] += ey / el * 2.0 * suave + 0.8 * suave; q.v[2] += ez / el * 2.0 * suave;
@@ -143,8 +145,13 @@
   /* DESBICAR: cada toque é uma desbicada: a mão dá um tranco e a pipa estala (dá um "tranco" para o lado e mergulha);
      se a linha acabou de ser solta, ela GIRA no sentido do giro */
   Combatente.prototype.desbicarGesto = function (dir) {
-    var forte = this.tSolta > 0 ? 1 : 0;
-    if (!forte) this.giroDir = -(this.giroDir || 1);   // desbicada comum: ignora a direção do toque e alterna sempre
+    var forte = this.tSolta > 0 ? 1 : 0, pp0 = this.pipa;
+    if (!forte) {
+      if (!(this.tDesb > 0) || !this.posRef) this.posRef = pp0.p.slice();
+      var hx0 = pp0.p[0] - this.maoPos[0], hz0 = pp0.p[2] - this.maoPos[2], hl0 = Math.sqrt(hx0 * hx0 + hz0 * hz0) || 1;
+      var off = (pp0.p[0] - this.posRef[0]) * (hz0 / hl0) + (pp0.p[2] - this.posRef[2]) * (-hx0 / hl0);
+      this.giroDir = Math.abs(off) > 1.2 ? (off > 0 ? -1 : 1) : -(this.giroDir || 1);   // alterna, e se afastou do centro volta para ele
+    }   // desbicada comum: ignora a direção do toque e alterna sempre
     else if (dir) this.giroDir = dir;
     if (false) ;   // toques seguidos: a pipa balança para um lado e para o outro (sobe em zigue-zague)
     var suave = Math.max(0.35, 1 - 1.3 * this.fracTensao()), pp = this.pipa, d = this.giroDir;

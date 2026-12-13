@@ -98,3 +98,4 @@ Wikipedia (Fighter kite), canaltech (dicas de Pipa Combate: comandos dibicar/pux
 - Pipa desenhada 12× (antes 7×).
 - v15: desbicar comum ignora a direção do toque e sempre alterna esquerda/direita; o lado é horizontal e perpendicular à linha (não depende da inclinação da pipa).
 - v16: durante uma sequência de desbicadas comuns a pipa mantém a postura (sem rolar/girar), mesmo com toques muito rápidos (`qRef` em combatente.js).
+- v17: soltar +7 m (até 14 m/s) e puxar −6,5 m (até 9 m/s), rampa 45 m/s²; soltar destrava a pipa da desbicada (antes "taubava": ficava presa à postura guardada e não soltava nem girava); desbicadas comuns voltam ao centro quando a pipa se afasta mais de 1,2 m do ponto inicial.
