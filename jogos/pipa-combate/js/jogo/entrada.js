@@ -10,8 +10,8 @@
   var G = window, P = G.PIPA = G.PIPA || {};
 
   var E = {
-    e: { mx: 0, mz: 0, correr: false, soltar: false, puxar: false, desbicar: false, dirGesto: 0, relancar: false, pausa: false, camera: false, arrastando: false },
-    teclas: {}, ativo: false, toque: false, canvas: null,
+    e: { mx: 0, mz: 0, correr: false, soltar: false, puxar: false, desbicar: false, dirGesto: 0, relancar: false, pausa: false, camera: false, arrastando: false, empinar: false, guardar: false, alternar: false, lookX: 0, lookY: 0, olhaX: 0, olhaY: 0 },
+    livre: false, teclas: {}, ativo: false, toque: false, canvas: null,
     zona: { x0: 0.36, x1: 1.0, y0: 0.14, y1: 0.97 },     // região (fração da tela) onde os gestos da pipa funcionam
     ult: null                                              // último comando, para o feedback visual {tipo, t}
   };
@@ -35,6 +35,7 @@
       if (ev.repeat) return;
       if (k === 'Space') cmd('desbicar'); if (k === 'KeyX' || k === 'KeyE') cmd('soltar'); if (k === 'KeyZ' || k === 'KeyQ') cmd('puxar');
       if (k === 'KeyR') E.e.relancar = true;
+      if (k === 'KeyF') E.e.alternar = true;
       if (k === 'KeyC') E.e.camera = true;
       if (k === 'Escape' || k === 'KeyP') E.e.pausa = true;
     });
@@ -55,13 +56,14 @@
       try { canvas.setPointerCapture(ev.pointerId); } catch (x2) {}
       // analógico fixo: só reage perto da sua posição e não depende dos gestos
       if (stick.id === null && Math.hypot(x - geo.cx, y - geo.cy) < geo.r * 1.7) { stick.id = ev.pointerId; stick.x = x; stick.y = y; return; }
-      if (g.id === null && emZona(x, y, r.width, r.height)) { g.id = ev.pointerId; g.x0 = g.x = x; g.y0 = g.y = y; g.t0 = performance.now(); g.feito = false; g.dxAcum = 0; E.e.arrastando = true; }
+      if (g.id === null && (E.livre || emZona(x, y, r.width, r.height))) { g.id = ev.pointerId; g.x0 = g.x = x; g.y0 = g.y = y; g.t0 = performance.now(); g.feito = false; g.dxAcum = 0; E.e.arrastando = true; }
     });
     canvas.addEventListener('pointermove', function (ev) {
       if (!E.ativo) return;
       var r = canvas.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
       if (ev.pointerId === stick.id) { stick.x = x; stick.y = y; return; }
       if (ev.pointerId !== g.id) return;
+      if (E.livre) { E.e.lookX += x - g.x; E.e.lookY += y - g.y; g.x = x; g.y = y; g.feito = true; return; }   // sem pipa: arrastar = olhar em volta
       g.x = x; g.y = y;
       if (g.feito) return;                                  // um toque na tela = no máximo um comando
       var dx = x - g.x0, dy = y - g.y0, esc = Math.max(0.7, Math.min(1.5, r.height / 720));
@@ -90,7 +92,7 @@
       var a = b.getAttribute('data-acao');
       b.addEventListener('pointerdown', function (ev) {
         ev.preventDefault(); ev.stopPropagation();
-        if (a === 'relancar') E.e.relancar = true; if (a === 'pausa') E.e.pausa = true; if (a === 'camera') E.e.camera = true;
+        if (a === 'relancar') E.e.relancar = true; if (a === 'pausa') E.e.pausa = true; if (a === 'camera') E.e.camera = true; if (a === 'empinar') E.e.empinar = true; if (a === 'guardar') E.e.guardar = true;
       });
     });
   };
@@ -104,12 +106,13 @@
       var geo = E.stickGeo(E.canvas.clientWidth, E.canvas.clientHeight), dx = stick.x - geo.cx, dy = stick.y - geo.cy, l = Math.sqrt(dx * dx + dy * dy);
       if (l > 6) { var k = Math.min(1, l / geo.r); mx += dx / l * k; mz += -dy / l * k; if (l > geo.r * 1.2) correrToque = true; }
     }
+    e.olhaX = (t.KeyL || t.KeyE && false ? 1 : 0) - (t.KeyJ ? 1 : 0); e.olhaY = (t.KeyI ? 1 : 0) - (t.KeyK ? 1 : 0);
     var n = Math.sqrt(mx * mx + mz * mz); if (n > 1) { mx /= n; mz /= n; }
     e.mx = mx; e.mz = mz;
     e.correr = !!(t.ShiftLeft || t.ShiftRight || correrToque);
     return e;
   };
-  E.consumir = function () { var e = E.e; e.soltar = e.puxar = e.desbicar = false; e.dirGesto = 0; e.relancar = false; e.pausa = false; e.camera = false; };
+  E.consumir = function () { var e = E.e; e.soltar = e.puxar = e.desbicar = false; e.dirGesto = 0; e.relancar = false; e.pausa = false; e.camera = false; e.empinar = false; e.guardar = false; e.alternar = false; e.lookX = 0; e.lookY = 0; };
   /* analógico fixo para desenhar: posição do botão fixa, a bolinha segue o dedo */
   E.stickVis = function (w, h) {
     var geo = E.stickGeo(w, h), x = geo.cx, y = geo.cy;

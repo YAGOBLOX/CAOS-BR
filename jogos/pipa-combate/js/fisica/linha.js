@@ -285,6 +285,7 @@
 
   /* devolve o índice do primeiro trecho que arrebentou, ou -1 */
   LinhaSim.prototype.rupturaIndice = function (umidade) {
+    if (this.imune) return -1;                       // durante o lançamento assistido a linha não arrebenta
     for (var i = 0; i < this.n - 1; i++) {
       if (this.pico[i] > this.resistenciaTrecho(i, umidade)) return i;
     }

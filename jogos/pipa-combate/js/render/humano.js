@@ -49,15 +49,18 @@
     var cint = [pesc[0] + f[0] * tilt, pesc[1] - 0.56, pesc[2] + f[2] * tilt];
     var sL = [omb[0] - r[0] * 0.19, omb[1], omb[2] - r[2] * 0.19], sR = [omb[0] + r[0] * 0.19, omb[1], omb[2] + r[2] * 0.19];
     var partes = [];
-    function cap(a, b, ra, col, ext) { partes.push({ k: 0, a: [a[0], a[1], a[2]], b: [b[0], b[1], b[2]], r: ra, c: col, ext: ext }); }
+    function cap(a, b, ra, col, ext, rb) { partes.push({ k: 0, a: [a[0], a[1], a[2]], b: [b[0], b[1], b[2]], r: ra, r2: rb || ra, c: col, ext: ext }); }
     function esfera(c, ra, col, tipo) { partes.push({ k: 1, a: [c[0], c[1], c[2]], r: ra, c: col, tipo: tipo || 0 }); }
 
     // manga comprida até o pulso, punho de pele
     function braco(ombro, cotovelo, punho, cr, lado) {
       var dx = punho[0] - cotovelo[0], dy = punho[1] - cotovelo[1], dz = punho[2] - cotovelo[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
       var pul = [punho[0] - dx / l * 0.075, punho[1] - dy / l * 0.075, punho[2] - dz / l * 0.075];
-      cap(ombro, cotovelo, 0.037, cr.camisa); cap(cotovelo, pul, 0.032, cr.camisa);
-      cap(pul, punho, 0.03, cr.pele);
+      var mid = [ombro[0] + (cotovelo[0] - ombro[0]) * 0.46, ombro[1] + (cotovelo[1] - ombro[1]) * 0.46, ombro[2] + (cotovelo[2] - ombro[2]) * 0.46];
+      cap(ombro, mid, 0.056, cr.camisa, 0, 0.049);                         // manga curta (camiseta)
+      cap(mid, cotovelo, 0.040, cr.pele, 0, 0.034);                         // braço de pele
+      cap(cotovelo, pul, 0.034, cr.pele, 0, 0.026);
+      cap(pul, punho, 0.026, mod(cr.pele, 0.96), 0, 0.024);
       mao(cotovelo, punho, cr, lado);
     }
     // mão com palma, quatro dedos curvados em volta da linha/pote e polegar; pele com sombra nas juntas
@@ -74,7 +77,7 @@
         var o = off[k] * lado, b0 = [pe[0] + sx * o, pe[1], pe[2] + sz * o];
         var b1 = [b0[0] + ux * comp[k] + nx * 0.014, b0[1] + uy * comp[k] + ny * 0.014, b0[2] + uz * comp[k] + nz * 0.014];
         var b2 = [b1[0] + ux * 0.012 + nx * comp[k] * 0.75, b1[1] + uy * 0.012 + ny * comp[k] * 0.75, b1[2] + uz * 0.012 + nz * comp[k] * 0.75];
-        cap(b0, b1, 0.0125, cr.pele); cap(b1, b2, 0.0108, mod(cr.pele, 0.93));
+        cap(b0, b1, 0.0125, cr.pele, 0, 0.0108); cap(b1, b2, 0.0108, mod(cr.pele, 0.93), 0, 0.0082); cap(b2, [b2[0] + ux * 0.004, b2[1] + uy * 0.004, b2[2] + uz * 0.004], 0.0078, mod(cr.pele, 1.12));
       }
       var t0 = [punho[0] + ux * 0.03 - sx * 0.032 * lado, punho[1] + uy * 0.03, punho[2] + uz * 0.03 - sz * 0.032 * lado];
       var t1 = [t0[0] + ux * 0.04 - sx * 0.012 * lado + nx * 0.012, t0[1] + uy * 0.04 + ny * 0.012, t0[2] + uz * 0.04 - sz * 0.012 * lado + nz * 0.012];
@@ -92,7 +95,8 @@
     // pote de linha na mão esquerda (eixo = direita do corpo)
     var ce = [mao2[0] + f[0] * 0.025, mao2[1] + 0.012, mao2[2] + f[2] * 0.025];
     var e1 = [ce[0] - r[0] * 0.05, ce[1], ce[2] - r[2] * 0.05], e2 = [ce[0] + r[0] * 0.05, ce[1], ce[2] + r[2] * 0.05];
-    if (est.pote && P.Pote3D && P.Pote3D.disponivel()) partes.push({ k: 4, a: [ce[0], ce[1] + 0.085, ce[2]], r: 0.20, pote: est.pote, carr: est.carr || 0, zoff: 0.06 });
+    if (est.semPote) { /* mãos vazias */ }
+    else if (est.pote && P.Pote3D && P.Pote3D.disponivel()) partes.push({ k: 4, a: [ce[0], ce[1] + 0.085, ce[2]], r: 0.20, pote: est.pote, carr: est.carr || 0, zoff: 0.06 });
     else {
       cap(e1, e2, 0.062, est.corLinha || '#ff8a3d', 1);
       cap([ce[0] - r[0] * 0.062, ce[1], ce[2] - r[2] * 0.062], [ce[0] - r[0] * 0.062, ce[1], ce[2] - r[2] * 0.062], 0.078, '#8a5a3a', 1);
@@ -110,24 +114,26 @@
         var fy = P.Terreno.altura(fx, fz) + Math.max(0, Math.cos(ph)) * alt;
         var torn = [fx, fy + 0.075, fz], joe = [0, 0, 0], tn = [0, 0, 0];
         ik(quadril, torn, 0.45, 0.44, [f[0], 0.15, f[2]], joe, tn);
-        cap(quadril, joe, 0.078, cor.bermuda); cap(joe, tn, 0.056, cor.pele);
-        cap([tn[0] - f[0] * 0.02, tn[1] - 0.02, tn[2] - f[2] * 0.02], [tn[0] + f[0] * 0.12, tn[1] - 0.045, tn[2] + f[2] * 0.12], 0.052, cor.tenis);
+        var coxa = [quadril[0] + (joe[0] - quadril[0]) * 0.72, quadril[1] + (joe[1] - quadril[1]) * 0.72, quadril[2] + (joe[2] - quadril[2]) * 0.72];
+        cap(quadril, coxa, 0.086, cor.bermuda, 0, 0.074); cap(coxa, joe, 0.068, cor.pele, 0, 0.052); cap(joe, tn, 0.052, cor.pele, 0, 0.036);
+        cap([tn[0] - f[0] * 0.02, tn[1] - 0.02, tn[2] - f[2] * 0.02], [tn[0] + f[0] * 0.12, tn[1] - 0.045, tn[2] + f[2] * 0.12], 0.050, cor.tenis, 0, 0.046); cap([tn[0] - f[0] * 0.02, tn[1] - 0.045, tn[2] - f[2] * 0.02], [tn[0] + f[0] * 0.13, tn[1] - 0.06, tn[2] + f[2] * 0.13], 0.024, '#d8d8d8');
       }
-      cap(cint, pesc, 0.135, cor.camisa, 2);          // tronco
-      cap([cint[0], cint[1] + 0.02, cint[2]], [cint[0], cint[1] - 0.06, cint[2]], 0.14, cor.bermuda);
-      cap(pesc, [cab[0], cab[1] - 0.05, cab[2]], 0.045, cor.pele);
+      partes.push({ k: 6, a: [(sL[0] + sR[0]) / 2, (sL[1] + sR[1]) / 2, (sL[2] + sR[2]) / 2], sL: sL, sR: sR, cint: cint, r: r, c: cor.camisa, pele: cor.pele });
+      cap([cint[0], cint[1] + 0.03, cint[2]], [cint[0], cint[1] - 0.10, cint[2]], 0.155, cor.bermuda, 0, 0.17);
+      cap(pesc, [cab[0], cab[1] - 0.05, cab[2]], 0.050, cor.pele, 0, 0.044);
       partes.push({ k: 2, a: cab, fd: fd, r: 0.105, c: cor.pele, cab: cor.cabelo, bone: cor.bone });
     } else {
       // em primeira pessoa mostra só um pedaço do ombro para os braços não "flutuarem"
       cap(sR, [sR[0] - r[0] * 0.05, sR[1] - 0.02, sR[2] - r[2] * 0.05], 0.06, cor.camisa);
     }
     // fio saindo do pote até a mão que guia
-    partes.push({ k: 3, a: [ce[0], ce[1] + 0.17, ce[2]], b: maoDes, c: est.corLinha || '#ff8a3d', carr: est.carr || 0 });
+    if (!est.semPote) partes.push({ k: 3, a: [ce[0], ce[1] + 0.17, ce[2]], b: maoDes, c: est.corLinha || '#ff8a3d', carr: est.carr || 0 });
 
     // ordena do mais distante para o mais perto e desenha
     var i2, p, z;
     for (i2 = 0; i2 < partes.length; i2++) {
       p = partes[i2];
+      if (p.k === 6) { cam.cam(p.a[0], p.a[1] - 0.2, p.a[2], C); p.z = C[2]; continue; }
       var mx = p.b ? (p.a[0] + p.b[0]) * 0.5 : p.a[0], my = p.b ? (p.a[1] + p.b[1]) * 0.5 : p.a[1], mz = p.b ? (p.a[2] + p.b[2]) * 0.5 : p.a[2];
       cam.cam(mx, my, mz, C); p.z = C[2] + (p.zoff || 0);
     }
@@ -153,22 +159,32 @@
           ctx.setLineDash([lw * 3, lw * 5]); ctx.lineDashOffset = -fl * lw * 8; ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.quadraticCurveTo(mxs, mys, S2[0], S2[1]); ctx.stroke(); ctx.setLineDash([]);
           continue;
         }
-        var w = Math.max(1.5, 2 * p.r * cam.foco / ((C[2] + C2[2]) * 0.5));
-        ctx.strokeStyle = mod(p.c, 0.45); ctx.lineWidth = w + 2.2;
-        ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.lineTo(S2[0], S2[1]); ctx.stroke();
-        ctx.strokeStyle = p.c; ctx.lineWidth = w;
-        ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.lineTo(S2[0], S2[1]); ctx.stroke();
-        var o = w * 0.2;
-        ctx.strokeStyle = mod(p.c, 0.72); ctx.lineWidth = Math.max(1, w * 0.55);       // sombra do lado oposto ao sol
-        ctx.beginPath(); ctx.moveTo(S1[0] + o * 0.9, S1[1] + o * 0.5); ctx.lineTo(S2[0] + o * 0.9, S2[1] + o * 0.5); ctx.stroke();
-        ctx.strokeStyle = mod(p.c, 1.1); ctx.lineWidth = Math.max(1, w * 0.5);          // luz difusa
-        ctx.beginPath(); ctx.moveTo(S1[0] - o * 0.35, S1[1] - o * 0.35); ctx.lineTo(S2[0] - o * 0.35, S2[1] - o * 0.35); ctx.stroke();
-        ctx.strokeStyle = mod(p.c, 1.34); ctx.lineWidth = Math.max(1, w * 0.2);        // brilho
-        ctx.beginPath(); ctx.moveTo(S1[0] - o, S1[1] - o); ctx.lineTo(S2[0] - o, S2[1] - o); ctx.stroke();
-        if (p.c === cor0camisa && w > 9) {                                              // dobras do tecido da manga
-          ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.lineWidth = 1;
-          for (var fd2 = 1; fd2 < 4; fd2++) { var tf = fd2 / 4, fx2 = S1[0] + (S2[0] - S1[0]) * tf, fy2 = S1[1] + (S2[1] - S1[1]) * tf; ctx.beginPath(); ctx.moveTo(fx2 - w * 0.4, fy2 + w * 0.12); ctx.lineTo(fx2 + w * 0.4, fy2 - w * 0.08); ctx.stroke(); }
-        }
+        var r1 = Math.max(0.8, p.r * cam.foco / Math.max(NEAR, C[2])), r2 = Math.max(0.8, p.r2 * cam.foco / Math.max(NEAR, C2[2]));
+        var dx = S2[0] - S1[0], dy = S2[1] - S1[1], dl = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / dl, ny = dx / dl;
+        if (nx + ny > 0) { nx = -nx; ny = -ny; }                                   // lado 0 = lado iluminado (cima/esquerda)
+        var mx2 = (S1[0] + S2[0]) / 2, my2 = (S1[1] + S2[1]) / 2, rm = (r1 + r2) / 2;
+        var gr = ctx.createLinearGradient(mx2 + nx * rm, my2 + ny * rm, mx2 - nx * rm, my2 - ny * rm);
+        gr.addColorStop(0, mod(p.c, 0.82)); gr.addColorStop(0.22, mod(p.c, 1.22)); gr.addColorStop(0.55, p.c); gr.addColorStop(0.85, mod(p.c, 0.62)); gr.addColorStop(1, mod(p.c, 0.48));
+        ctx.fillStyle = gr; ctx.strokeStyle = mod(p.c, 0.4); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(S1[0], S1[1], r1, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.arc(S2[0], S2[1], r2, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(S1[0] + nx * r1, S1[1] + ny * r1); ctx.lineTo(S2[0] + nx * r2, S2[1] + ny * r2); ctx.lineTo(S2[0] - nx * r2, S2[1] - ny * r2); ctx.lineTo(S1[0] - nx * r1, S1[1] - ny * r1); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(S1[0] + nx * r1, S1[1] + ny * r1); ctx.lineTo(S2[0] + nx * r2, S2[1] + ny * r2); ctx.moveTo(S1[0] - nx * r1, S1[1] - ny * r1); ctx.lineTo(S2[0] - nx * r2, S2[1] - ny * r2); ctx.stroke();
+      } else if (p.k === 6) {   // tronco: peito largo afinando até a cintura, com gola e dobras
+        var q1 = [0, 0, 0], q2 = [0, 0, 0], q3 = [0, 0, 0], q4 = [0, 0, 0], a1 = [0, 0, 0], a2 = [0, 0, 0], a3 = [0, 0, 0], a4 = [0, 0, 0];
+        var rr0 = p.r, cw = [p.cint[0] - rr0[0] * 0.15, p.cint[1], p.cint[2] - rr0[2] * 0.15], cw2 = [p.cint[0] + rr0[0] * 0.15, p.cint[1], p.cint[2] + rr0[2] * 0.15];
+        cam.cam(p.sL[0], p.sL[1] + 0.02, p.sL[2], q1); cam.cam(p.sR[0], p.sR[1] + 0.02, p.sR[2], q2); cam.cam(cw2[0], cw2[1], cw2[2], q3); cam.cam(cw[0], cw[1], cw[2], q4);
+        if (q1[2] < NEAR || q2[2] < NEAR || q3[2] < NEAR || q4[2] < NEAR) continue;
+        cam.tela(q1, a1); cam.tela(q2, a2); cam.tela(q3, a3); cam.tela(q4, a4);
+        var tg = ctx.createLinearGradient(Math.min(a1[0], a2[0]), 0, Math.max(a1[0], a2[0]), 0);
+        tg.addColorStop(0, mod(p.c, 1.12)); tg.addColorStop(0.5, p.c); tg.addColorStop(1, mod(p.c, 0.6));
+        ctx.fillStyle = tg; ctx.strokeStyle = mod(p.c, 0.4); ctx.lineWidth = 1;
+        var bomb = Math.abs(a2[0] - a1[0]) * 0.06;
+        ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.quadraticCurveTo((a1[0] + a4[0]) / 2 - bomb, (a1[1] + a4[1]) / 2, a4[0], a4[1]); ctx.lineTo(a3[0], a3[1]);
+        ctx.quadraticCurveTo((a2[0] + a3[0]) / 2 + bomb, (a2[1] + a3[1]) / 2, a2[0], a2[1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(0,0,0,0.14)'; ctx.lineWidth = 1;                         // dobras da camiseta
+        for (var df = 1; df < 5; df++) { var tt = df / 5, fx3 = a4[0] + (a3[0] - a4[0]) * tt, fy3 = a4[1] + (a3[1] - a4[1]) * tt; ctx.beginPath(); ctx.moveTo(fx3, fy3); ctx.quadraticCurveTo(fx3 + (tt - 0.5) * 6, fy3 - Math.abs(a3[0] - a4[0]) * 0.18, a1[0] + (a2[0] - a1[0]) * tt, a1[1] + (a2[1] - a1[1]) * tt + 2); ctx.stroke(); }
+        ctx.fillStyle = mod(p.pele, 0.85); ctx.beginPath(); ctx.ellipse((a1[0] + a2[0]) / 2, (a1[1] + a2[1]) / 2 - 2, Math.abs(a2[0] - a1[0]) * 0.16, Math.abs(a2[0] - a1[0]) * 0.07, 0, 0, Math.PI); ctx.fill();   // gola
       } else if (p.k === 4) {   // o pote escolhido, em 3D (sprite renderizado pelo WebGL), girando um pouco quando a linha corre
         cam.cam(p.a[0], p.a[1], p.a[2], C); if (C[2] < NEAR) continue; cam.tela(C, S1);
         var im = H.sprite(p.pote);
@@ -198,31 +214,56 @@
     im = new Image(); im.src = u; sprites[pote.id] = im; return im;
   };
 
-  /* cabeça com cabelo, olhos e boné */
+  /* cabeça: oval com sombreamento, orelhas, cabelo volumoso com brilho, sobrancelhas, olhos, nariz e boca; de costas mostra só cabelo/boné */
   H.cabeca = function (ctx, cam, p, s, rr, c) {
     var tx = cam.pos[0] - p.a[0], ty = cam.pos[1] - p.a[1], tz = cam.pos[2] - p.a[2], tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
     var frente = (p.fd[0] * tx + p.fd[1] * ty + p.fd[2] * tz) / tl;        // 1 = rosto virado para a câmera
-    var hc = [p.a[0] - p.fd[0] * 0.04, p.a[1] + 0.02, p.a[2] - p.fd[2] * 0.04], sh = [0, 0, 0], q = [0, 0, 0];
-    cam.cam(hc[0], hc[1], hc[2], q); cam.tela(q, sh);
-    var hr = rr * 1.06;
-    ctx.fillStyle = mod(p.c, 0.5); ctx.beginPath(); ctx.arc(s[0], s[1], rr + 1.1, 0, 6.283); ctx.fill();
-    ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(s[0], s[1], rr, 0, 6.283); ctx.fill();
-    ctx.fillStyle = p.cab;
-    if (frente > 0.35) {                      // de frente: só a franja e o topo do cabelo
-      ctx.beginPath(); ctx.arc(s[0], s[1] - rr * 0.08, rr * 1.04, Math.PI * 1.06, Math.PI * 1.94, false); ctx.lineTo(s[0], s[1] - rr * 0.2); ctx.closePath(); ctx.fill();
-    } else { ctx.beginPath(); ctx.arc(sh[0], sh[1], hr, 0, 6.283); ctx.fill(); }
-    if (frente > 0.3) {
-      var ang = Math.atan2(p.fd[0], p.fd[2]), ex = Math.cos(ang), ez = -Math.sin(ang), re = [0, 0, 0];
-      ctx.fillStyle = '#1b1410';
-      for (var l = -1; l <= 1; l += 2) {
-        var ey = [p.a[0] + p.fd[0] * 0.085 + ex * 0.04 * l, p.a[1] + p.fd[1] * 0.085 + 0.012, p.a[2] + p.fd[2] * 0.085 + ez * 0.04 * l];
-        cam.cam(ey[0], ey[1], ey[2], q); if (q[2] < NEAR) continue; cam.tela(q, re);
-        ctx.beginPath(); ctx.arc(re[0], re[1], Math.max(1, 0.012 * cam.foco / q[2]), 0, 6.283); ctx.fill();
+    var ang = Math.atan2(p.fd[0], p.fd[2]), lado = Math.sin(Math.atan2(tx, tz) - ang);   // para que lado a cabeça aparece girada
+    var rx = rr * 0.84, ry = rr * 1.08, cx = s[0], cy = s[1];
+    // orelhas
+    ctx.fillStyle = mod(p.c, 0.9);
+    ctx.beginPath(); ctx.ellipse(cx - rx * 0.97, cy + ry * 0.05, rx * 0.14, ry * 0.2, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + rx * 0.97, cy + ry * 0.05, rx * 0.14, ry * 0.2, 0, 0, 6.283); ctx.fill();
+    // rosto/cabeça com luz de cima-esquerda
+    var g = ctx.createRadialGradient(cx - rx * 0.35, cy - ry * 0.4, rx * 0.1, cx, cy, ry * 1.1);
+    g.addColorStop(0, mod(p.c, 1.18)); g.addColorStop(0.55, p.c); g.addColorStop(1, mod(p.c, 0.58));
+    ctx.fillStyle = g; ctx.strokeStyle = mod(p.c, 0.4); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.stroke();
+    var big = rr > 7;
+    if (frente > 0.25) {
+      var ox = lado * rx * 0.28 * (1 - frente * 0.5);            // leve giro do rosto
+      // cabelo: franja e laterais
+      ctx.fillStyle = p.cab;
+      ctx.beginPath(); ctx.moveTo(cx - rx * 1.04, cy + ry * 0.05); ctx.bezierCurveTo(cx - rx * 1.2, cy - ry * 1.15, cx + rx * 1.2, cy - ry * 1.15, cx + rx * 1.04, cy + ry * 0.05);
+      ctx.bezierCurveTo(cx + rx * 0.95, cy - ry * 0.42, cx + rx * 0.4, cy - ry * 0.62, cx - rx * 0.05, cy - ry * 0.5); ctx.bezierCurveTo(cx - rx * 0.55, cy - ry * 0.56, cx - rx * 0.95, cy - ry * 0.4, cx - rx * 1.04, cy + ry * 0.05); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = Math.max(1, rr * 0.07); ctx.beginPath(); ctx.moveTo(cx - rx * 0.6, cy - ry * 0.75); ctx.quadraticCurveTo(cx - rx * 0.1, cy - ry * 0.98, cx + rx * 0.35, cy - ry * 0.82); ctx.stroke();
+      if (frente > 0.35 && big) {
+        var ex = rx * 0.4, ey = cy - ry * 0.02;
+        ctx.strokeStyle = mod(p.cab, 1.2); ctx.lineWidth = Math.max(1, rr * 0.07);                 // sobrancelhas
+        ctx.beginPath(); ctx.moveTo(cx - ex - rx * 0.2 + ox, ey - ry * 0.2); ctx.lineTo(cx - ex + rx * 0.2 + ox, ey - ry * 0.23); ctx.moveTo(cx + ex - rx * 0.2 + ox, ey - ry * 0.23); ctx.lineTo(cx + ex + rx * 0.2 + ox, ey - ry * 0.2); ctx.stroke();
+        for (var k = -1; k <= 1; k += 2) {                                                        // olhos: branco, íris e brilho
+          var exx = cx + k * ex + ox;
+          ctx.fillStyle = '#f4efe8'; ctx.beginPath(); ctx.ellipse(exx, ey, rx * 0.17, ry * 0.085, 0, 0, 6.283); ctx.fill();
+          ctx.fillStyle = '#3a2a1e'; ctx.beginPath(); ctx.arc(exx + ox * 0.3, ey, ry * 0.075, 0, 6.283); ctx.fill();
+          ctx.fillStyle = '#0a0806'; ctx.beginPath(); ctx.arc(exx + ox * 0.3, ey, ry * 0.04, 0, 6.283); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(exx + ox * 0.3 - ry * 0.02, ey - ry * 0.025, ry * 0.014, 0, 6.283); ctx.fill();
+        }
+        ctx.strokeStyle = mod(p.c, 0.72); ctx.lineWidth = Math.max(1, rr * 0.06);                  // nariz e boca
+        ctx.beginPath(); ctx.moveTo(cx + ox * 1.1, ey + ry * 0.08); ctx.lineTo(cx + ox * 1.4 - rx * 0.05, ey + ry * 0.36); ctx.lineTo(cx + ox * 1.1 + rx * 0.1, ey + ry * 0.38); ctx.stroke();
+        ctx.strokeStyle = mod(p.c, 0.55); ctx.beginPath(); ctx.moveTo(cx - rx * 0.24 + ox, ey + ry * 0.62); ctx.quadraticCurveTo(cx + ox, ey + ry * 0.7, cx + rx * 0.24 + ox, ey + ry * 0.62); ctx.stroke();
+      } else if (frente > 0.35) {
+        ctx.fillStyle = '#1b1410'; for (var l = -1; l <= 1; l += 2) { ctx.beginPath(); ctx.arc(cx + l * rx * 0.4 + ox, cy, Math.max(0.8, rr * 0.07), 0, 6.283); ctx.fill(); }
       }
+    } else {                                   // de costas / de lado: cabelo cobrindo a cabeça
+      var gh = ctx.createRadialGradient(cx - rx * 0.35, cy - ry * 0.5, rx * 0.1, cx, cy, ry * 1.1);
+      gh.addColorStop(0, mod(p.cab, 1.7)); gh.addColorStop(0.5, p.cab); gh.addColorStop(1, mod(p.cab, 0.55));
+      ctx.fillStyle = gh; ctx.beginPath(); ctx.ellipse(cx, cy - ry * 0.06, rx * 1.05, ry * 1.04, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx, cy - ry * 0.95); ctx.quadraticCurveTo(cx + rx * 0.2, cy, cx, cy + ry * 0.5); ctx.stroke();
     }
     if (p.bone) {
-      ctx.fillStyle = p.bone; ctx.beginPath(); ctx.arc(sh[0], sh[1] - rr * 0.05, hr * 1.04, Math.PI, 0, false); ctx.closePath(); ctx.fill();
-      if (frente > -0.1) { ctx.fillStyle = mod(p.bone, 0.7); ctx.beginPath(); ctx.ellipse(s[0], s[1] - rr * 0.2, rr * 1.05, rr * 0.2, 0, 0, 6.283); ctx.fill(); }
+      var gb = ctx.createLinearGradient(cx - rx, cy - ry, cx + rx, cy); gb.addColorStop(0, mod(p.bone, 1.2)); gb.addColorStop(1, mod(p.bone, 0.6));
+      ctx.fillStyle = gb; ctx.beginPath(); ctx.ellipse(cx, cy - ry * 0.18, rx * 1.1, ry * 0.88, 0, Math.PI, 0, false); ctx.closePath(); ctx.fill();
+      if (frente > -0.1) { ctx.fillStyle = mod(p.bone, 0.62); ctx.beginPath(); ctx.ellipse(cx, cy - ry * 0.16, rx * 1.18, ry * 0.2, 0, 0, 6.283); ctx.fill(); }
     }
   };
 

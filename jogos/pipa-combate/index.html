@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>PIPA COMBATE</title>
-<link rel="stylesheet" href="css/jogo.css?v=19">
+<link rel="stylesheet" href="css/jogo.css?v=24">
 </head>
 <body>
 <canvas id="tela"></canvas>
@@ -15,7 +15,7 @@
     <div class="caixa-menu">
       <h1>PIPA <span>COMBATE</span></h1>
       <p class="sub">Corte a linha do adversário antes que ele corte a sua.</p>
-      <button class="bt grande" data-ir="pipa">▶ JOGAR</button>
+      <button class="bt grande" id="bt-jogar">▶ JOGAR</button>
       <button class="bt" id="bt-sair-site" style="display:none" onclick="try{parent.closeGame()}catch(e){}">‹ Voltar ao site</button>
     </div>
   </section>
@@ -46,7 +46,7 @@
       </div>
       <div id="lista-potes" class="grade potes"></div>
     </div>
-    <footer class="rodape-bt"><button class="bt grande" id="bt-comecar">▶ JOGAR</button></footer>
+    <footer class="rodape-bt"><button class="bt grande" id="bt-comecar">▶ EMPINAR</button></footer>
   </section>
 
   <!-- PAUSA -->
@@ -65,25 +65,27 @@
   <button data-acao="pausa" class="t-pausa">II</button>
   <button data-acao="camera" class="t-camera">CÂM</button>
   <button data-acao="relancar" class="t-rel">RELANÇAR</button>
+  <button data-acao="empinar" class="t-emp">EMPINAR PIPA</button>
+  <button data-acao="guardar" class="t-guardar">GUARDAR PIPA</button>
 </div>
 
-<script src="js/nucleo/util.js?v=19"></script>
-<script src="js/dados/linhas.js?v=19"></script>
-<script src="js/dados/pipas.js?v=19"></script>
-<script src="js/fisica/vento.js?v=19"></script>
-<script src="js/fisica/linha.js?v=19"></script>
-<script src="js/fisica/pipa.js?v=19"></script>
-<script src="js/fisica/mundo.js?v=19"></script>
-<script src="js/fisica/combatente.js?v=19"></script>
-<script src="js/render/terreno.js?v=19"></script>
-<script src="js/render/humano.js?v=19"></script>
-<script src="js/render/retrato.js?v=19"></script>
-<script src="js/render/pote3d.js?v=19"></script>
-<script src="js/render/texturas.js?v=19"></script>
-<script src="js/render/cena.js?v=19"></script>
-<script src="js/jogo/entrada.js?v=19"></script>
-<script src="js/jogo/som.js?v=19"></script>
-<script src="js/jogo/partida.js?v=19"></script>
-<script src="js/main.js?v=19"></script>
+<script src="js/nucleo/util.js?v=24"></script>
+<script src="js/dados/linhas.js?v=24"></script>
+<script src="js/dados/pipas.js?v=24"></script>
+<script src="js/fisica/vento.js?v=24"></script>
+<script src="js/fisica/linha.js?v=24"></script>
+<script src="js/fisica/pipa.js?v=24"></script>
+<script src="js/fisica/mundo.js?v=24"></script>
+<script src="js/fisica/combatente.js?v=24"></script>
+<script src="js/render/terreno.js?v=24"></script>
+<script src="js/render/humano.js?v=24"></script>
+<script src="js/render/retrato.js?v=24"></script>
+<script src="js/render/pote3d.js?v=24"></script>
+<script src="js/render/texturas.js?v=24"></script>
+<script src="js/render/cena.js?v=24"></script>
+<script src="js/jogo/entrada.js?v=24"></script>
+<script src="js/jogo/som.js?v=24"></script>
+<script src="js/jogo/partida.js?v=24"></script>
+<script src="js/main.js?v=24"></script>
 </body>
 </html>

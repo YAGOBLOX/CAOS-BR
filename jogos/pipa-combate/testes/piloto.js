@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
   pg.on('pageerror', e => erros.push(e.message)); pg.on('console', m => { if (m.type() === 'error') erros.push(m.text()); });
   await pg.goto('http://localhost:8765/jogos/pipa-combate/index.html'); await pg.waitForTimeout(800);
   await pg.evaluate(([p, k]) => { PIPA.estado.pote = p; PIPA.estado.pipa = k; }, [pote, pipa]);
-  await pg.tap('[data-ir=pipa]'); await pg.waitForTimeout(400); await pg.tap('#bt-linha'); await pg.waitForTimeout(800); await pg.tap('#bt-comecar'); await pg.waitForTimeout(1500);
+  await pg.tap('#bt-jogar'); await pg.waitForTimeout(1200); await pg.waitForTimeout(1500); await pg.tap('.t-emp'); await pg.waitForTimeout(1200); await pg.tap('#bt-linha'); await pg.waitForTimeout(800); await pg.tap('#bt-comecar'); await pg.waitForTimeout(9000);
   await pg.evaluate(() => {
     const E = PIPA.Entrada, st = { t0: performance.now(), ult: 0, ultP: 0, ultS: 0, quadros: 0, cmd: { d: 0, s: 0, p: 0 }, minAlt: 1e9 };
     window.__bot = st;

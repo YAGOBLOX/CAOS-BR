@@ -15,7 +15,7 @@ HTML/CSS/JS puro, sem build, sem npm, sem bibliotecas. Render 3D próprio em Can
 - Direto: `python3 -m http.server 8765` na raiz do repositório e abrir `http://localhost:8765/jogos/pipa-combate/index.html`.
 
 ## Telas
-Menu → **Pipa** (retrato realista animado de 6 pipas: curica, raia, papagaio, pipa de três varetas, patang, rokkaku; barras de agilidade/estabilidade/tração/velocidade; 6 combinações de cores) → **Linha** (pote 3D giratório em WebGL, arraste para girar; grade de 23 potes com miniaturas 3D e ponto de raridade) → Partida → Pausa.
+JOGAR entra direto no parque **sem pipa** (modo explorar: câmera livre, arrastar a tela olha em volta, analógico anda; botão EMPINAR PIPA ou tecla F) → **Pipa** (retrato realista animado de 6 pipas: curica, raia, papagaio, pipa de três varetas, patang, rokkaku; barras de agilidade/estabilidade/tração/velocidade; 6 combinações de cores) → **Linha** (pote 3D giratório em WebGL, arraste para girar; grade de 23 potes com miniaturas 3D e ponto de raridade) → Partida → Pausa.
 
 ## Controles (gestos individuais; sem botões para a pipa)
 Cada gesto é UM comando (nada contínuo/automático), só dentro da região `PIPA.Entrada.zona` (frações da tela, hoje x 36–100 %, y 14–97 %; **ajustar quando o dono indicar a região**):
@@ -105,3 +105,9 @@ Wikipedia (Fighter kite), canaltech (dicas de Pipa Combate: comandos dibicar/pux
 - `render/texturas.js`: árvores/arbustos/prédios/nuvens desenhados uma vez em canvas e estampados (3 níveis de neblina); copas com milhares de folhas iluminadas pelo sol, ipês floridos, palmeira-imperial, cipreste.
 - 26 prédios de bairro ao redor do parque (250–380 m, com neblina), nuvens cúmulo volumosas, faixas de corte e grão no gramado, grama mais densa com pontas claras.
 - Braços/pernas com sombra, luz difusa, brilho e dobras de tecido nas mangas.
+
+## v24 (13/12/2026) — fluxo novo + corpo realista
+- Fluxo: JOGAR → parque sem pipa → EMPINAR PIPA → escolha de pipa e linha → ▶ EMPINAR → animação de lançamento (segura a pipa, joga ao vento, ela sobe guiada enquanto a linha corre; `Partida.passoLancamento`, linha imune a ruptura durante isso) → modo empinando (gestos) → GUARDAR PIPA volta a explorar. Modos: `explorar | lancando | empinando`.
+- Câmera livre no modo explorar: arrastar = olhar (cima/baixo/lados), `E.livre`, `lookX/lookY`; teclas I/J/K/L também olham; F alterna empinar/guardar.
+- Personagem: membros afilados com gradiente de luz, camiseta de manga curta e braços de pele, tronco em polígono com dobras e gola, cabeça oval com rosto (olhos, sobrancelhas, nariz, boca), cabelo e orelhas, tênis com sola.
+- O robô só começa a se aproximar 25 s depois de a pipa subir.

@@ -86,3 +86,7 @@ body.caida .t-rel{display:block}
   .caixa-menu h1{font-size:30px;margin:0}.caixa-menu .sub{margin:0;font-size:12px}
   .caixa-menu .bt{padding:8px 10px;font-size:13px}
 }
+.t-emp{display:none;left:50%;bottom:9%;transform:translateX(-50%);background:linear-gradient(#ffd23b,#f0a800)!important;color:#1b1400!important;font-size:15px!important;padding:14px 22px!important;border:0!important;font-weight:800}
+body.explorando .t-emp{display:block}
+.t-guardar{display:none;right:max(10px,env(safe-area-inset-right));top:52px;font-size:11px!important;padding:6px 10px!important}
+body.empinando .t-guardar{display:block}

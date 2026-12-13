@@ -21,7 +21,10 @@
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-ir]') : null;
-    if (b) { if (estado.modo === 'pausa' || estado.modo === 'jogo') estado.partida = null; ir(b.getAttribute('data-ir')); }
+    if (b) {
+      if (estado.emJogo && estado.partida && b.getAttribute('data-ir') === 'menu') { estado.emJogo = false; ir('jogo'); return; }   // voltar da escolha de pipa dentro do jogo
+      if (estado.modo === 'pausa' || estado.modo === 'jogo') estado.partida = null; ir(b.getAttribute('data-ir'));
+    }
   });
 
   /* ───── escolha da pipa (retrato realista) e da linha (pote 3D) ───── */
@@ -84,13 +87,18 @@
     if (estado.viewer) estado.viewer.definir(p);
   }
 
-  function iniciarPartida() {
+  function cfgAtual() {
     var pote = P.Linhas.por(estado.pote), def = defPipa();
     // vento, rajadas e metros de linha são fixos (vento ~22 km/h)
-    estado.cfg = { pote: pote, pipa: def, cores: P.Pipas.variantes[estado.corPipa].cores, corPipa: estado.corPipa, metros: Math.min(80, Math.floor(P.Linhas.metros(pote))), robo: true };
+    return { pote: pote, pipa: def, cores: P.Pipas.variantes[estado.corPipa].cores, corPipa: estado.corPipa, metros: Math.min(80, Math.floor(P.Linhas.metros(pote))), robo: true };
+  }
+  /* JOGAR: entra no parque sem pipa (câmera livre); a pipa é escolhida dentro do jogo */
+  function entrarNoParque() {
+    estado.cfg = cfgAtual(); estado.emJogo = false;
     P.Som.ligar();
     estado.partida = new P.Partida(canvas, estado.cfg);
     estado.partida.aoPausa = function (p) { ir(p ? 'pausa' : 'jogo'); };
+    estado.partida.aoEmpinar = function () { estado.emJogo = true; P.Entrada.consumir(); setTimeout(function () { if (estado.emJogo) ir('pipa'); }, 380); };   // espera o 'click' do toque passar para não acionar o botão da tela seguinte
     P.Entrada.consumir();
     ir('jogo');
   }
@@ -123,7 +131,7 @@
       else if (estado.mediaQ < 0.020 && esc < 1) P.escalaRes = Math.min(1, esc + 0.125);
     }
     var modo = estado.modo;
-    if (modo === 'jogo' && estado.partida) { estado.partida.passo(dt); estado.partida.desenhar(dt); }
+    if (modo === 'jogo' && estado.partida) { P.Entrada.livre = !estado.partida.eu; estado.partida.passo(dt); estado.partida.desenhar(dt); }
     else if (modo === 'pausa' && estado.partida) { estado.partida.desenhar(0); }
     else desenharFundo(dt);
     if (modo === 'pipa') P.Retrato.pipa($('retrato'), defPipa(), P.Pipas.variantes[estado.corPipa].cores, ts / 1000);
@@ -136,7 +144,10 @@
     document.body.classList.toggle('toque', 'ontouchstart' in window || navigator.maxTouchPoints > 0);
     montarPipas(); montarPotes();
     $('bt-linha').onclick = function () { ir('linha'); };
-    $('bt-comecar').onclick = iniciarPartida;
+    $('bt-jogar').onclick = entrarNoParque;
+    $('bt-comecar').onclick = function () {
+      if (estado.emJogo && estado.partida) { estado.emJogo = false; estado.partida.iniciarEmpinar(cfgAtual()); P.Entrada.consumir(); ir('jogo'); } else entrarNoParque();
+    };
     $('bt-continuar').onclick = function () { estado.partida.pausado = false; ir('jogo'); };
     $('bt-reiniciar').onclick = function () { estado.partida.reiniciar(); estado.partida.pausado = false; ir('jogo'); };
     $('bt-sair').onclick = function () { estado.partida = null; ir('menu'); };
