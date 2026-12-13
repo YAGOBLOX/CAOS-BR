@@ -55,7 +55,8 @@
         var bx = grupos[i][0] + (rnd() - 0.5) * 26, bz = grupos[i][1] + (rnd() - 0.5) * 26;
         var blobs = [];
         for (var b = 0; b < 6; b++) blobs.push([(rnd() - 0.5) * 0.9, (rnd() - 0.2) * 0.55, 0.32 + rnd() * 0.22]);
-        arvores.push({ x: bx, z: bz, h: 6 + rnd() * 4.5, l: 2.6 + rnd() * 1.8, t: rnd(), blobs: blobs });
+        var hv = Math.abs(Math.sin(bx * 12.9898 + bz * 78.233) * 43758.5453) % 1, tp = hv < 0.34 ? 0 : hv < 0.5 ? 1 : hv < 0.64 ? 2 : hv < 0.84 ? 3 : 4;
+        arvores.push({ x: bx, z: bz, v: tp, h: (tp === 4 ? 9 : tp === 3 ? 8 : 6.5) + rnd() * 4.5, l: 2.6 + rnd() * 1.8, t: rnd(), blobs: blobs });
       }
     }
     for (i = 0; i < 16; i++) { var a = rnd() * 6.283, r = 40 + rnd() * 110; arbustos.push({ x: Math.sin(a) * r, z: Math.cos(a) * r, s: 0.7 + rnd() * 0.8, t: rnd() }); }
@@ -69,7 +70,12 @@
     [[-34, 22, 0], [43, 38, 1], [-72, 66, 2]].forEach(function (f, n) {
       figurantes.push({ x: f[0], z: f[1], cor: f[2], yaw: 0.25 * (n - 1), elev: 0.75 + 0.1 * n, L: 55 + 12 * n, kc: [['#ff3b6b', '#ffd23b', '#ff3b6b', '#ffd23b'], ['#2fd0ff', '#ffffff', '#2fd0ff', '#ffffff'], ['#7bdc6a', '#ffd23b', '#7bdc6a', '#2f6bff']][n] });
     });
-    return { arvores: arvores, arbustos: arbustos, bancos: bancos, postes: postes, bandeiras: bandeiras, nuvens: nuvens, figurantes: figurantes };
+    var predios = [], pr = P.rng((seed || 11) + 99);
+    for (i = 0; i < 26; i++) {
+      var az = (i / 26) * 6.283 + (pr() - 0.5) * 0.18, dd = 250 + pr() * 130, ti = Math.floor(pr() * 5), esc = 0.7 + pr() * 0.5;
+      predios.push({ x: Math.sin(az) * dd, z: Math.cos(az) * dd, t: ti, w: (24 + pr() * 14) * esc, h: (30 + pr() * 34) * esc, d: dd });
+    }
+    return { predios: predios, arvores: arvores, arbustos: arbustos, bancos: bancos, postes: postes, bandeiras: bandeiras, nuvens: nuvens, figurantes: figurantes };
   }
 
   var ROWS = 48, COLS = 46, D = [];
@@ -127,16 +133,14 @@
   }
 
   Cena.prototype.nuvens = function (ctx, cam) {
-    if (!SPRITES) criarSprites();
-    if (!SPRITES.length) return;
     var c = this.cen.nuvens, t = this.t;
     for (var i = 0; i < c.length; i++) {
       var n = c[i], az = n.az + t * 0.004 * n.v, ce = Math.cos(n.el);
       var x = Math.sin(az) * ce * 500 + cam.pos[0], y = Math.sin(n.el) * 500 + cam.pos[1], z = Math.cos(az) * ce * 500 + cam.pos[2];
       if (!cam.projetar(x, y, z, this.tmp)) continue;
-      var sw = n.s * cam.foco * 9, sh = sw * 200 / 480;
+      var sw = n.s * cam.foco * 11, sh = sw * 220 / 512;
       if (this.tmp[0] < -sw || this.tmp[0] > cam.w + sw) continue;
-      ctx.globalAlpha = 0.95; ctx.drawImage(SPRITES[i % SPRITES.length], this.tmp[0] - sw / 2, this.tmp[1] - sh / 2, sw, sh);
+      ctx.globalAlpha = 0.97; ctx.drawImage(P.Texturas.nuvem(i % 8), this.tmp[0] - sw / 2, this.tmp[1] - sh / 2, sw, sh);
     }
     ctx.globalAlpha = 1;
   };
@@ -207,7 +211,7 @@
         var cx = (mv[o00 + 3] + mv[o11 + 3]) * 0.5, cz = (mv[o00 + 5] + mv[o11 + 5]) * 0.5;
         var lum;
         if (dm < 90) { T.normal(cx, cz, nn); lum = 0.58 + 0.62 * Math.max(0, nn[0] * sol[0] + nn[1] * sol[1] + nn[2] * sol[2]); } else lum = 1.04;
-        var ru = T.ruido(cx, cz), faixa = Math.sin(cx * 0.19 + cz * 0.07) * 0.5, m = lum * (1 + 0.075 * ru + 0.035 * faixa);
+        var ru = T.ruido(cx, cz), faixa = Math.sin(cx * 0.19 + cz * 0.07) * 0.5, corte = dm < 140 ? (Math.sin((cx * 0.9 + cz * 0.35) * 0.55) > 0 ? 0.045 : -0.045) : 0, grao = dm < 60 ? (hash(i, j) - 0.5) * 0.09 : 0, m = lum * (1 + 0.075 * ru + 0.035 * faixa + corte + grao);
         var r = 66 + 12 * ru, gg = 136 + 16 * ru, bb = 52, tr = T.terra(cx, cz);
         if (tr > 0.02) { r += (176 - r) * tr; gg += (146 - gg) * tr; bb += (104 - bb) * tr; }
         r *= m; gg *= m; bb *= m;
@@ -225,7 +229,7 @@
 
   /* tufos de grama e florzinhas perto da câmera */
   Cena.prototype.tufos = function (ctx, cam, t) {
-    var cel = 0.46, R = 11, px = cam.pos[0], pz = cam.pos[2], i0 = Math.floor((px - R) / cel), i1 = Math.floor((px + R) / cel), j0 = Math.floor((pz - R) / cel), j1 = Math.floor((pz + R) / cel);
+    var cel = 0.36, R = 9.5, px = cam.pos[0], pz = cam.pos[2], i0 = Math.floor((px - R) / cel), i1 = Math.floor((px + R) / cel), j0 = Math.floor((pz - R) / cel), j1 = Math.floor((pz + R) / cel);
     var f = cam.f, a = this.tmp, b = this.tmp2, ve = this.vento || { dx: 0, dz: 1, vel: 5 }, bal = Math.min(1, ve.vel / 8) * 0.05;
     var escuros = [], claros = [], flores = [];
     for (var i = i0; i <= i1; i++) for (var j = j0; j <= j1; j++) {
@@ -234,20 +238,20 @@
       if (dd > R * R || rx * f[0] + rz * f[2] < -0.5) continue;
       if (T.terra(x, z) > 0.35) continue;
       var y = T.altura(x, z), sw = Math.sin(t * 2.4 + i * 0.7 + j * 0.3) * 0.02 + bal;
-      for (var k = 0; k < 4; k++) {
-        var an = (hash(i + k, j) - 0.5) * 1.8, hh = 0.16 + hash(i, j + k) * 0.20;
+      for (var k = 0; k < 5; k++) {
+        var an = (hash(i + k, j) - 0.5) * 2.4, hh = 0.09 + hash(i, j + k) * 0.15;
         var ex = x + Math.sin(an) * 0.07 + ve.dx * sw * 2, ez = z + Math.cos(an) * 0.03 + ve.dz * sw * 2;
         (((i + j + k) & 1) ? claros : escuros).push(x + (k - 1) * 0.04, y, z, ex, y + hh, ez);
       }
       if (hx > 0.93) flores.push(x, y + 0.05, z, hx > 0.97 ? 0 : 1);
     }
     // cada folha em duas metades (base escura, ponta clara) para dar volume; espessura cresce perto da câmera
-    var tipos = [escuros, claros], base = ['#1f4d1d', '#3f8a2c'], ponta = ['#58a23a', '#c4ec78'];
+    var tipos = [escuros, claros], base = ['#1b4719', '#35792a'], ponta = ['#47922f', '#93cc55'];
     ctx.lineCap = 'round';
     for (var q = 0; q < 2; q++) {
       var L = tipos[q]; if (!L.length) continue;
       for (var fase = 0; fase < 2; fase++) {
-        ctx.strokeStyle = fase ? ponta[q] : base[q]; ctx.lineWidth = fase ? 1.5 : 1.9; ctx.beginPath();
+        ctx.strokeStyle = fase ? ponta[q] : base[q]; ctx.lineWidth = fase ? 1.3 : 1.7; ctx.beginPath();
         for (var n = 0; n < L.length; n += 6) {
           var mx = (L[n] + L[n + 3]) / 2, my = (L[n + 1] + L[n + 4]) / 2, mz = (L[n + 2] + L[n + 5]) / 2;
           var x0 = fase ? mx : L[n], y0 = fase ? my : L[n + 1], z0 = fase ? mz : L[n + 2], x1 = fase ? L[n + 3] : mx, y1 = fase ? L[n + 4] : my, z1 = fase ? L[n + 5] : mz;
@@ -289,6 +293,7 @@
     var cen = this.cen, p = this.tmp, i, list = [], sol = this.sol;
     function dist(o) { var dx = o.x - cam.pos[0], dz = o.z - cam.pos[2]; return dx * dx + dz * dz; }
     for (i = 0; i < cen.arvores.length; i++) list.push({ d: dist(cen.arvores[i]), t: 0, o: cen.arvores[i] });
+    if (cen.predios) for (i = 0; i < cen.predios.length; i++) list.push({ d: dist(cen.predios[i]), t: 7, o: cen.predios[i] });
     for (i = 0; i < cen.arbustos.length; i++) list.push({ d: dist(cen.arbustos[i]), t: 1, o: cen.arbustos[i] });
     for (i = 0; i < cen.bancos.length; i++) list.push({ d: dist(cen.bancos[i]), t: 2, o: cen.bancos[i] });
     for (i = 0; i < cen.postes.length; i++) list.push({ d: dist(cen.postes[i]), t: 3, o: cen.postes[i] });
@@ -300,6 +305,14 @@
     for (i = 0; i < list.length; i++) {
       var it = list[i], o = it.o, gy;
       if (it.t === 6) { P.Humano.desenhar(ctx, cam, o.est, o.opt); continue; }
+      if (it.t === 7) {
+        if (!cam.projetar(o.x, 0, o.z, p)) continue;
+        var kk = cam.foco / p[2], B = P.Texturas.predio(o.t, 0.72), pw = o.w * kk * (256 / B.larg), phh = pw / B.asp * (B.larg / 256) * 1.0;
+        var altPx = o.h * kk, wPx = o.w * kk, esc2 = wPx / B.larg;
+        if (p[0] < -wPx * 2 || p[0] > cam.w + wPx * 2) continue;
+        ctx.drawImage(B.cv, p[0] - 128 * esc2, p[1] - 512 * (altPx / B.altura), 256 * esc2, 512 * (altPx / B.altura));
+        continue;
+      }
       gy = T.altura(o.x, o.z);
       if (!cam.projetar(o.x, gy, o.z, p)) continue;
       var k = cam.foco / p[2], bx = p[0], by = p[1], j;
@@ -307,23 +320,13 @@
         var th = o.h * k, cw = o.l * k;
         if (bx < -cw * 2 || bx > cam.w + cw * 2) continue;
         ctx.fillStyle = 'rgba(20,40,20,0.20)'; ctx.beginPath(); ctx.ellipse(bx - sol[0] * cw * 1.1, by + cw * 0.04, cw * 1.25, cw * 0.28, 0, 0, 6.283); ctx.fill();
-        var tw = Math.max(1.5, cw * 0.13);
-        ctx.fillStyle = '#5a3d24'; ctx.beginPath(); ctx.moveTo(bx - tw, by); ctx.lineTo(bx - tw * 0.55, by - th * 0.62); ctx.lineTo(bx + tw * 0.55, by - th * 0.62); ctx.lineTo(bx + tw, by); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(bx + tw * 0.1, by - th * 0.62, tw * 0.5, th * 0.62);
-        var pal = CP[(o.t * 3) | 0];
-        if (th < 14) { ctx.fillStyle = pal[1]; ctx.beginPath(); ctx.ellipse(bx, by - th * 0.7, cw * 0.95, th * 0.34, 0, 0, 6.283); ctx.fill(); continue; }
-        for (var lay = 0; lay < 3; lay++) {
-          ctx.fillStyle = pal[lay];
-          for (j = 0; j < o.blobs.length; j++) {
-            var bl = o.blobs[j], off = lay * 0.12, bxx = bx + bl[0] * cw * 2 + sr * cw * 0.28 * lay * -0.5, byy = by - th * (0.68 + bl[1]) + su * -cw * 0.18 * lay;
-            ctx.beginPath(); ctx.arc(bxx, byy, bl[2] * cw * 1.9 * (1 - off), 0, 6.283); ctx.fill();
-          }
-        }
+        var X = P.Texturas, dd = Math.sqrt(it.d), nv = dd < 70 ? 0 : dd < 150 ? 1 : 2, im = X.arvore(o.v, nv);
+        var hh = th * 1.2, ww = hh * (X.W / X.H) * (o.v === 3 ? 0.75 : 1), bal = Math.sin(this.t * 1.1 + o.x * 0.7) * 0.012 * (o.v === 4 ? 1.6 : 1);
+        ctx.save(); ctx.translate(bx, by + hh * 0.03); ctx.transform(1, 0, bal, 1, 0, 0);
+        ctx.drawImage(im, -ww / 2, -hh, ww, hh); ctx.restore();
       } else if (it.t === 1) {                                           // arbusto
-        var rb = o.s * k;
-        ctx.fillStyle = 'rgba(20,40,20,0.2)'; ctx.beginPath(); ctx.ellipse(bx, by, rb * 1.1, rb * 0.22, 0, 0, 6.283); ctx.fill();
-        var pl = CP[(o.t * 3) | 0];
-        for (j = 0; j < 3; j++) { ctx.fillStyle = pl[j]; ctx.beginPath(); ctx.arc(bx + (j - 1) * rb * 0.55 + sr * rb * 0.1 * j, by - rb * (0.5 + 0.12 * j), rb * (0.62 - 0.08 * j), 0, 6.283); ctx.fill(); }
+        var rb = o.s * k * 2.3, dd2 = Math.sqrt(it.d), ba = P.Texturas.arbusto(o.t > 0.5 ? 1 : 0), bh = rb * 170 / 256;
+        ctx.drawImage(ba, bx - rb / 2, by - bh * 0.92, rb, bh);
       } else if (it.t === 2) {                                           // banco
         var cy2 = Math.cos(o.yaw), sy2 = Math.sin(o.yaw), ax = cy2 * 0.85, az2 = -sy2 * 0.85, fx = sy2 * 0.24, fz = cy2 * 0.24;
         function pt(u, v, y) { return [o.x + ax * u + fx * v * 4.0 / 1, T.altura(o.x, o.z) + y, o.z + az2 * u + fz * v * 4.0 / 1]; }

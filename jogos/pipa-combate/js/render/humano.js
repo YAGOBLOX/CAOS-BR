@@ -30,13 +30,14 @@
     end[0] = A[0] + ux * d; end[1] = A[1] + uy * d; end[2] = A[2] + uz * d;
   }
 
+  var cor0camisa = null;
   var C = [0, 0, 0], C2 = [0, 0, 0], S1 = [0, 0, 0], S2 = [0, 0, 0];
 
   /* est: { x, z, yaw, pitch, fase, vx, vz, olho:[x,y,z], maoD:[..], maoE:[..], puxa (0..1), cor:{...}, corLinha }
      opt: { soBracos, sol:[x,y,z] } */
   H.desenhar = function (ctx, cam, est, opt) {
     opt = opt || {};
-    var cor = est.cor || H.CORES[0];
+    var cor = est.cor || H.CORES[0]; cor0camisa = cor.camisa;
     var cy = Math.cos(est.yaw), sy = Math.sin(est.yaw), cp = Math.cos(est.pitch), sp = Math.sin(est.pitch);
     var f = [sy, 0, cy], r = [cy, 0, -sy], fd = [sy * cp, sp, cy * cp];
     var olho = est.olho;
@@ -157,8 +158,17 @@
         ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.lineTo(S2[0], S2[1]); ctx.stroke();
         ctx.strokeStyle = p.c; ctx.lineWidth = w;
         ctx.beginPath(); ctx.moveTo(S1[0], S1[1]); ctx.lineTo(S2[0], S2[1]); ctx.stroke();
-        ctx.strokeStyle = mod(p.c, 1.28); ctx.lineWidth = Math.max(1, w * 0.3);       // brilho
-        var o = w * 0.2; ctx.beginPath(); ctx.moveTo(S1[0] - o, S1[1] - o); ctx.lineTo(S2[0] - o, S2[1] - o); ctx.stroke();
+        var o = w * 0.2;
+        ctx.strokeStyle = mod(p.c, 0.72); ctx.lineWidth = Math.max(1, w * 0.55);       // sombra do lado oposto ao sol
+        ctx.beginPath(); ctx.moveTo(S1[0] + o * 0.9, S1[1] + o * 0.5); ctx.lineTo(S2[0] + o * 0.9, S2[1] + o * 0.5); ctx.stroke();
+        ctx.strokeStyle = mod(p.c, 1.1); ctx.lineWidth = Math.max(1, w * 0.5);          // luz difusa
+        ctx.beginPath(); ctx.moveTo(S1[0] - o * 0.35, S1[1] - o * 0.35); ctx.lineTo(S2[0] - o * 0.35, S2[1] - o * 0.35); ctx.stroke();
+        ctx.strokeStyle = mod(p.c, 1.34); ctx.lineWidth = Math.max(1, w * 0.2);        // brilho
+        ctx.beginPath(); ctx.moveTo(S1[0] - o, S1[1] - o); ctx.lineTo(S2[0] - o, S2[1] - o); ctx.stroke();
+        if (p.c === cor0camisa && w > 9) {                                              // dobras do tecido da manga
+          ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.lineWidth = 1;
+          for (var fd2 = 1; fd2 < 4; fd2++) { var tf = fd2 / 4, fx2 = S1[0] + (S2[0] - S1[0]) * tf, fy2 = S1[1] + (S2[1] - S1[1]) * tf; ctx.beginPath(); ctx.moveTo(fx2 - w * 0.4, fy2 + w * 0.12); ctx.lineTo(fx2 + w * 0.4, fy2 - w * 0.08); ctx.stroke(); }
+        }
       } else if (p.k === 4) {   // o pote escolhido, em 3D (sprite renderizado pelo WebGL), girando um pouco quando a linha corre
         cam.cam(p.a[0], p.a[1], p.a[2], C); if (C[2] < NEAR) continue; cam.tela(C, S1);
         var im = H.sprite(p.pote);

@@ -42,6 +42,7 @@ js/nucleo/util.js        namespace PIPA, constantes, ruído, vetores, quaternion
 js/dados/linhas.js       os 23 potes (cada um com nota e fonte); proibida:true = ilegal/perigosa na vida real
 js/dados/pipas.js        6 pipas (física, malha e visual por fábrica `criar`) + 6 variantes de cor
 js/render/retrato.js     retrato 2D realista da pipa no menu
+js/render/texturas.js    texturas procedurais pré-desenhadas: árvores (carvalho, ipê amarelo/rosa, cipreste, palmeira), arbustos, prédios, nuvens
 js/render/pote3d.js      potes 3D em WebGL puro (carretel de madeira, plástico, tubo, cone, bobina de aço; fio no shader)
 js/fisica/               vento, linha (corda XPBD), pipa (aerodinâmica), mundo (contatos/desgaste/cortes), combatente
 js/render/terreno.js     relevo, trilhas e ruído do parque
@@ -99,3 +100,8 @@ Wikipedia (Fighter kite), canaltech (dicas de Pipa Combate: comandos dibicar/pux
 - v15: desbicar comum ignora a direção do toque e sempre alterna esquerda/direita; o lado é horizontal e perpendicular à linha (não depende da inclinação da pipa).
 - v16: durante uma sequência de desbicadas comuns a pipa mantém a postura (sem rolar/girar), mesmo com toques muito rápidos (`qRef` em combatente.js).
 - v17: soltar +7 m (até 14 m/s) e puxar −6,5 m (até 9 m/s), rampa 45 m/s²; soltar destrava a pipa da desbicada (antes "taubava": ficava presa à postura guardada e não soltava nem girava); desbicadas comuns voltam ao centro quando a pipa se afasta mais de 1,2 m do ponto inicial.
+
+## v19 (13/12/2026) — visual realista
+- `render/texturas.js`: árvores/arbustos/prédios/nuvens desenhados uma vez em canvas e estampados (3 níveis de neblina); copas com milhares de folhas iluminadas pelo sol, ipês floridos, palmeira-imperial, cipreste.
+- 26 prédios de bairro ao redor do parque (250–380 m, com neblina), nuvens cúmulo volumosas, faixas de corte e grão no gramado, grama mais densa com pontas claras.
+- Braços/pernas com sombra, luz difusa, brilho e dobras de tecido nas mangas.
